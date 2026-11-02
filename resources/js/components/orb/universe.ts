@@ -1,15 +1,18 @@
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, LineBasicMaterial,
-  LineLoop, Mesh, MeshBasicMaterial, NormalBlending, PerspectiveCamera, Points, PointsMaterial,
+  LineLoop, Mesh, MeshBasicMaterial, NormalBlending, PerspectiveCamera, Plane, Points, PointsMaterial,
   Raycaster, Scene, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three'
 
 /**
  * "Universo do semestre": cada projeto é um planeta orbitando o semestre (o
  * sol de partículas no centro). Tamanho = nº de tarefas, anel claro =
- * progresso, cor = risco, luas = entregas próximas. Arrastar gira o sistema,
- * passar o mouse destaca o planeta e clicar faz a câmera voar até ele.
+ * progresso, cor = risco, luas = entregas próximas. Arrastar gira o sistema
+ * (ou move, no modo "mover", com o botão direito, Shift ou dois dedos), a
+ * rodinha dá zoom na direção do mouse, passar o mouse destaca o planeta e
+ * clicar faz a câmera voar até ele.
  */
+export type UniverseMode = 'rotate' | 'move'
 export interface UniverseProject {
   id: number
   name: string
@@ -25,6 +28,10 @@ interface UniverseOptions {
   onHover?: (id: number | null) => void
   onSelect?: (id: number) => void
 }
+
+// Limites do zoom (menor = mais perto)
+const ZOOM_MIN = 0.3
+const ZOOM_MAX = 1.9
 
 const RISK_COLORS: Record<string, [string, string]> = {
   low: ['#6a3cff', '#3ec7ff'],
@@ -84,7 +91,13 @@ export class Universe {
   private zoom = 1; private zoomTarget = 1
   private mx = 0; private my = 0; private sx = 0; private sy = 0; private inside = false
   private W = 1; private H = 1; private offsetX = 0; private maxOrbit = 0; private sysScale = 1
-  private drag: { x: number; y: number; moved: number } | null = null
+  private drag: { x: number; y: number; moved: number; pan: boolean } | null = null
+  // Deslocamento da vista (arrastar para mover), em unidades do mundo
+  private pan = new Vector3(); private panTarget = new Vector3()
+  private mode: UniverseMode = 'rotate'
+  private pointers = new Map<number, { x: number; y: number }>()
+  private pinch: { d: number; zoom: number; mx: number; my: number } | null = null
+  private ground = new Plane(new Vector3(0, 1, 0), 0); private base = new Vector3()
   private hover: Planet | null = null
   private flying: { from: Vector3; to: Vector3; lookFrom: Vector3; lookTo: Vector3; t0: number; dur: number; done: () => void; planet: Planet } | null = null
   private look = new Vector3()
@@ -201,6 +214,48 @@ export class Universe {
     })
   }
 
+  /** Girar (padrão) ou mover a vista ao arrastar com o botão esquerdo / um dedo. */
+  setMode(m: UniverseMode) {
+    this.mode = m
+    this.host.style.touchAction = m === 'move' ? 'none' : ''
+  }
+
+  /** Zoom pelos botões (+ / −), em direção ao centro da vista. */
+  zoomBy(f: number) {
+    this.zoomTarget = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, this.zoomTarget * f))
+    if (this.reduce) { this.zoom = this.zoomTarget; this.frame(0, true) }
+  }
+
+  /** Volta para a vista inicial: sem deslocamento, sem zoom, sem inclinação. */
+  recenter() {
+    this.panTarget.set(0, 0, 0); this.zoomTarget = 1; this.tilt = 0
+    if (this.reduce) { this.pan.set(0, 0, 0); this.zoom = 1; this.frame(0, true) }
+  }
+
+  /** Move a vista acompanhando o arraste (dx/dy em px na tela). */
+  private panBy(dx: number, dy: number) {
+    const D = this.camera.position.distanceTo(this.look)
+    const k = (2 * D * Math.tan((this.camera.fov * Math.PI) / 360)) / this.H
+    const right = new Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0)
+    const up = new Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1)
+    this.panTarget.addScaledVector(right, -dx * k).addScaledVector(up, dy * k)
+    this.clampPan()
+    if (this.reduce) { this.pan.copy(this.panTarget); this.frame(0, true) }
+  }
+
+  /** Não deixa o sistema sumir de vista de vez. */
+  private clampPan() {
+    const lim = (this.maxOrbit + 3) * this.sysScale
+    if (this.panTarget.length() > lim) this.panTarget.setLength(lim)
+  }
+
+  /** Ponto do plano das órbitas embaixo do mouse (para o zoom ir até ele). */
+  private groundAt(x: number, y: number): Vector3 | null {
+    this.ndc.set(x, -y)
+    this.ray.setFromCamera(this.ndc, this.camera)
+    return this.ray.ray.intersectPlane(this.ground, new Vector3())
+  }
+
   resize() {
     this.W = this.host.clientWidth; this.H = this.host.clientHeight
     if (!this.W || !this.H) return
@@ -301,41 +356,82 @@ export class Universe {
     const on = <K extends keyof HTMLElementEventMap>(ev: K, fn: (e: HTMLElementEventMap[K]) => void) => {
       el.addEventListener(ev, fn); this.off.push(() => el.removeEventListener(ev, fn))
     }
-    const local = (e: PointerEvent) => {
+    const local = (e: MouseEvent) => {
       const r = el.getBoundingClientRect()
       this.mx = ((e.clientX - r.left) / r.width) * 2 - 1; this.my = ((e.clientY - r.top) / r.height) * 2 - 1
     }
+    const pinchState = () => {
+      const [a, b] = [...this.pointers.values()]
+      return { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }
+    }
     on('pointermove', e => {
       local(e); this.inside = true
+      if (this.pointers.has(e.pointerId)) this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      // Dois dedos: pinça dá zoom e o meio dos dedos move a vista
+      if (this.pinch && this.pointers.size >= 2) {
+        const s = pinchState(), p = this.pinch
+        this.zoomTarget = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, p.zoom * (p.d / Math.max(1, s.d))))
+        this.panBy(s.mx - p.mx, s.my - p.my)
+        p.mx = s.mx; p.my = s.my
+        return
+      }
       const d = this.drag
       if (!d) return
       const dx = e.clientX - d.x, dy = e.clientY - d.y
       d.x = e.clientX; d.y = e.clientY; d.moved += Math.abs(dx) + Math.abs(dy)
+      if (d.pan) { this.panBy(dx, dy); return }
       this.spin += dx * 0.006; this.spinV = dx * 0.0015
       this.tilt = Math.max(-0.35, Math.min(0.5, this.tilt + dy * 0.003))
     })
     on('pointerleave', () => { this.inside = false; this.setHover(null) })
     on('pointerdown', e => {
-      if (e.button !== 0) return
-      this.drag = { x: e.clientX, y: e.clientY, moved: 0 }
+      if (e.button > 2) return
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (this.pointers.size === 2) {
+        // Começou a pinça: o arraste de um dedo vira pinça (e não conta como clique)
+        this.drag = null
+        this.pinch = { ...pinchState(), zoom: this.zoomTarget }
+      } else {
+        const pan = this.mode === 'move' || e.button !== 0 || e.shiftKey
+        this.drag = { x: e.clientX, y: e.clientY, moved: e.button === 0 ? 0 : 99, pan }
+        if (pan) this.host.classList.add('uv-panning')
+      }
       try { el.setPointerCapture(e.pointerId) } catch { /* sem captura */ }
     })
+    const release = (e: PointerEvent) => {
+      this.pointers.delete(e.pointerId)
+      if (this.pointers.size < 2) this.pinch = null
+      this.host.classList.remove('uv-panning')
+    }
     on('pointerup', e => {
+      release(e)
       const d = this.drag; this.drag = null
       if (!d || d.moved > 6 || this.flying) return
       local(e)
       const hit = this.pickAt(this.mx, this.my)
       if (hit) this.opts.onSelect?.(hit.id)
     })
-    on('pointercancel', () => { this.drag = null })
-    // Rodinha do mouse: zoom suave. No limite, a página volta a rolar normalmente
+    on('pointercancel', e => { release(e); this.drag = null })
+    // Botão direito arrasta a vista: sem o menu do navegador por cima
+    on('contextmenu', e => e.preventDefault())
+    // Duplo clique no espaço vazio: volta para a vista inicial
+    on('dblclick', e => { local(e); if (!this.pickAt(this.mx, this.my)) this.recenter() })
+    // Rodinha do mouse: zoom suave na direção do mouse. No limite, a página volta a rolar
     const onWheel = (e: WheelEvent) => {
       if (this.flying || e.ctrlKey) return
-      const next = Math.max(0.5, Math.min(1.9, this.zoomTarget * Math.exp(e.deltaY * 0.0012)))
-      if (Math.abs(next - this.zoomTarget) < 1e-4) return
+      const prev = this.zoomTarget
+      const next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, prev * Math.exp(e.deltaY * 0.0012)))
+      if (Math.abs(next - prev) < 1e-4) return
       e.preventDefault()
+      const r = el.getBoundingClientRect()
+      const at = this.groundAt(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1)
+      if (at) {
+        // O ponto embaixo do mouse fica parado na tela enquanto o resto aproxima
+        this.panTarget.addScaledVector(at.sub(this.look), 1 - next / prev)
+        this.clampPan()
+      }
       this.zoomTarget = next
-      if (this.reduce) { this.zoom = next; this.frame(0, true) }
+      if (this.reduce) { this.zoom = next; this.pan.copy(this.panTarget); this.frame(0, true) }
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     this.off.push(() => el.removeEventListener('wheel', onWheel))
@@ -416,13 +512,16 @@ export class Universe {
       if (k >= 1) { const done = f.done; this.flying = null; done() }
     } else {
       this.zoom += (this.zoomTarget - this.zoom) * (still ? 1 : 0.12)
-      this.look.set(this.offsetX * 0.3, 0, 0)
-      // Câmera a uma distância proporcional ao zoom, sempre olhando o sistema
+      this.pan.lerp(this.panTarget, still ? 1 : 0.18)
+      const b = this.base.set(this.offsetX * 0.3, 0, 0)
+      // Câmera a uma distância proporcional ao zoom, olhando o sistema; o
+      // deslocamento (mover) leva câmera e alvo juntos
       this.camera.position.set(
-        this.look.x + (this.sx * 0.8 - this.look.x) * this.zoom,
+        b.x + (this.sx * 0.8 - b.x) * this.zoom,
         (7.2 - this.sy * 0.6) * this.zoom,
         15.5 * this.zoom,
-      )
+      ).add(this.pan)
+      this.look.copy(b).add(this.pan)
     }
     this.camera.lookAt(this.look)
     this.renderer.render(this.scene, this.camera)

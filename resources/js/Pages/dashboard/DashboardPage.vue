@@ -32,7 +32,7 @@
         <UniverseView
           class="h-[360px] sm:h-[480px] lg:h-[560px]"
           :projects="universeProjects" :overall="overall"
-          :hint="universeProjects.length ? 'Arraste para girar · role para dar zoom · clique num planeta para entrar' : ''"
+          :hint="universeProjects.length ? 'Role para dar zoom · botão direito ou Shift move · clique num planeta para entrar' : ''"
           :open="openProject"
         />
       </div>
