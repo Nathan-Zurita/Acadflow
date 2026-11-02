@@ -20,4 +20,15 @@ final class SafeNotify
             Log::warning("Falha ao enviar e-mail [{$context}]: ".$e->getMessage());
         }
     }
+
+    /**
+     * Pausa entre envios em lote (lembretes, relatórios): o Resend limita a
+     * ~2 requisições/s e o excesso falharia em silêncio (429).
+     */
+    public static function pace(): void
+    {
+        if (! app()->runningUnitTests()) {
+            usleep(550_000);
+        }
+    }
 }

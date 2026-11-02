@@ -104,7 +104,13 @@ async function confirmDelete() {
 }
 
 onMounted(async () => {
-  await projectsStore.fetchProject(projectId)
+  try {
+    await projectsStore.fetchProject(projectId)
+  } catch {
+    toast.error('Projeto não encontrado ou sem acesso.')
+    router.replace('/projects')
+    return
+  }
   form.value.name        = project.value?.name        ?? ''
   form.value.description = project.value?.description ?? ''
 })

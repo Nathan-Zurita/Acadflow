@@ -48,6 +48,7 @@ class NotifyDueTasks extends Command
                 fn () => $entry['user']->notify(new TaskDueSoonNotification($entry['tasks'])),
                 'task_due_email',
             );
+            SafeNotify::pace();
         }
 
         $this->info(count($byUser).' usuário(s) notificado(s) sobre '.$tasks->count().' tarefa(s) que vence(m) amanhã.');

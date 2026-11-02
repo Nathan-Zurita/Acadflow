@@ -112,6 +112,7 @@ class AiPlanController extends Controller
             }
 
             $task->load(['assignee', 'assignees', 'tags', 'checklists', 'timeLogs']);
+            app(\App\Services\WebhookService::class)->dispatch($project, 'task_created', \App\Services\WebhookService::taskPayload($task));
             $resource = (new TaskResource($task))->resolve();
 
             try {

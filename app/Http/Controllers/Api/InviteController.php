@@ -169,6 +169,7 @@ class InviteController extends Controller
 
         $this->projectService->broadcastMembersChanged($project);
         $this->projectService->broadcastDashboardStale($project);
+        app(\App\Services\WebhookService::class)->dispatch($project, 'member_added', ['user_id' => $user->id, 'name' => $user->name]);
 
         return response()->json([
             'message'    => 'Bem-vindo ao projeto!',

@@ -181,17 +181,25 @@ const isLeader = computed(() => {
 })
 
 onMounted(async () => {
-  await refresh()
+  if (!await refresh()) return
   if (!isLeader.value) {
     router.replace(`/projects/${projectId}/kanban`)
   }
 })
 
-async function refresh() {
+async function refresh(): Promise<boolean> {
   loading.value = true
   showEdit.value = false
-  try { await store.fetchDashboard(projectId) }
-  finally { loading.value = false }
+  try {
+    await store.fetchDashboard(projectId)
+    return true
+  } catch {
+    // Projeto apagado ou sem acesso: volta para a lista em vez de tela quebrada.
+    router.replace('/projects')
+    return false
+  } finally {
+    loading.value = false
+  }
 }
 
 

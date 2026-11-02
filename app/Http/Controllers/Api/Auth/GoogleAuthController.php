@@ -18,8 +18,17 @@ use Laravel\Socialite\Facades\Socialite;
  */
 class GoogleAuthController extends Controller
 {
-    public function redirect(): RedirectResponse
+    public function redirect(Request $request): RedirectResponse
     {
+        // Guarda o destino pós-login (ex.: link de convite). Só caminhos
+        // internos, para não virar um redirecionamento aberto.
+        $target = (string) $request->query('redirect', '');
+        if (str_starts_with($target, '/') && ! str_starts_with($target, '//') && ! str_contains($target, '\\')) {
+            $request->session()->put('auth.google_redirect', $target);
+        } else {
+            $request->session()->forget('auth.google_redirect');
+        }
+
         return Socialite::driver('google')->redirect();
     }
 
@@ -76,6 +85,6 @@ class GoogleAuthController extends Controller
         $request->session()->regenerate();
         $user->recordLogin($request->ip());
 
-        return redirect('/');
+        return redirect($request->session()->pull('auth.google_redirect', '/'));
     }
 }

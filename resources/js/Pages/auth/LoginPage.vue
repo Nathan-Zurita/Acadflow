@@ -8,7 +8,7 @@
       </header>
 
       <!-- SSO -->
-      <GoogleButton />
+      <GoogleButton :href="googleHref" />
 
       <!-- Divisor -->
       <div class="my-5 flex items-center gap-3">
@@ -92,6 +92,11 @@ import GoogleButton from '@/components/auth/GoogleButton.vue'
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
+
+// Leva o destino (ex.: link de convite) pelo login com Google também.
+const googleHref = computed(() => route.query.redirect
+  ? '/api/auth/google/redirect?redirect=' + encodeURIComponent(String(route.query.redirect))
+  : '/api/auth/google/redirect')
 
 const form = reactive({ email: '', password: '' })
 const touched = reactive({ email: false, password: false })

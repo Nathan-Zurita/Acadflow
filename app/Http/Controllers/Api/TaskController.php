@@ -11,6 +11,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Services\NotificationService;
 use App\Services\ProjectService;
+use App\Services\WebhookService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -90,6 +91,7 @@ class TaskController extends Controller
         $resource = (new TaskResource($task))->resolve();
         $this->emitChange($project->id, 'created', $resource);
         $this->projectService->broadcastDashboardStale($project);
+        app(WebhookService::class)->dispatch($project, 'task_created', WebhookService::taskPayload($task));
 
         return response()->json($resource, 201);
     }
@@ -148,6 +150,7 @@ class TaskController extends Controller
         $resource = (new TaskResource($task))->resolve();
         $this->emitChange($project->id, 'updated', $resource);
         $this->projectService->broadcastDashboardStale($project);
+        app(WebhookService::class)->dispatch($project, 'task_updated', WebhookService::taskPayload($task));
 
         return response()->json($resource);
     }
@@ -230,6 +233,11 @@ class TaskController extends Controller
             return response()->json(['message' => 'Apenas o líder pode aprovar tarefas.'], 403);
         }
 
+        // Só tarefas enviadas para aprovação podem ser aprovadas.
+        if ($task->approval_status !== 'pending') {
+            return response()->json(['message' => 'Esta tarefa não está aguardando aprovação.'], 422);
+        }
+
         $task->update(['approval_status' => 'approved', 'rejection_note' => null]);
 
         $this->projectService->logActivity($project, $request->user(), 'approved_task', 'Task', $task->id, ['title' => $task->title]);
@@ -245,6 +253,7 @@ class TaskController extends Controller
         }
 
         $this->broadcastTaskUpdated($project, $task);
+        app(WebhookService::class)->dispatch($project, 'task_approved', WebhookService::taskPayload($task));
 
         return response()->json(['approval_status' => 'approved']);
     }
@@ -262,6 +271,11 @@ class TaskController extends Controller
 
         $data = $request->validate(['note' => ['nullable', 'string', 'max:500']]);
 
+        // Só tarefas enviadas para aprovação podem ser reprovadas.
+        if ($task->approval_status !== 'pending') {
+            return response()->json(['message' => 'Esta tarefa não está aguardando aprovação.'], 422);
+        }
+
         $task->update(['approval_status' => 'rejected', 'rejection_note' => $data['note'] ?? null]);
 
         $this->projectService->logActivity($project, $request->user(), 'rejected_task', 'Task', $task->id, ['title' => $task->title]);
@@ -277,6 +291,7 @@ class TaskController extends Controller
         }
 
         $this->broadcastTaskUpdated($project, $task);
+        app(WebhookService::class)->dispatch($project, 'task_rejected', WebhookService::taskPayload($task));
 
         return response()->json(['approval_status' => 'rejected', 'rejection_note' => $task->rejection_note]);
     }

@@ -123,6 +123,11 @@ class ProjectInvitationController extends Controller
             // Atualiza a lista de participantes e os dashboards em tempo real
             $this->projectService->broadcastMembersChanged($invitation->project);
             $this->projectService->broadcastDashboardStale($invitation->project);
+            if (! $isMember) {
+                app(\App\Services\WebhookService::class)->dispatch($invitation->project, 'member_added', [
+                    'user_id' => $request->user()->id, 'name' => $request->user()->name,
+                ]);
+            }
         } else {
             $invitation->update(['status' => ProjectInvitation::STATUS_DECLINED]);
 

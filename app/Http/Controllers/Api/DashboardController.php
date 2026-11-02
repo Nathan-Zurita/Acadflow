@@ -80,6 +80,8 @@ class DashboardController extends Controller
         // Próximas entregas do usuário (tarefas com prazo nos próx. 7 dias)
         $upcoming = \App\Models\Task::with('project:id,name')
             ->assignedTo($user->id)
+            // Só projetos dos quais ainda é membro (removido não vê mais).
+            ->whereIn('project_id', $user->projects()->select('projects.id'))
             ->whereNotIn('status', ['done'])
             ->whereNotNull('due_date')
             ->where('due_date', '<=', now()->addDays(7))
@@ -113,8 +115,29 @@ class DashboardController extends Controller
 
     public function searchUsers(Request $request): JsonResponse
     {
-        $users = \App\Models\User::where('name', 'like', '%' . $request->q . '%')
-            ->orWhere('email', 'like', '%' . $request->q . '%')
+        $q = trim((string) $request->q);
+        $me = $request->user();
+
+        if (mb_strlen($q) < 3) {
+            return response()->json([]);
+        }
+
+        // Privacidade: e-mail completo acha a pessoa exata (para convidar alguém
+        // novo); busca parcial só entre quem já divide algum projeto com você.
+        if (filter_var($q, FILTER_VALIDATE_EMAIL)) {
+            $users = \App\Models\User::where('email', mb_strtolower($q))
+                ->where('id', '!=', $me->id)
+                ->get(['id', 'name', 'email', 'avatar']);
+
+            return response()->json($users);
+        }
+
+        $myProjectIds = $me->projects()->pluck('projects.id');
+        $like = '%' . addcslashes($q, '%_\\') . '%';
+
+        $users = \App\Models\User::whereHas('projects', fn ($p) => $p->whereIn('projects.id', $myProjectIds))
+            ->where('id', '!=', $me->id)
+            ->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like))
             ->take(10)
             ->get(['id', 'name', 'email', 'avatar']);
 
@@ -127,6 +150,8 @@ class DashboardController extends Controller
 
         $tasks = \App\Models\Task::with(['project:id,name', 'tags:id,name,color'])
             ->assignedTo($user->id)
+            // Só projetos dos quais ainda é membro (removido não vê mais).
+            ->whereIn('project_id', $user->projects()->select('projects.id'))
             ->orderByRaw("CASE WHEN due_date IS NULL THEN 2 WHEN due_date < NOW() THEN 0 ELSE 1 END")
             ->orderBy('due_date', 'asc')
             ->orderByRaw("CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END")

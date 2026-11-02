@@ -141,6 +141,9 @@ class ProjectController extends Controller
 
         $this->projectService->broadcastMembersChanged($project);
         $this->projectService->broadcastDashboardStale($project);
+        if (! $alreadyMember && $newMember) {
+            app(\App\Services\WebhookService::class)->dispatch($project, 'member_added', ['user_id' => $newMember->id, 'name' => $newMember->name]);
+        }
 
         return response()->json(['message' => 'Membro adicionado com sucesso.']);
     }

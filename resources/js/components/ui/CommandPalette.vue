@@ -116,7 +116,7 @@ function go(path: string) {
 }
 
 const staticCommands = computed<Cmd[]>(() => [
-  { id: 'act-new-project', group: 'Ações', label: 'Novo projeto', sub: 'Criar um projeto', icon: 'plus', run: () => { closePalette(); router.push('/projects'); window.dispatchEvent(new CustomEvent('acadflow:new-project')) } },
+  { id: 'act-new-project', group: 'Ações', label: 'Novo projeto', sub: 'Criar um projeto', icon: 'plus', run: () => { closePalette(); router.push({ path: '/projects', query: { new: '1' } }) } },
   { id: 'act-help', group: 'Ações', label: 'Ver atalhos de teclado', icon: 'keyboard', run: () => { closePalette(); openHelp() } },
   { id: 'act-tour', group: 'Ações', label: 'Rever tour de boas-vindas', icon: 'sparkles', run: () => { closePalette(); openTour() } },
   { id: 'nav-dashboard', group: 'Navegação', label: 'Dashboard', icon: 'home', run: () => go('/') },

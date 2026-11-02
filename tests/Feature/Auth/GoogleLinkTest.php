@@ -52,3 +52,17 @@ test('google-only user can delete the account by confirming the email', function
 
     expect(User::withTrashed()->find($user->id)->trashed())->toBeTrue();
 });
+
+test('google login returns to the invite link it started from', function () {
+    $this->get('/api/auth/google/redirect?redirect=/invite/abc123');
+    fakeGoogleUser('convidado@gmail.com');
+
+    $this->get('/api/auth/google/callback')->assertRedirect('/invite/abc123');
+});
+
+test('google login ignores external redirect targets', function () {
+    $this->get('/api/auth/google/redirect?redirect=//evil.com');
+    fakeGoogleUser('alguem@gmail.com');
+
+    $this->get('/api/auth/google/callback')->assertRedirect('/');
+});

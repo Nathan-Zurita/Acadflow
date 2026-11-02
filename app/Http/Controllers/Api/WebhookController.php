@@ -30,7 +30,11 @@ class WebhookController extends Controller
         $this->authorize('update', $project);
 
         $data = $request->validate([
-            'url'    => ['required', 'url', 'max:500'],
+            'url'    => ['required', 'url', 'max:500', function (string $attr, $value, \Closure $fail) {
+                if (! WebhookService::isPublicUrl((string) $value)) {
+                    $fail('Use uma URL pública (http/https). Endereços internos não são permitidos.');
+                }
+            }],
             'events' => ['required', 'array', 'min:1'],
             'events.*' => ['string', 'in:task_created,task_updated,task_approved,task_rejected,member_added,meeting_scheduled'],
             'active' => ['boolean'],
@@ -46,7 +50,11 @@ class WebhookController extends Controller
         $this->authorize('update', $project);
 
         $data = $request->validate([
-            'url'    => ['sometimes', 'url', 'max:500'],
+            'url'    => ['sometimes', 'url', 'max:500', function (string $attr, $value, \Closure $fail) {
+                if (! WebhookService::isPublicUrl((string) $value)) {
+                    $fail('Use uma URL pública (http/https). Endereços internos não são permitidos.');
+                }
+            }],
             'events' => ['sometimes', 'array'],
             'events.*' => ['string', 'in:task_created,task_updated,task_approved,task_rejected,member_added,meeting_scheduled'],
             'active' => ['boolean'],

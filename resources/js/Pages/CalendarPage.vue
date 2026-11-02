@@ -149,14 +149,18 @@ const COLOR_HEX: Record<CalColor, string> = {
 }
 
 // ── Carregamento dos dados (dirigido pelo datesSet do FullCalendar) ──
+// Navegar rápido entre meses dispara várias buscas: só a mais recente vale
+// (senão uma resposta lenta de um mês anterior sobrescreve o mês atual).
+let loadSeq = 0
 async function load(silent = false) {
   if (!currentRange.value) return
+  const seq = ++loadSeq
   if (!silent) loading.value = true
   try {
     const { data } = await calendarApi.range(currentRange.value.from, currentRange.value.to)
-    tasks.value = data
+    if (seq === loadSeq) tasks.value = data
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
 

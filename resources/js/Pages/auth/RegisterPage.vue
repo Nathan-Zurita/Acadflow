@@ -8,7 +8,7 @@
       </header>
 
       <!-- SSO -->
-      <GoogleButton />
+      <GoogleButton :href="googleHref" />
 
       <div class="my-4 flex items-center gap-3">
         <div class="h-px flex-1 bg-gradient-to-r from-transparent to-dark-700" />
@@ -152,6 +152,11 @@ const auth = useAuthStore()
 const { markPendingTour } = useOnboarding()
 const router = useRouter()
 const route = useRoute()
+
+// Leva o destino (ex.: link de convite) pelo login com Google também.
+const googleHref = computed(() => route.query.redirect
+  ? '/api/auth/google/redirect?redirect=' + encodeURIComponent(String(route.query.redirect))
+  : '/api/auth/google/redirect')
 
 const form = reactive({ name: '', email: '', password: '', terms: false })
 const touched = reactive({ name: false, email: false, password: false, terms: false })

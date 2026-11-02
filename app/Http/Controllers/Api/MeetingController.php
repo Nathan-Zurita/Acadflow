@@ -57,12 +57,24 @@ class MeetingController extends Controller
             );
         }
 
+        app(\App\Services\WebhookService::class)->dispatch($project, 'meeting_scheduled', [
+            'id'           => $meeting->id,
+            'title'        => $meeting->title,
+            'scheduled_at' => $meeting->scheduled_at?->toISOString(),
+            'location'     => $meeting->location,
+        ]);
+
         return response()->json($this->resource($meeting), 201);
     }
 
     public function update(UpdateMeetingRequest $request, Project $project, Meeting $meeting): JsonResponse
     {
         $this->authorize('view', $project);
+
+        // Mesma regra da exclusão (e da tela): só quem criou ou um líder edita.
+        if ($meeting->created_by !== $request->user()->id) {
+            $this->authorize('update', $project);
+        }
 
         $data = $request->validated();
 

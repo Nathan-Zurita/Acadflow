@@ -10,7 +10,7 @@
         <div class="flex items-center justify-between px-6 py-4 border-b border-dark-700">
           <div>
             <h2 class="font-semibold text-white">Convidar Membro</h2>
-            <p class="text-xs text-dark-500 mt-0.5">Busque pelo nome ou email do usuário</p>
+            <p class="text-xs text-dark-500 mt-0.5">Busque um colega pelo nome ou convide alguém novo pelo e-mail completo</p>
           </div>
           <button @click="$emit('close')" class="p-1.5 rounded-lg hover:bg-dark-700 text-dark-400 transition-colors">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -58,7 +58,7 @@
             <input
               v-model="query"
               class="input pl-9"
-              placeholder="Digite nome ou email..."
+              placeholder="Nome de um colega ou e-mail completo"
               autocomplete="off"
             />
           </div>
@@ -155,7 +155,7 @@ watch(query, (val) => {
   results.value = []
   error.value = ''
 
-  if (val.trim().length < 2) return
+  if (val.trim().length < 3) return
 
   searching.value = true
   debounceTimer = setTimeout(async () => {

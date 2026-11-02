@@ -289,6 +289,9 @@ function onKeyDown(e: KeyboardEvent) {
     !(e.target instanceof HTMLTextAreaElement) &&
     !(e.target instanceof HTMLSelectElement)
   ) {
+    // No Kanban, "n" cria tarefa: impede o atalho global (paleta) de abrir junto.
+    e.preventDefault()
+    e.stopPropagation()
     showCreate.value = true
   }
 }

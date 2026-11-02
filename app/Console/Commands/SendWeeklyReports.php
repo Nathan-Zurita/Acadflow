@@ -52,6 +52,7 @@ class SendWeeklyReports extends Command
                     fn () => $user->notify(new WeeklyReportNotification(compact('completed', 'pending', 'overdue', 'upcoming'))),
                     'weekly_report_email',
                 );
+                SafeNotify::pace();
                 $sent++;
             }
         });

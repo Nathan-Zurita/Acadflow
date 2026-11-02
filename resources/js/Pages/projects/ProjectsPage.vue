@@ -100,9 +100,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useProjectsStore } from '@/stores/projects'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
@@ -114,6 +114,7 @@ import type { Project } from '@/types'
 
 const store   = useProjectsStore()
 const router  = useRouter()
+const route   = useRoute()
 const toast   = useToast()
 const { projects } = storeToRefs(store)
 const loading      = ref(true)
@@ -123,6 +124,14 @@ const filterStatus = ref('')
 const sortBy       = ref('name')
 
 function openCreate() { showCreate.value = true }
+
+// 'Novo projeto' vindo da paleta (Ctrl+K) chega como ?new=1 — funciona mesmo
+// se a página ainda não estava montada (o evento antigo se perdia).
+watch(() => route.query.new, (v) => {
+  if (v !== '1') return
+  openCreate()
+  router.replace({ query: { ...route.query, new: undefined } })
+}, { immediate: true })
 
 onMounted(async () => {
   // A Busca Global (Ctrl+K) e o atalho "N" disparam este evento.
