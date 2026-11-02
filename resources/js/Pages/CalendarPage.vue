@@ -6,6 +6,15 @@
         <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Calendário</h1>
         <p class="text-dark-400 text-sm">Prazos, carga de trabalho e entregas dos seus projetos</p>
       </div>
+      <!-- Mês (calendário) ou viagem 3D pela estrada das entregas -->
+      <div class="inline-flex rounded-xl border border-dark-700 bg-dark-900/60 p-1" role="group" aria-label="Como ver">
+        <button
+          v-for="v in [{ k: 'month', l: 'Mês' }, { k: 'trip', l: 'Viagem 3D' }] as const" :key="v.k" type="button"
+          class="rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors"
+          :class="view === v.k ? 'bg-dark-100 text-dark-950' : 'text-dark-400 hover:text-strong'"
+          :aria-pressed="view === v.k" @click="setView(v.k)"
+        >{{ v.l }}</button>
+      </div>
     </div>
 
     <!-- Resumo -->
@@ -36,6 +45,10 @@
       </div>
     </div>
 
+    <!-- Viagem 3D pelas entregas (alternativa ao mês) -->
+    <TimelineTrip v-if="view === 'trip'" />
+
+    <template v-else>
     <!-- Filtros -->
     <div class="space-y-3">
       <!-- Search (100% da largura) -->
@@ -98,6 +111,7 @@
       </div>
       <FullCalendar :options="calendarOptions" />
     </div>
+    </template>
 
     <!-- Painel do dia selecionado -->
     <CalendarDayPanel v-if="selectedDay"
@@ -116,6 +130,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onUnmounted } from 'vue'
 import FullCalendar from '@fullcalendar/vue3'
+import TimelineTrip from '@/components/orb/TimelineTrip.vue'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import ptBrLocale from '@fullcalendar/core/locales/pt-br'
@@ -128,6 +143,11 @@ import TaskModal from '@/components/tasks/TaskModal.vue'
 import type { CalendarTask } from '@/types'
 
 const realtimeStore = useRealtimeStore()
+
+// Como ver: mês (calendário) ou viagem 3D (lembra a última escolha)
+const VIEW_KEY = 'acadflow:calendar-view'
+const view = ref<'month' | 'trip'>((() => { try { return localStorage.getItem(VIEW_KEY) === 'trip' ? 'trip' : 'month' } catch { return 'month' } })())
+function setView(v: 'month' | 'trip') { view.value = v; try { localStorage.setItem(VIEW_KEY, v) } catch { /* sem storage */ } }
 
 const tasks = ref<CalendarTask[]>([])
 const loading = ref(true)
