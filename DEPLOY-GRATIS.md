@@ -51,8 +51,8 @@ O Render faz o deploy a partir do GitHub. Faça commit e push destas mudanças n
 ## Passo 1 — Banco MySQL no Aiven
 
 1. Crie uma conta em **aiven.io** (não pede cartão).
-2. **Create service** → **MySQL** → plano **Free**.
-3. Região: a mais próxima de **US East / Virginia**, que é onde o Render vai rodar.
+2. **Create service** → **MySQL** → tier **Free** (plano `Free-1-1gb`). ⚠️ Não use o *Developer*: ele é pago e só fica grátis enquanto durarem os créditos de teste.
+3. Região: **North America** (o plano Free não deixa escolher a cidade; o Render usa Oregon, a mais próxima).
 4. Quando o serviço estiver *Running*, abra **Overview → Connection information**
    e anote:
    - **Host**: `mysql-xxxx.aivencloud.com`
@@ -131,7 +131,7 @@ Copie o valor inteiro, incluindo o prefixo `base64:`.
    | `APP_KEY` | gerada no Passo 4 |
    | `APP_URL` | `https://acadflow.onrender.com` (ajuste no Passo 7 se usar domínio próprio) |
    | `SANCTUM_STATEFUL_DOMAINS` | `acadflow.onrender.com,acadflow.online` |
-   | `DB_HOST` / `DB_PORT` / `DB_USERNAME` / `DB_PASSWORD` | do Aiven (Passo 1) |
+   | `DB_PASSWORD` | do Aiven (Passo 1); host, porta e usuário já estão no `render.yaml` |
    | `AWS_*` | do R2 (Passo 2) |
    | `RESEND_API_KEY` / `MAIL_FROM_ADDRESS` | do Resend (Passo 3) |
    | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | os que você já usa |
@@ -140,12 +140,10 @@ Copie o valor inteiro, incluindo o prefixo `base64:`.
    | `ASAAS_API_KEY` / `ASAAS_WEBHOOK_TOKEN` | suas chaves |
 
    `CRON_TOKEN` é gerado automaticamente pelo Render.
-4. No serviço → **Environment → Secret Files → Add Secret File**:
-   - Filename: `aiven-ca.pem`
-   - Conteúdo: cole o texto inteiro do `ca.pem` baixado no Passo 1.
-
-   O arquivo fica disponível em `/etc/secrets/aiven-ca.pem`, que é o caminho
-   apontado por `MYSQL_ATTR_SSL_CA`.
+4. O certificado CA do Aiven já está versionado em `docker/aiven-ca.pem`, que é
+   o caminho apontado por `MYSQL_ATTR_SSL_CA`. Ele é público. Se você recriar o
+   banco, troque o conteúdo desse arquivo e atualize `DB_HOST` e `DB_PORT` no
+   [render.yaml](render.yaml).
 5. **Manual Deploy → Deploy latest commit**. O primeiro build leva de 5 a 10 min.
    Nos **Logs**, você deve ver:
    `Migrations → Storage link → Config cache → View cache → Queue restart → ✅`

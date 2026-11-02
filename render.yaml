@@ -5,7 +5,7 @@ services:
     name: acadflow
     runtime: docker
     plan: free
-    region: virginia
+    region: oregon
     healthCheckPath: /up
     autoDeploy: true
     envVars:
@@ -26,21 +26,21 @@ services:
       - key: LOG_LEVEL
         value: error
 
-      # Banco (Aiven MySQL) — CA enviada como Secret File "aiven-ca.pem"
+      # Banco (Aiven MySQL free, acadflow-db) — CA pública versionada em docker/
       - key: DB_CONNECTION
         value: mysql
       - key: DB_HOST
-        sync: false
+        value: acadflow-db-nathanzurita8-5052.g.aivencloud.com
       - key: DB_PORT
-        sync: false
+        value: "20194"
       - key: DB_DATABASE
         value: defaultdb
       - key: DB_USERNAME
-        sync: false
+        value: avnadmin
       - key: DB_PASSWORD
         sync: false
       - key: MYSQL_ATTR_SSL_CA
-        value: /etc/secrets/aiven-ca.pem
+        value: /app/docker/aiven-ca.pem
 
       # Sessão / cache / fila (sem worker: fila síncrona)
       - key: SESSION_DRIVER
