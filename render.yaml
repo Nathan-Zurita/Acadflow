@@ -28,7 +28,7 @@ services:
       - key: LOG_CHANNEL
         value: stderr
       - key: LOG_LEVEL
-        value: error
+        value: warning
 
       # Banco (Aiven MySQL free, acadflow-db) — CA pública versionada em docker/
       - key: DB_CONNECTION
