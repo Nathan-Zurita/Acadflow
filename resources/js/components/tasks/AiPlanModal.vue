@@ -34,7 +34,7 @@
 
           <div>
             <label class="label" for="ai-1">Enunciado do trabalho</label>
-            <textarea id="ai-1" v-model="content" rows="7" class="input resize-none"
+            <textarea id="ai-1" ref="textArea" v-model="content" rows="7" class="input resize-none" :class="{ 'storm-out': generating }"
               placeholder="Cole aqui o enunciado, requisitos, critérios de avaliação..." />
           </div>
 
@@ -82,7 +82,7 @@
           </div>
 
           <div class="flex-1 overflow-y-auto px-6 py-4 space-y-3">
-            <div v-for="(t, idx) in tasks" :key="idx" class="rounded-xl border border-dark-700 bg-dark-900/40 p-3 space-y-2.5">
+            <div v-for="(t, idx) in tasks" :key="idx" class="ai-row-in rounded-xl border border-dark-700 bg-dark-900/40 p-3 space-y-2.5" :style="{ animationDelay: idx * 80 + 'ms' }">
               <div class="flex items-start gap-2">
                 <input aria-label="Título da tarefa" v-model="t.title" class="input flex-1 font-medium" placeholder="Título da tarefa" />
                 <button @click="tasks.splice(idx, 1)" class="p-2 rounded-lg hover:bg-red-600/20 text-dark-500 hover:text-red-400 flex-shrink-0" title="Remover">
@@ -152,6 +152,7 @@ import { useToast } from '@/composables/useToast'
 import { aiApi, type AiPlanTask } from '@/api/projects'
 import LivingOrbView from '@/components/orb/LivingOrbView.vue'
 import { confetti } from '@/components/orb/confetti'
+import { startWordStorm } from '@/components/orb/wordStorm'
 
 const props = defineProps<{ projectId: number }>()
 const emit = defineEmits(['close', 'created'])
@@ -164,6 +165,7 @@ const members = computed(() => currentProject.value?.members ?? [])
 
 const orbRef = ref<InstanceType<typeof LivingOrbView> | null>(null)
 const orbBox = ref<HTMLElement | null>(null)
+const textArea = ref<HTMLTextAreaElement | null>(null)
 const orbCaption = computed(() => generating.value
   ? 'A IA está lendo o enunciado…'
   : step.value === 'preview' ? 'Do caos ao plano: revise e crie as tarefas.' : 'Cole o enunciado e veja o caos virar plano.')
@@ -200,6 +202,14 @@ function onFile(e: Event) {
 async function generate() {
   error.value = ''
   generating.value = true
+  // As palavras do enunciado saem da caixa e giram até a esfera enquanto a IA lê
+  const box = textArea.value?.getBoundingClientRect()
+  const storm = box && content.value.trim()
+    ? startWordStorm(box, () => {
+        const r = orbBox.value?.getBoundingClientRect()
+        return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: innerWidth / 2, y: 120 }
+      }, content.value)
+    : null
   try {
     const { data } = await aiApi.generatePlan(props.projectId, {
       content: content.value.trim() || undefined,
@@ -215,10 +225,12 @@ async function generate() {
       assignee_id: t.suggested_assignee_id,
       subtasksText: (t.subtasks ?? []).join('\n'),
     }))
+    await storm?.stop()
     step.value = 'preview'
     orbRef.value?.pulse()
     burst()
   } catch (e: any) {
+    await storm?.stop()
     error.value = e.response?.data?.message ?? 'Erro ao gerar o plano.'
   } finally {
     generating.value = false
@@ -253,3 +265,14 @@ async function apply() {
   }
 }
 </script>
+
+<style scoped>
+/* Enquanto a IA lê, o texto "sai" da caixa (as palavras viram o redemoinho) */
+.storm-out { color: transparent !important; caret-color: transparent; transition: color 0.4s ease; }
+/* Tarefas do plano surgem uma a uma, vindas da esfera */
+.ai-row-in { animation: ai-row-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes ai-row-in {
+  from { opacity: 0; transform: translateY(-14px) scale(0.96); filter: blur(6px); }
+}
+@media (prefers-reduced-motion: reduce) { .ai-row-in { animation: none; } }
+</style>

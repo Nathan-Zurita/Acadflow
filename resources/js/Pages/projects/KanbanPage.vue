@@ -554,6 +554,41 @@ function celebrate(taskId?: number) {
 }
 
 async function onAiCreated() {
+  const before = new Set(store.tasks.map(t => t.id))
   await store.fetchTasks(projectId)
+  await nextTick()
+  flyCardsIn(store.tasks.filter(t => !before.has(t.id)).map(t => t.id))
+}
+
+// Tarefas novas da IA: cada cartão voa do centro da tela até o seu lugar
+function flyCardsIn(ids: number[]) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  ids.forEach((id, i) => {
+    const el = boardRef.value?.querySelector<HTMLElement>(`[data-task-id="${id}"]`)
+    if (!el) return
+    el.style.opacity = '0'
+    setTimeout(() => {
+      const r = el.getBoundingClientRect()
+      const ghost = el.cloneNode(true) as HTMLElement
+      ghost.removeAttribute('data-task-id')
+      ghost.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;z-index:75;pointer-events:none;opacity:1`
+      document.body.appendChild(ghost)
+      const sx = innerWidth / 2 - (r.left + r.width / 2), sy = innerHeight / 2 - (r.top + r.height / 2)
+      const anim = ghost.animate([
+        { transform: `translate(${sx}px, ${sy}px) scale(0.4) rotate(-8deg)`, opacity: 0, filter: 'blur(6px)' },
+        { offset: 0.25, opacity: 1, filter: 'blur(0px)' },
+        { offset: 0.85, transform: 'translate(0, 0) scale(1.06) rotate(1deg)', opacity: 1 },
+        { transform: 'none', opacity: 1, filter: 'blur(0px)' },
+      ], { duration: 780, easing: 'cubic-bezier(.2,.8,.2,1)' })
+      const land = () => {
+        ghost.remove()
+        el.style.opacity = ''
+        el.classList.add('kanban-land')
+        el.addEventListener('animationend', () => el.classList.remove('kanban-land'), { once: true })
+      }
+      anim.onfinish = land
+      anim.oncancel = land
+    }, 250 + i * 140)
+  })
 }
 </script>
