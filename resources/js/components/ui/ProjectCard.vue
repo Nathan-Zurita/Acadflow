@@ -1,6 +1,6 @@
 ﻿<template>
-  <div class="card card-glow group relative cursor-pointer overflow-hidden"
-    @click="$emit('click')">
+  <div data-tilt data-project-card class="card card-glow group relative cursor-pointer overflow-hidden"
+    @click="$emit('click', $event)">
     <!-- Brilho que intensifica no hover -->
     <span class="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-accent-500/0 blur-2xl transition-colors duration-500 group-hover:bg-accent-500/12" aria-hidden="true" />
 

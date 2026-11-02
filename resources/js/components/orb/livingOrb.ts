@@ -22,6 +22,8 @@ interface OrbOptions {
   fraction?: number
   shape?: OrbShape
   dark?: boolean
+  /** Multiplica o tamanho das partículas (esferas pequenas precisam de pontos maiores). */
+  pointScale?: number
   onFrame?: (sats: SatPoint[]) => void
   onInteract?: () => void
 }
@@ -198,7 +200,7 @@ export class LivingOrb {
   /** No escuro as partículas somam luz (brilham) em vez de pintar por cima. */
   setDark(d: boolean) {
     this.pmat.blending = d ? AdditiveBlending : NormalBlending
-    this.pmat.size = d ? 0.085 : 0.1
+    this.pmat.size = (d ? 0.085 : 0.1) * (this.opts.pointScale ?? 1)
     this.pmat.needsUpdate = true
     if (this.reduce) this.frame(0, true)
   }

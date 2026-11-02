@@ -1,5 +1,5 @@
 ﻿<template>
-  <div class="card group hover:border-dark-600 transition-colors">
+  <div data-tilt class="card group hover:border-dark-600">
     <div class="flex items-start gap-4">
       <!-- Date badge -->
       <div class="flex-shrink-0 w-14 text-center">

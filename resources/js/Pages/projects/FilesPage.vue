@@ -57,7 +57,7 @@
 
     <div v-else-if="filtered.length" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 stagger-in">
       <div v-for="a in filtered" :key="a.id"
-        class="card card-glow !p-0 overflow-hidden group flex flex-col">
+        data-tilt class="card card-glow !p-0 overflow-hidden group flex flex-col">
 
         <!-- Preview -->
         <div class="relative h-40 bg-dark-900/60 flex items-center justify-center overflow-hidden">

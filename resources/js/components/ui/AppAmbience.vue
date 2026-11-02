@@ -1,13 +1,48 @@
 <template>
-  <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+  <div ref="root" class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+    <span ref="spot" class="amb-spot" />
     <span class="amb-orb amb-1" />
     <span class="amb-orb amb-2" />
     <span class="amb-orb amb-3" />
     <span class="amb-orb amb-4" />
     <span class="amb-orb amb-5" />
     <span class="amb-grid" />
+    <canvas ref="field" class="amb-field" />
   </div>
 </template>
+
+<script setup lang="ts">
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useTheme } from '@/composables/useTheme'
+import { startAmbienceField, type AmbienceField } from './ambienceField'
+
+/**
+ * Fundo vivo do app: manchas de cor que derivam (e se deslocam um pouco com o
+ * mouse, em profundidades diferentes), um holofote que segue o cursor e um
+ * campo de pontos que vira constelação em volta dele.
+ */
+const root = ref<HTMLElement | null>(null)
+const spot = ref<HTMLElement | null>(null)
+const field = ref<HTMLCanvasElement | null>(null)
+const { isDark } = useTheme()
+let fx: AmbienceField | null = null
+
+function accent() {
+  return getComputedStyle(document.documentElement).getPropertyValue('--accent-400').trim().replace(/\s+/g, ' ') || '139 92 246'
+}
+
+onMounted(() => {
+  if (!field.value) return
+  fx = startAmbienceField(field.value, (nx, ny) => {
+    root.value?.style.setProperty('--px', nx.toFixed(3))
+    root.value?.style.setProperty('--py', ny.toFixed(3))
+    if (spot.value) spot.value.style.transform = `translate(${(nx + 0.5) * innerWidth}px, ${(ny + 0.5) * innerHeight}px)`
+  })
+  fx.setColor(accent(), isDark.value)
+})
+watch(isDark, d => nextTick(() => fx?.setColor(accent(), d)))
+onBeforeUnmount(() => fx?.destroy())
+</script>
 
 <style scoped>
 /* Orbs muito sutis — dão "vida" sem atrapalhar a leitura do conteúdo. */
@@ -17,7 +52,24 @@
   filter: blur(72px);
   mix-blend-mode: screen;
   will-change: transform;
+  /* Paralaxe: cada mancha anda um pouco com o mouse, em profundidade diferente */
+  translate: calc(var(--px, 0) * var(--depth, 40px)) calc(var(--py, 0) * var(--depth, 40px));
+  transition: translate 1.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
+.amb-1 { --depth: -70px; }
+.amb-2 { --depth: 90px; }
+.amb-3 { --depth: -120px; }
+.amb-4 { --depth: 55px; }
+.amb-5 { --depth: -45px; }
+/* Holofote que segue o cursor */
+.amb-spot {
+  position: absolute; left: -300px; top: -300px; width: 600px; height: 600px; border-radius: 9999px;
+  background: radial-gradient(circle, rgb(var(--accent-500) / 0.10), rgb(var(--accent-500) / 0.04) 40%, transparent 70%);
+  transform: translate(-999px, -999px);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.amb-field { position: absolute; inset: 0; width: 100%; height: 100%; }
 .amb-1 {
   top: -14%;
   left: -8%;
@@ -83,10 +135,12 @@
   opacity: 0.4;
 }
 @media (prefers-reduced-motion: reduce) {
-  .amb-orb { animation: none !important; }
+  .amb-orb { animation: none !important; transition: none; }
+  .amb-spot { display: none; }
 }
 </style>
 <style>
 /* Tema claro: as manchas "multiplicam" a cor em vez de somar luz */
 html[data-theme="light"] .amb-orb { mix-blend-mode: multiply; opacity: 0.75; }
+html[data-theme="light"] .amb-spot { background: radial-gradient(circle, rgb(var(--accent-500) / 0.08), transparent 65%); }
 </style>

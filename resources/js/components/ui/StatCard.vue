@@ -1,5 +1,5 @@
 <template>
-  <div class="card card-glow relative flex items-start gap-4 overflow-hidden">
+  <div data-tilt class="card card-glow relative flex items-start gap-4 overflow-hidden">
     <!-- Glow de canto na cor do card -->
     <span class="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full blur-2xl" :style="glowStyle" aria-hidden="true" />
 

@@ -63,7 +63,7 @@
     <!-- Grid -->
     <div v-else-if="filtered.length" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 stagger-in">
       <ProjectCard v-for="p in filtered" :key="p.id" :project="p"
-        @click="goToProject(p.id)"
+        @click="goToProject(p, $event)"
         @delete="deleteProject(p.id)" />
     </div>
 
@@ -107,6 +107,7 @@ import { useProjectsStore } from '@/stores/projects'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import ProjectCard from '@/components/ui/ProjectCard.vue'
+import { expandInto } from '@/components/orb/expand'
 import ProjectModal from '@/components/ui/ProjectModal.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -174,7 +175,13 @@ const filtered = computed(() => {
   return list
 })
 
-function goToProject(id: number) { router.push(`/projects/${id}`) }
+// O cartão clicado cresce e vira a página do projeto
+function goToProject(p: { id: number; name: string }, e?: MouseEvent) {
+  const card = (e?.target as HTMLElement | undefined)?.closest<HTMLElement>('[data-project-card]')
+  const go = () => router.push(`/projects/${p.id}`)
+  if (card) expandInto(card, go, p.name)
+  else go()
+}
 
 async function deleteProject(id: number) {
   const { confirm } = useConfirm()

@@ -1,7 +1,15 @@
 <template>
   <div class="flex flex-col items-center justify-center px-6 py-14 text-center animate-rise">
-    <!-- Ilustração Lottie (LottieFiles) quando fornecida; senão, ícone com glow. -->
+    <!-- Ilustração Lottie (LottieFiles) quando fornecida -->
     <LottieIcon v-if="lottie" :animation-data="lottie" :size="lottieSize" :loop="loopLottie" class="-mb-2" />
+    <!-- Senão, a esfera em caos: passar o mouse nela (ou no botão de criar) organiza -->
+    <div
+      v-else-if="orb" class="empty-orb" title="Arraste para girar"
+      @pointerenter="organized = true" @pointerleave="organized = false"
+    >
+      <span class="empty-glow" aria-hidden="true" />
+      <LivingOrbView :fraction="organized ? 1 : 0.03" :count="1600" :point-scale="2" class="h-full w-full" />
+    </div>
     <div v-else class="empty-icon">
       <span class="empty-glow" aria-hidden="true" />
       <slot name="icon">
@@ -11,20 +19,25 @@
       </slot>
     </div>
 
-    <h3 class="mt-5 text-base font-semibold text-dark-100">{{ title }}</h3>
+    <h3 class="text-base font-semibold text-dark-100" :class="orb && !lottie ? 'mt-1' : 'mt-5'">{{ title }}</h3>
     <p v-if="description" class="mt-1.5 max-w-sm text-sm leading-relaxed text-dark-400">{{ description }}</p>
 
-    <div v-if="$slots.action" class="mt-6">
+    <div
+      v-if="$slots.action" class="mt-6"
+      @pointerenter="organized = true" @pointerleave="organized = false"
+      @focusin="organized = true" @focusout="organized = false"
+    >
       <slot name="action" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, ref } from 'vue'
 
-// Assíncrono: o lottie-web só é baixado quando um Lottie é de fato exibido.
+// Assíncronos: o lottie-web e o Three.js só são baixados quando aparecem.
 const LottieIcon = defineAsyncComponent(() => import('./LottieIcon.vue'))
+const LivingOrbView = defineAsyncComponent(() => import('@/components/orb/LivingOrbView.vue'))
 
 withDefaults(defineProps<{
   title: string
@@ -33,12 +46,24 @@ withDefaults(defineProps<{
   lottie?: object
   lottieSize?: number
   loopLottie?: boolean
-}>(), { lottieSize: 150, loopLottie: false })
+  /** Esfera em caos no lugar do ícone (padrão). `false` volta ao ícone do slot. */
+  orb?: boolean
+}>(), { lottieSize: 150, loopLottie: false, orb: true })
 
 defineSlots<{ icon?: () => any; action?: () => any }>()
+
+// Vazio = bagunça; chegar perto de criar algo organiza a esfera
+const organized = ref(false)
 </script>
 
 <style scoped>
+.empty-orb {
+  position: relative; width: min(20rem, 80vw); height: 13rem;
+  /* Bordas suaves: o caos vira uma nuvem, e não um retângulo de pontos */
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at center, #000 55%, transparent 100%);
+          mask-image: radial-gradient(ellipse 50% 50% at center, #000 55%, transparent 100%);
+}
+.empty-orb .empty-glow { inset: 22%; opacity: 0.55; }
 .empty-icon {
   position: relative;
   display: inline-flex;
@@ -58,6 +83,7 @@ defineSlots<{ icon?: () => any; action?: () => any }>()
   background: radial-gradient(circle, rgb(var(--accent-500) / 0.28), transparent 70%);
   filter: blur(14px);
   opacity: 0.7;
+  pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .empty-icon { animation: none; }

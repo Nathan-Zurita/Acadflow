@@ -201,6 +201,7 @@ import AppAmbience from '@/components/ui/AppAmbience.vue'
 import OnboardingTour from '@/components/ui/OnboardingTour.vue'
 import { useShortcuts } from '@/composables/useShortcuts'
 import { useOnboarding } from '@/composables/useOnboarding'
+import { useCardFx } from '@/composables/useCardFx'
 
 const auth = useAuthStore()
 const projectsStore = useProjectsStore()
@@ -216,6 +217,7 @@ const myTasksCount = ref(0)
 // Atalhos globais + Busca Global (Ctrl+K)
 const { install: installShortcuts, uninstall: uninstallShortcuts, openPalette } = useShortcuts()
 const { maybeAutoStart } = useOnboarding()
+useCardFx()
 const searchHint = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl K'
 
 const currentProject = computed(() => projectsStore.currentProject)

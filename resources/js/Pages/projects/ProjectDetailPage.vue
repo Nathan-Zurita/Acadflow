@@ -75,7 +75,7 @@
       <!-- Tasks by status donut -->
       <div class="card">
         <h3 class="text-sm font-semibold text-strong mb-4">Tarefas por Status</h3>
-        <apexchart v-if="dashboard.tasks_total > 0" type="donut" height="220" :options="donutOptions" :series="donutSeries" />
+        <RevealChart v-if="dashboard.tasks_total > 0" type="donut" :height="220" :options="donutOptions" :series="donutSeries" />
         <div v-else class="flex flex-col items-center justify-center gap-2 text-dark-500" style="height: 220px">
           <svg class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
             <path stroke-linecap="round" stroke-linejoin="round"
@@ -88,7 +88,7 @@
       <!-- Weekly burndown -->
       <div class="card">
         <h3 class="text-sm font-semibold text-strong mb-4">Conclusões da Semana</h3>
-        <apexchart v-if="hasWeeklyCompletions" type="bar" height="220" :options="barOptions" :series="barSeries" />
+        <RevealChart v-if="hasWeeklyCompletions" type="bar" :height="220" :options="barOptions" :series="barSeries" />
         <div v-else class="flex flex-col items-center justify-center gap-2 text-dark-500" style="height: 220px">
           <svg class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
             <path stroke-linecap="round" stroke-linejoin="round"
@@ -186,6 +186,7 @@ import { useTheme } from '@/composables/useTheme'
 import LivingOrbView, { type OrbChip } from '@/components/orb/LivingOrbView.vue'
 import { ORB_ICONS } from '@/components/orb/orbIcons'
 import type { OrbShape } from '@/components/orb/livingOrb'
+import RevealChart from '@/components/charts/RevealChart.vue'
 
 // Gráficos acompanham o tema (claro/noturno)
 const { isDark } = useTheme()

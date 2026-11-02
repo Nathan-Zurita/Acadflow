@@ -246,6 +246,58 @@ html[data-theme="light"] {
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 18px 44px -18px rgb(var(--accent-600) / 0.5);
   }
 
+  /* Brilho que segue o mouse em qualquer card (useCardFx define --gx/--gy) */
+  .card.fx-on, [data-tilt].fx-on {
+    background-image: radial-gradient(420px circle at var(--gx) var(--gy), rgb(var(--accent-500) / 0.07), transparent 60%);
+  }
+  /* Painel da transição "o cartão vira a página" (components/orb/expand.ts) */
+  .xp-panel {
+    position: fixed; z-index: 60; pointer-events: none; overflow: hidden; border-radius: 12px;
+    border: 1px solid rgb(var(--accent-500) / 0.35);
+    background: rgb(var(--d-900) / 0.94);
+    box-shadow: 0 40px 90px -30px rgb(var(--accent-600) / 0.6);
+  }
+  .xp-blob {
+    position: absolute; right: -100px; top: -140px; width: 440px; height: 440px; border-radius: 9999px;
+    background: rgb(var(--accent-500)); filter: blur(70px); opacity: 0.32;
+  }
+  .xp-shine {
+    position: absolute; inset: 0;
+    background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.1) 48%, transparent 66%);
+    background-size: 250% 100%;
+    animation: xp-shine 0.9s ease-out both;
+  }
+  @keyframes xp-shine { from { background-position: 120% 0; } to { background-position: -40% 0; } }
+  .xp-title {
+    position: absolute; left: 20px; top: 18px; max-width: calc(100% - 40px);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-family: theme('fontFamily.display'); font-weight: 800; font-size: 1.05rem;
+    color: rgb(var(--ink-strong));
+  }
+  html[data-theme="light"] .xp-panel { background: rgb(255 255 255 / 0.92); }
+  html[data-theme="light"] .xp-blob { opacity: 0.2; }
+
+  /* Cards que inclinam em 3D na direção do cursor */
+  :has(> [data-tilt]) { perspective: 1400px; }
+  [data-tilt] {
+    rotate: var(--tilt-axis, 0 0 1) var(--tilt-a, 0deg);
+    transition: rotate 0.7s cubic-bezier(0.22, 1, 0.36, 1), scale 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.25s ease, box-shadow 0.3s ease;
+    will-change: rotate;
+  }
+  [data-tilt].fx-on {
+    scale: 1.015;
+    transition-duration: 0.18s, 0.5s, 0.25s, 0.3s;
+    background-image:
+      radial-gradient(240px circle at var(--gx) var(--gy), rgb(255 255 255 / 0.08), transparent 55%),
+      radial-gradient(420px circle at var(--gx) var(--gy), rgb(var(--accent-500) / 0.1), transparent 60%);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 26px 50px -22px rgb(var(--accent-600) / 0.55);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-tilt] { rotate: none; transition: border-color 0.25s ease, box-shadow 0.3s ease; }
+    [data-tilt].fx-on { scale: none; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .stagger-in > * { opacity: 1; animation: none; }
   }

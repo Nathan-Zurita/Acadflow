@@ -28,6 +28,7 @@ const props = withDefaults(defineProps<{
   shape?: OrbShape
   chips?: OrbChip[]
   count?: number
+  pointScale?: number
 }>(), { fraction: 1, shape: 'sphere', chips: () => [], count: 3200 })
 
 const host = ref<HTMLElement | null>(null)
@@ -55,7 +56,7 @@ onMounted(() => {
   if (!host.value) return
   try {
     orb = new LivingOrb(host.value, {
-      count: props.count, fraction: props.fraction, shape: props.shape,
+      count: props.count, fraction: props.fraction, shape: props.shape, pointScale: props.pointScale,
       dark: isDark.value, onFrame: placeChips,
     })
   } catch {

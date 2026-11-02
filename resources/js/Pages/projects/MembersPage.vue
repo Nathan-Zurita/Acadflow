@@ -46,7 +46,7 @@
       <div
         v-for="s in stats"
         :key="s.user.id"
-        class="card card-glow relative group"
+        data-tilt class="card card-glow relative group"
       >
         <!-- Remove button -->
         <button
@@ -99,7 +99,7 @@
     <!-- Summary chart -->
     <div v-if="stats.length" class="card">
       <h3 class="text-sm font-semibold text-strong mb-4">Comparativo de Desempenho</h3>
-      <apexchart type="bar" height="220" :options="chartOptions" :series="chartSeries" />
+      <RevealChart type="bar" :height="220" :options="chartOptions" :series="chartSeries" />
     </div>
   </div>
 
@@ -210,6 +210,7 @@ import UserAvatar from '@/components/ui/UserAvatar.vue'
 import InviteLinkModal from '@/components/ui/InviteLinkModal.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { useTheme } from '@/composables/useTheme'
+import RevealChart from '@/components/charts/RevealChart.vue'
 
 // Gráficos acompanham o tema (claro/noturno)
 const { isDark } = useTheme()

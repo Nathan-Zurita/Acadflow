@@ -66,7 +66,7 @@
       <!-- Weekly chart -->
       <div class="lg:col-span-2 card">
         <h3 class="text-sm font-semibold text-strong mb-4">Tarefas Concluídas — Últimos 7 dias</h3>
-        <apexchart v-if="!loading && weeklyOptions" type="area" height="200" :options="weeklyOptions" :series="weeklySeries" />
+        <RevealChart v-if="!loading && weeklyOptions" type="area" :height="200" :options="weeklyOptions" :series="weeklySeries" />
         <Skeleton v-else h="200px" rounded="rounded-lg" />
       </div>
 
@@ -113,7 +113,7 @@
         <div v-else-if="data?.projects.length" class="space-y-1">
           <div v-for="p in data.projects.slice(0, 6)" :key="p.id"
             class="flex items-center gap-3 sm:gap-4 p-3 rounded-lg hover:bg-dark-700/50 transition-colors cursor-pointer"
-            @click="router.push(`/projects/${p.id}`)">
+            @click="openFromRow($event, p)">
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2">
                 <p class="text-sm font-medium text-dark-100 truncate">{{ p.name }}</p>
@@ -192,7 +192,9 @@ import { useTimeAgo } from '@/composables/useTimeAgo'
 import { useTheme } from '@/composables/useTheme'
 import UniverseView from '@/components/orb/UniverseView.vue'
 import AchievementGallery from '@/components/achievements/AchievementGallery.vue'
+import { expandInto } from '@/components/orb/expand'
 import type { UniverseProject } from '@/components/orb/universe'
+import RevealChart from '@/components/charts/RevealChart.vue'
 
 // Gráficos acompanham o tema (claro/noturno)
 const { isDark } = useTheme()
@@ -296,6 +298,10 @@ const universeProjects = computed<UniverseProject[]>(() => (data.value?.projects
 })))
 const overall = computed(() => (data.value?.stats?.completion_rate ?? 0) / 100)
 function openProject(id: number) { return router.push(`/projects/${id}`) }
+// A linha clicada cresce e vira a página do projeto
+function openFromRow(e: MouseEvent, p: { id: number; name: string }) {
+  expandInto(e.currentTarget as HTMLElement, () => router.push(`/projects/${p.id}`), p.name)
+}
 // Porcentagem que conta até o valor real
 const rateShown = ref(0)
 watch(rate, (to) => {
