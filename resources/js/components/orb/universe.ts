@@ -58,6 +58,7 @@ interface Planet {
   mats: { m: PointsMaterial | MeshBasicMaterial | LineBasicMaterial; base: number }[]
   scale: number
   fade: number
+  colors: string[]
 }
 
 export class Universe {
@@ -80,6 +81,7 @@ export class Universe {
   private dark: boolean
 
   private t = 0; private timeScale = 1; private spin = 0; private spinV = 0; private tilt = 0
+  private zoom = 1; private zoomTarget = 1
   private mx = 0; private my = 0; private sx = 0; private sy = 0; private inside = false
   private W = 1; private H = 1; private offsetX = 0; private maxOrbit = 0; private sysScale = 1
   private drag: { x: number; y: number; moved: number } | null = null
@@ -173,6 +175,20 @@ export class Universe {
 
   setDark(d: boolean) { this.dark = d; this.applyTheme(); if (this.reduce) this.frame(0, true) }
 
+  /** Posição do planeta na tela (em px, relativa ao universo). */
+  planetScreen(id: number): { x: number; y: number } | null {
+    const p = this.planets.find(q => q.id === id)
+    if (!p) return null
+    const v = (p.group.children[1] as Group).getWorldPosition(new Vector3()).project(this.camera)
+    return { x: (v.x + 1) / 2 * this.W, y: (1 - v.y) / 2 * this.H }
+  }
+
+  /** Cores do planeta (para a explosão de partículas usar as mesmas). */
+  planetColors(id: number): string[] {
+    const p = this.planets.find(q => q.id === id)
+    return p ? p.colors : ['#7b4dff', '#ff5fa2']
+  }
+
   /** Câmera voa até o planeta; resolve quando chega. */
   flyTo(id: number): Promise<void> {
     const planet = this.planets.find(p => p.id === id)
@@ -264,7 +280,7 @@ export class Universe {
 
     return {
       id: p.id, group: holder, body, pick, radius, orbit,
-      angle: index * 2.4 + 0.6, speed: 0.16 / Math.sqrt(orbit), moons, mats, scale: 1, fade: 1,
+      angle: index * 2.4 + 0.6, speed: 0.16 / Math.sqrt(orbit), moons, mats, scale: 1, fade: 1, colors: [c1, c2],
     }
   }
 
@@ -312,6 +328,17 @@ export class Universe {
       if (hit) this.opts.onSelect?.(hit.id)
     })
     on('pointercancel', () => { this.drag = null })
+    // Rodinha do mouse: zoom suave. No limite, a página volta a rolar normalmente
+    const onWheel = (e: WheelEvent) => {
+      if (this.flying || e.ctrlKey) return
+      const next = Math.max(0.5, Math.min(1.9, this.zoomTarget * Math.exp(e.deltaY * 0.0012)))
+      if (Math.abs(next - this.zoomTarget) < 1e-4) return
+      e.preventDefault()
+      this.zoomTarget = next
+      if (this.reduce) { this.zoom = next; this.frame(0, true) }
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    this.off.push(() => el.removeEventListener('wheel', onWheel))
   }
 
   private pickAt(x: number, y: number): Planet | null {
@@ -388,8 +415,14 @@ export class Universe {
       this.look.lerpVectors(f.lookFrom, f.lookTo, e)
       if (k >= 1) { const done = f.done; this.flying = null; done() }
     } else {
-      this.camera.position.set(this.sx * 0.8, 7.2 - this.sy * 0.6, 15.5)
+      this.zoom += (this.zoomTarget - this.zoom) * (still ? 1 : 0.12)
       this.look.set(this.offsetX * 0.3, 0, 0)
+      // Câmera a uma distância proporcional ao zoom, sempre olhando o sistema
+      this.camera.position.set(
+        this.look.x + (this.sx * 0.8 - this.look.x) * this.zoom,
+        (7.2 - this.sy * 0.6) * this.zoom,
+        15.5 * this.zoom,
+      )
     }
     this.camera.lookAt(this.look)
     this.renderer.render(this.scene, this.camera)

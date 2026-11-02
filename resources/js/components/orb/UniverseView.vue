@@ -21,17 +21,19 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useTheme } from '@/composables/useTheme'
 import { Universe, type UniverseLabel, type UniverseProject } from './universe'
+import { warpTransition } from './warp'
 
 /**
- * Universo do semestre no painel. Emite "open" depois que a câmera chega no
- * planeta clicado (quem usa decide para onde navegar).
+ * Universo do semestre no painel. Ao clicar num planeta, a câmera voa até ele
+ * e uma explosão de partículas toma a tela inteira; com a tela escura, roda
+ * open(id) (quem usa decide para onde navegar) e a página nova é revelada.
  */
 const props = withDefaults(defineProps<{
   projects: UniverseProject[]
   overall: number
   hint?: string
+  open: (id: number) => unknown
 }>(), { hint: '' })
-const emit = defineEmits<{ open: [id: number] }>()
 
 const host = ref<HTMLElement | null>(null)
 const sunEl = ref<HTMLElement | null>(null)
@@ -61,8 +63,13 @@ function place(labels: UniverseLabel[], sun: { x: number; y: number }) {
 async function select(id: number) {
   if (busy) return
   busy = true
-  await uni?.flyTo(id)
-  emit('open', id)
+  const r = host.value?.getBoundingClientRect()
+  const at = uni?.planetScreen(id)
+  const x = r && at ? r.left + at.x : innerWidth / 2
+  const y = r && at ? r.top + at.y : innerHeight / 2
+  void uni?.flyTo(id) // a câmera mergulha no planeta enquanto a tela escurece
+  await warpTransition({ x, y, colors: uni?.planetColors(id), navigate: () => props.open(id) })
+  busy = false
 }
 
 onMounted(() => {

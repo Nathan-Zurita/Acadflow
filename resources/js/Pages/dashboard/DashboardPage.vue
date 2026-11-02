@@ -28,8 +28,8 @@
         <UniverseView
           class="h-[360px] sm:h-[480px] lg:h-[560px]"
           :projects="universeProjects" :overall="overall"
-          :hint="universeProjects.length ? 'Arraste para girar · clique num planeta para entrar' : ''"
-          @open="openProject"
+          :hint="universeProjects.length ? 'Arraste para girar · role para dar zoom · clique num planeta para entrar' : ''"
+          :open="openProject"
         />
       </div>
     </section>
@@ -287,7 +287,7 @@ const universeProjects = computed<UniverseProject[]>(() => (data.value?.projects
   moons: (data.value?.upcoming ?? []).filter((t: any) => t.project?.id === p.id).length,
 })))
 const overall = computed(() => (data.value?.stats?.completion_rate ?? 0) / 100)
-function openProject(id: number) { router.push(`/projects/${id}`) }
+function openProject(id: number) { return router.push(`/projects/${id}`) }
 // Porcentagem que conta até o valor real
 const rateShown = ref(0)
 watch(rate, (to) => {
