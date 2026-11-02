@@ -6,6 +6,28 @@
     <title>AcadFlow</title>
     <meta name="description" content="AcadFlow: Kanban, calendário, reuniões e uma IA que transforma o enunciado em tarefas. Organização acadêmica para o seu grupo.">
     <link rel="icon" type="image/png" href="/imagem/acadflow.png">
+    {{-- Prévia do link (WhatsApp, Instagram, Discord…): o convite traz o próprio projeto --}}
+    @php
+        $og = $og ?? [
+            'title' => 'AcadFlow: seu trabalho da faculdade sai do caos e vira plano',
+            'description' => 'Kanban, calendário, reuniões e uma IA que transforma o enunciado em tarefas. Feito para estudante.',
+            'image' => route('og.site'),
+            'url' => url('/'),
+        ];
+    @endphp
+    <meta property="og:site_name" content="AcadFlow">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:title" content="{{ $og['title'] }}">
+    <meta property="og:description" content="{{ $og['description'] }}">
+    <meta property="og:url" content="{{ $og['url'] }}">
+    <meta property="og:image" content="{{ $og['image'] }}">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $og['title'] }}">
+    <meta name="twitter:description" content="{{ $og['description'] }}">
     {{-- Tema (claro/noturno) aplicado antes de pintar, para não piscar --}}
     <script>try { var t = localStorage.getItem('acadflow-theme'); document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">

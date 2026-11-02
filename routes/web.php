@@ -65,6 +65,13 @@ Route::prefix('api/auth')->name('auth.')->group(function () {
     });
 });
 
+// Prévias de link (WhatsApp etc.): o convite já sai com título e imagem do projeto.
+Route::get('/invite/{token}', [\App\Http\Controllers\OgController::class, 'invitePage'])->name('invite.page');
+Route::get('/og/invite/{token}.png', [\App\Http\Controllers\OgController::class, 'inviteImage'])
+    ->middleware('throttle:60,1')->name('og.invite');
+Route::get('/og/acadflow.png', [\App\Http\Controllers\OgController::class, 'siteImage'])
+    ->middleware('throttle:60,1')->name('og.site');
+
 // SPA (catch-all) — precisa ser a última rota.
 Route::get('/{any}', function () {
     return Inertia::render('App');
