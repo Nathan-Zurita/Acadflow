@@ -1,4 +1,4 @@
-# 🆓 Deploy gratuito do AcadFlow (Render + Aiven + Cloudflare R2 + cron-job.org)
+# 🆓 Deploy gratuito do AcadFlow (Render + Aiven + Supabase Storage + cron-job.org)
 
 Guia para colocar o AcadFlow no ar **sem pagar hospedagem**. Siga na ordem.
 
@@ -16,7 +16,7 @@ peça vai para quem a oferece de graça:
 |---|---|---|
 | Servidor PHP 8.3 + build do Vite | **Render** (Web Service, Docker) | 512 MB RAM, 750 h/mês, HTTPS e domínio próprio |
 | Banco **MySQL** | **Aiven** (Free MySQL) | permanente, sem cartão |
-| Uploads persistentes (avatar, anexos) | **Cloudflare R2** | 10 GB, sem taxa de saída |
+| Uploads persistentes (avatar, anexos) | **Supabase Storage** (protocolo S3) | 1 GB, sem cartão |
 | Agendador (3 tarefas diárias/semanais) | **cron-job.org** chamando `/api/cron/{token}` | grátis, a cada 1 min |
 | E-mail transacional | **Resend** (já usado) | 3.000 e-mails/mês |
 | Tempo real (Reverb) | ❌ desligado | o app cai para *polling* sozinho |
@@ -24,7 +24,7 @@ peça vai para quem a oferece de graça:
 **Por que precisa de cada um:**
 
 - O disco do Render é **apagado a cada deploy/reinício**. Por isso os uploads vão
-  para o R2 e o banco fica fora (Aiven).
+  para o Supabase e o banco fica fora (Aiven).
 - O Render grátis **dorme após 15 min sem acesso** (o primeiro acesso depois
   disso leva cerca de 1 min). O cron-job.org chama o app **a cada minuto**, o que
   roda o agendador e também **mantém o app acordado**. Um serviço ligado 24h por
@@ -67,29 +67,33 @@ O Render faz o deploy a partir do GitHub. Faça commit e push destas mudanças n
 
 ---
 
-## Passo 2 — Uploads no Cloudflare R2
+## Passo 2 — Uploads no Supabase Storage
 
-1. Crie uma conta em **dash.cloudflare.com** → **R2 Object Storage**. Para ativar
-   o R2, a Cloudflare pede um cartão, mas não cobra nada dentro de 10 GB.
-2. **Create bucket** → nome `acadflow-uploads`.
-3. No bucket: **Settings → Public access → R2.dev subdomain → Allow**.
-   Copie a URL pública, algo como `https://pub-xxxx.r2.dev`. Ela é o `AWS_URL`.
-4. Em **R2 → Manage API tokens → Create API token**:
-   - Permissão: **Object Read & Write**, só nesse bucket.
-   - Copie o **Access Key ID** e o **Secret Access Key**. Eles aparecem uma única vez.
-   - Copie também o **endpoint S3**: `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`.
+> Por que não Cloudflare R2: o R2 exige cartão de crédito para ativar. O
+> Supabase é grátis sem cartão e fala o mesmo protocolo S3.
+
+1. Entre em **supabase.com/dashboard** com o GitHub.
+2. Crie uma organização no plano **Free** e um projeto `acadflow`. Use
+   **Generate a password** para a senha do banco, que não é usada pelo AcadFlow.
+   A Data API pode ficar desligada.
+3. **Storage → Files → New bucket** → nome `acadflow-uploads`, com **Public bucket** ligado.
+4. **Storage → S3**: confira o endpoint e a região. Em **Access keys → New access key**,
+   gere a chave. A *secret* aparece uma única vez.
 
 | Variável | Valor |
 |---|---|
 | `UPLOAD_DISK` | `s3` |
-| `AWS_ACCESS_KEY_ID` | Access Key ID do token |
-| `AWS_SECRET_ACCESS_KEY` | Secret Access Key |
-| `AWS_DEFAULT_REGION` | `auto` |
+| `AWS_ACCESS_KEY_ID` | Access key ID |
+| `AWS_SECRET_ACCESS_KEY` | Secret access key |
+| `AWS_DEFAULT_REGION` | região do projeto (aqui `us-east-1`) |
 | `AWS_BUCKET` | `acadflow-uploads` |
-| `AWS_ENDPOINT` | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` |
-| `AWS_URL` | `https://pub-xxxx.r2.dev` |
+| `AWS_ENDPOINT` | `https://<ref>.storage.supabase.co/storage/v1/s3` |
+| `AWS_URL` | `https://<ref>.supabase.co/storage/v1/object/public/acadflow-uploads` |
 | `AWS_USE_PATH_STYLE_ENDPOINT` | `true` |
 
+> O Supabase free **pausa o projeto após 1 semana sem atividade**. A tarefa
+> agendada `storage:keepalive` grava um arquivo por dia no bucket para evitar isso.
+>
 > Os anexos são baixados pela própria aplicação. Só os avatares usam a URL
 > pública. Como os nomes dos arquivos são aleatórios, não dá para adivinhar
 > o caminho de um anexo.
@@ -132,7 +136,7 @@ Copie o valor inteiro, incluindo o prefixo `base64:`.
    | `APP_URL` | `https://acadflow.onrender.com` (ajuste no Passo 7 se usar domínio próprio) |
    | `SANCTUM_STATEFUL_DOMAINS` | `acadflow.onrender.com,acadflow.online` |
    | `DB_PASSWORD` | do Aiven (Passo 1); host, porta e usuário já estão no `render.yaml` |
-   | `AWS_*` | do R2 (Passo 2) |
+   | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | do Supabase (Passo 2); o resto já está no `render.yaml` |
    | `RESEND_API_KEY` / `MAIL_FROM_ADDRESS` | do Resend (Passo 3) |
    | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | os que você já usa |
    | `GOOGLE_REDIRECT_URI` | `https://SEU-DOMINIO/api/auth/google/callback` |
@@ -197,7 +201,7 @@ Com isso, as três tarefas rodam no horário de Brasília:
 - [ ] O cadastro chega com o código de verificação por e-mail.
 - [ ] O login e o login com Google funcionam.
 - [ ] Dá para criar um projeto e uma tarefa.
-- [ ] Ao trocar a foto de perfil, ela aparece com uma URL `pub-xxxx.r2.dev`.
+- [ ] Ao trocar a foto de perfil, ela aparece com uma URL `…supabase.co/storage/…`.
 - [ ] Depois de **outro deploy**, a foto continua aparecendo.
 - [ ] O upload de anexo funciona e o arquivo abre e baixa.
 - [ ] A URL do cron responde 204, e o histórico do cron-job.org mostra sucesso.
@@ -216,8 +220,8 @@ mysqldump -u root acadflow > acadflow.sql
 mysql --ssl-ca=ca.pem -h HOST_AIVEN -P PORTA -u avnadmin -p defaultdb < acadflow.sql
 ```
 
-Os arquivos antigos de `storage/app/public` podem ser enviados para o bucket R2
-pelo próprio painel da Cloudflare, mantendo os mesmos caminhos (`avatars/…`,
+Os arquivos antigos de `storage/app/public` podem ser enviados para o bucket
+pelo próprio painel do Supabase, mantendo os mesmos caminhos (`avatars/…`,
 `attachments/…`).
 
 ---

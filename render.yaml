@@ -104,7 +104,7 @@ services:
       - key: ASAAS_API_KEY
         sync: false
       - key: ASAAS_BASE_URL
-        value: https://sandbox.asaas.com/api/v3
+        value: https://api.asaas.com/v3
       - key: ASAAS_WEBHOOK_TOKEN
         sync: false
       - key: PLAN_GRACE_DAYS
