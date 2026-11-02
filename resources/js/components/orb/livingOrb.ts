@@ -133,6 +133,11 @@ export class LivingOrb {
   private io: IntersectionObserver
   private v3 = new Vector3()
   private off: (() => void)[] = []
+  // Reta final: agitação, batimento e cor quente (0 = calma, 1 = atrasado)
+  private urgency = 0; private urgK = 0; private late = false
+  private tint = new Color(1, 1, 1)
+  // Anel da contagem regressiva: encolhe conforme o prazo acaba
+  private countdown: { group: Group; arc: Mesh; mat: MeshBasicMaterial; head: Mesh; hmat: MeshBasicMaterial; gmat: MeshBasicMaterial; left: number; a: number } | null = null
 
   constructor(private host: HTMLElement, private opts: OrbOptions = {}) {
     const canvas = document.createElement('canvas')
@@ -197,6 +202,57 @@ export class LivingOrb {
   setFraction(f: number) { this.frac = this.targetFrac = f; if (this.reduce) this.frame(0, true) }
   setShape(s: OrbShape) { this.shape = s; if (this.reduce) this.frame(0, true) }
   setOrbit(on: boolean) { this.orbitTarget = on ? 1 : 0 }
+
+  /** Quanto falta para a entrega mexe com a esfera: 0 = calma, 1 = atrasado. */
+  setUrgency(u: number, late = false) {
+    this.urgency = Math.max(0, Math.min(1, u)); this.late = late
+    if (this.reduce) { this.urgK = this.urgency; this.frame(0, true) }
+  }
+
+  /**
+   * Anel 3D da contagem: o arco é a parte do prazo que ainda resta, com um
+   * cometa brilhando na ponta. `null` tira o anel.
+   */
+  setCountdown(left: number | null) {
+    if (left === null) {
+      if (this.countdown) { this.scene.remove(this.countdown.group); this.disposeCountdown() }
+      return
+    }
+    const l = Math.max(0.004, Math.min(1, left))
+    if (!this.countdown) {
+      const group = new Group()
+      group.rotation.x = 1.25; group.rotation.y = -0.25
+      const mat = new MeshBasicMaterial({ color: '#ffb547', transparent: true, opacity: 0.9, depthWrite: false })
+      const arc = new Mesh(new TorusGeometry(4.6, 0.045, 8, 220, Math.PI * 2 * l), mat)
+      const hmat = new MeshBasicMaterial({ color: '#ffffff', transparent: true })
+      const head = new Mesh(new SphereGeometry(0.13, 20, 20), hmat)
+      group.add(arc, head)
+      // Brilho do cometa: um sprite grande e suave em volta da ponta
+      const gmat = new MeshBasicMaterial({ color: '#ffb547', transparent: true, opacity: 0, depthWrite: false })
+      const glow = new Mesh(new SphereGeometry(0.34, 20, 20), gmat)
+      head.add(glow)
+      this.scene.add(group)
+      this.countdown = { group, arc, mat, head, hmat, gmat, left: l, a: 0 }
+    } else if (Math.abs(this.countdown.left - l) > 0.002) {
+      this.countdown.arc.geometry.dispose()
+      this.countdown.arc.geometry = new TorusGeometry(4.6, 0.045, 8, 220, Math.PI * 2 * l)
+      this.countdown.left = l
+    }
+    const a = Math.PI * 2 * l
+    this.countdown.head.position.set(Math.cos(a) * 4.6, Math.sin(a) * 4.6, 0)
+    if (this.reduce) this.frame(0, true)
+  }
+
+  private disposeCountdown() {
+    const c = this.countdown
+    if (!c) return
+    c.group.traverse(o => {
+      const m = o as Mesh
+      m.geometry?.dispose()
+      ;(m.material as MeshBasicMaterial | undefined)?.dispose?.()
+    })
+    this.countdown = null
+  }
   /** No escuro as partículas somam luz (brilham) em vez de pintar por cima. */
   setDark(d: boolean) {
     this.pmat.blending = d ? AdditiveBlending : NormalBlending
@@ -227,6 +283,7 @@ export class LivingOrb {
     cancelAnimationFrame(this.raf)
     this.io.disconnect()
     this.off.forEach(f => f())
+    this.disposeCountdown()
     this.disposables.forEach(d => d.dispose())
     this.renderer.dispose()
     this.renderer.domElement.remove()
@@ -273,7 +330,9 @@ export class LivingOrb {
   }
 
   private frame(dt: number, snap = false) {
-    this.t += dt; this.rotY += dt * 0.22 + this.spinV; this.spinV *= 0.95
+    this.urgK += (this.urgency - this.urgK) * (snap || this.reduce ? 1 : 0.03)
+    const urg = this.urgK
+    this.t += dt; this.rotY += dt * (0.22 + urg * 0.9) + this.spinV; this.spinV *= 0.95
     if (!this.drag) { this.flatYaw *= 0.985; this.rotX *= 0.99 }
     this.sx += ((this.inside ? this.mx : 0) - this.sx) * 0.05
     this.sy += ((this.inside ? this.my : 0) - this.sy) * 0.05
@@ -285,15 +344,19 @@ export class LivingOrb {
     const { cha, cur, spd, rank, frac } = this
     const cw = this.hw * 0.92, ch = this.hh * 0.88, pmx = this.mx * this.hw, pmy = -this.my * this.hh
     const rad = 1.4, rad2 = rad * rad, still = snap || this.reduce, repel = this.inside && !this.drag
+    // Batimento: um pulso curto e forte, mais rápido quanto mais perto da entrega
+    const beat = urg > 0.05 && !still ? Math.pow(Math.max(0, Math.sin(t * (1.1 + urg * 1.6) * Math.PI * 2)), 16) * urg : 0
+    const shake = still ? 0 : urg * urg * 0.12
 
     for (let i = 0; i < this.n; i++) {
       const k = i * 3
       let tx: number, ty: number, tz: number
       if (rank[i] < frac) {
-        const b = breath ? 1 + Math.sin(t * 1.4 + base[k + 1] * 1.3) * 0.03 : 1
+        const b = (breath ? 1 + Math.sin(t * 1.4 + base[k + 1] * 1.3) * 0.03 : 1) * (1 + beat * 0.09)
         const x = base[k] * b, y = base[k + 1] * b, z = base[k + 2] * b
         const x1 = x * cY + z * sY, z1 = -x * sY + z * cY
         tx = x1; ty = y * cX - z1 * sX; tz = y * sX + z1 * cX
+        if (shake) { tx += (Math.random() - 0.5) * shake; ty += (Math.random() - 0.5) * shake; tz += (Math.random() - 0.5) * shake }
       } else {
         tx = cha[k] * cw + Math.sin(t * 0.4 + i) * 0.25
         ty = cha[k + 1] * ch + Math.cos(t * 0.35 + i * 1.3) * 0.25
@@ -319,6 +382,25 @@ export class LivingOrb {
     for (const [m, a] of this.ringMats) m.opacity = a * this.ringA * this.shapeDim
     this.rings.rotation.x = this.sy * 0.3 + this.rotX * 0.5
     this.rings.rotation.y = this.sx * 0.4 + this.rotY * 0.12
+    this.rings.rotation.z += dt * urg * 0.8
+
+    // Cor esquenta na reta final (e fica avermelhada quando atrasa)
+    this.tint.setRGB(1, 1 - urg * (this.late ? 0.45 : 0.22), 1 - urg * (this.late ? 0.5 : 0.4))
+    this.pmat.color.copy(this.tint)
+
+    const cd = this.countdown
+    if (cd) {
+      cd.group.rotation.x = 1.25 + this.sy * 0.3
+      cd.group.rotation.y = -0.25 + this.sx * 0.4
+      cd.mat.color.setRGB(1, 0.71 - urg * 0.41, 0.28 + urg * 0.14)
+      // Entra sozinho depois da abertura (não depende de o projeto ter tarefas)
+      cd.a += ((t > 0.8 || still ? 1 : 0) - cd.a) * (still ? 1 : 0.04)
+      cd.gmat.color.copy(cd.mat.color)
+      cd.gmat.opacity = 0.28 * cd.a
+      cd.mat.opacity = 0.9 * cd.a
+      cd.hmat.opacity = cd.a
+      cd.head.scale.setScalar(1 + Math.sin(t * (3 + urg * 6)) * 0.25 * (0.4 + urg))
+    }
     for (const q of this.sats) {
       q.ang += dt * q.sp * this.orbitK
       q.sat.position.set(Math.cos(q.ang) * q.r, Math.sin(q.ang) * q.r, 0)

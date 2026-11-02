@@ -4,6 +4,8 @@
       <div>
         <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Kanban</h1>
         <p class="text-dark-400 text-sm">{{ store.tasks.length }} tarefa{{ store.tasks.length !== 1 ? 's' : '' }}</p>
+        <!-- Contagem regressiva da entrega -->
+        <DeadlineCountdown compact class="mt-2" :phase="dlPhase" :label="dlLabel" :parts="dlParts" />
       </div>
       <!-- Quem do grupo está no projeto agora -->
       <OnlineAvatars :members="presence.members.value" :me-id="presence.meId" class="order-last sm:order-none" />
@@ -124,6 +126,7 @@
     <!-- Mini-esfera do projeto: recebe as partículas das tarefas concluídas -->
     <ProjectHud
       ref="hudRef" :done="doneCount" :total="store.tasks.length" :overdue="overdueCount"
+      :urgency="urgency" :late="dlPhase === 'late'" :countdown="hudCountdown" :deadline-label="dlPhase === 'none' || dlPhase === 'calm' || dlPhase === 'done' ? '' : dlLabel"
       :to="`/projects/${projectId}`"
     />
   </div>
@@ -141,6 +144,9 @@ import { useConfirm } from '@/composables/useConfirm'
 import { useRealtime } from '@/composables/useRealtime'
 import { confetti } from '@/components/orb/confetti'
 import ProjectHud from '@/components/orb/ProjectHud.vue'
+import DeadlineCountdown from '@/components/orb/DeadlineCountdown.vue'
+import { useDeadline } from '@/composables/useDeadline'
+import { useDeadlineMood } from '@/composables/useDeadlineMood'
 import OnlineAvatars from '@/components/presence/OnlineAvatars.vue'
 import LiveCursors from '@/components/presence/LiveCursors.vue'
 import { useProjectPresence } from '@/composables/useProjectPresence'
@@ -160,6 +166,15 @@ const realtime      = useRealtime()
 const projectId     = Number(route.params.id)
 
 const { currentProject } = storeToRefs(projectsStore)
+
+// Contagem regressiva da entrega: relógio no cabeçalho, mini-esfera agitada e fundo quente
+const { phase: dlPhase, urgency, fractionLeft, parts: dlParts, label: dlLabel } = useDeadline(
+  computed(() => (currentProject.value?.id === projectId ? currentProject.value.deadline : null)),
+  computed(() => currentProject.value?.created_at),
+  computed(() => store.tasks.length > 0 && store.tasks.every(t => t.status === 'done')),
+)
+const hudCountdown = computed(() => (dlPhase.value === 'none' || dlPhase.value === 'done' ? null : fractionLeft.value))
+useDeadlineMood(projectId, computed(() => currentProject.value?.name), dlPhase, urgency)
 
 const showCreate   = ref(false)
 const showAi       = ref(false)

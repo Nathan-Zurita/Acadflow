@@ -29,7 +29,12 @@ const props = withDefaults(defineProps<{
   chips?: OrbChip[]
   count?: number
   pointScale?: number
-}>(), { fraction: 1, shape: 'sphere', chips: () => [], count: 3200 })
+  /** Reta final: 0 = calma, 1 = atrasado (agita, bate e esquenta a esfera). */
+  urgency?: number
+  late?: boolean
+  /** Parte do prazo que ainda resta (anel da contagem); null = sem anel. */
+  countdown?: number | null
+}>(), { fraction: 1, shape: 'sphere', chips: () => [], count: 3200, urgency: 0, late: false, countdown: null })
 
 const host = ref<HTMLElement | null>(null)
 const chipEls: (HTMLElement | null)[] = []
@@ -59,12 +64,16 @@ onMounted(() => {
       count: props.count, fraction: props.fraction, shape: props.shape, pointScale: props.pointScale,
       dark: isDark.value, onFrame: placeChips,
     })
+    orb.setUrgency(props.urgency, props.late)
+    orb.setCountdown(props.countdown)
   } catch {
     failed.value = true // sem WebGL: os selos ficam parados, a tela segue normal
   }
 })
 
 watch(() => props.fraction, f => orb?.setFraction(f))
+watch(() => [props.urgency, props.late] as const, ([u, l]) => orb?.setUrgency(u, l))
+watch(() => props.countdown, c => orb?.setCountdown(c))
 watch(() => props.shape, s => { orb?.setShape(s); orb?.pulse() })
 watch(isDark, d => orb?.setDark(d))
 onBeforeUnmount(() => { orb?.destroy(); orb = null })

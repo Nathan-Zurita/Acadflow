@@ -11,6 +11,8 @@
           </div>
           <h1 class="mt-3 font-display text-3xl font-extrabold leading-[1.05] tracking-tight text-strong sm:text-4xl">{{ dashboard.project.name }}</h1>
           <p v-if="dashboard.project.description" class="mt-2 max-w-lg text-sm leading-relaxed text-dark-400 line-clamp-3">{{ dashboard.project.description }}</p>
+          <!-- Contagem regressiva da entrega -->
+          <DeadlineCountdown class="mt-4" :phase="dlPhase" :label="dlLabel" :parts="dlParts" />
           <div class="mt-5 flex items-end gap-3">
             <span class="font-display text-5xl font-extrabold tabular-nums tracking-tight text-strong">{{ dashboard.project.progress }}%</span>
             <span class="pb-2 text-sm leading-tight text-dark-400">do projeto<br>concluído</span>
@@ -31,7 +33,10 @@
             <RouterLink v-if="currentShape.to" :to="currentShape.to" class="font-semibold text-accent-400 hover:text-accent-300">{{ currentShape.cta }} →</RouterLink>
           </p>
         </div>
-        <LivingOrbView class="h-[300px] sm:h-[360px]" :fraction="projectFraction" :shape="shape" :chips="projectChips" :count="2800" />
+        <LivingOrbView
+          class="h-[300px] sm:h-[360px]" :fraction="projectFraction" :shape="shape" :chips="projectChips" :count="2800"
+          :urgency="urgency" :late="dlPhase === 'late'" :countdown="orbCountdown"
+        />
       </div>
     </section>
 
@@ -187,6 +192,9 @@ import LivingOrbView, { type OrbChip } from '@/components/orb/LivingOrbView.vue'
 import { ORB_ICONS } from '@/components/orb/orbIcons'
 import type { OrbShape } from '@/components/orb/livingOrb'
 import RevealChart from '@/components/charts/RevealChart.vue'
+import DeadlineCountdown from '@/components/orb/DeadlineCountdown.vue'
+import { useDeadline } from '@/composables/useDeadline'
+import { useDeadlineMood } from '@/composables/useDeadlineMood'
 
 // Gráficos acompanham o tema (claro/noturno)
 const { isDark } = useTheme()
@@ -205,6 +213,15 @@ function chartAccent(): string {
 }
 
 const dashboard = computed(() => store.currentDashboard)
+
+// Contagem regressiva da entrega: agita a esfera, mostra o relógio e esquenta o fundo
+const { phase: dlPhase, urgency, fractionLeft, parts: dlParts, label: dlLabel } = useDeadline(
+  computed(() => dashboard.value?.project.deadline),
+  computed(() => dashboard.value?.project.created_at),
+  computed(() => (dashboard.value?.project.progress ?? 0) >= 100),
+)
+const orbCountdown = computed(() => (dlPhase.value === 'none' || dlPhase.value === 'done' ? null : fractionLeft.value))
+useDeadlineMood(projectId, computed(() => dashboard.value?.project.name), dlPhase, urgency)
 
 /* ── Hero: esfera do projeto ─────────────────────────────────── */
 const shape = ref<OrbShape>('sphere')

@@ -3,10 +3,11 @@
     ref="root" :to="to" class="project-hud" :class="{ 'hud-bump': bump, 'hud-alert': overdue > 0, 'hud-small': small }"
     :title="`${progress}% do projeto concluído — abrir a visão geral`"
   >
-    <LivingOrbView ref="orb" class="hud-orb" :fraction="fraction" :count="1100" />
+    <LivingOrbView ref="orb" class="hud-orb" :fraction="fraction" :count="1100" :urgency="urgency" :late="late" :countdown="countdown" />
     <span class="hud-caption">
       <strong>{{ progress }}%</strong> concluído
       <span v-if="overdue" class="hud-overdue">{{ overdue }} atrasada{{ overdue > 1 ? 's' : '' }}</span>
+      <span v-if="deadlineLabel" class="hud-deadline" :class="{ 'is-late': late }">{{ late ? deadlineLabel : `faltam ${deadlineLabel}` }}</span>
     </span>
   </RouterLink>
 </template>
@@ -21,7 +22,11 @@ import { flyParticles } from './flight'
  * vira partículas que voam até ela (absorb) e a esfera se organiza mais um
  * pouco; com tarefa atrasada, ela treme em vermelho de tempos em tempos.
  */
-const props = defineProps<{ done: number; total: number; overdue: number; to: string }>()
+const props = withDefaults(defineProps<{
+  done: number; total: number; overdue: number; to: string
+  /** Reta final da entrega (ver useDeadline) */
+  urgency?: number; late?: boolean; countdown?: number | null; deadlineLabel?: string
+}>(), { urgency: 0, late: false, countdown: null, deadlineLabel: '' })
 
 const root = ref<{ $el: HTMLElement } | null>(null)
 const orb = ref<InstanceType<typeof LivingOrbView> | null>(null)
@@ -62,6 +67,8 @@ defineExpose({ absorb })
 .hud-caption { font-size: 12px; color: rgb(var(--d-300)); text-align: center; line-height: 1.3; }
 .hud-caption strong { color: rgb(var(--ink-strong)); font-weight: 800; }
 .hud-overdue { display: block; color: #f87171; font-weight: 600; }
+.hud-deadline { display: block; margin-top: 0.15rem; color: #ff9a6b; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hud-deadline.is-late { color: #f87171; }
 .hud-bump { animation: hud-bump 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes hud-bump { 35% { transform: scale(1.12); box-shadow: 0 0 0 6px rgb(123 77 255 / 0.25), 0 24px 60px -18px rgb(123 77 255 / 0.7); } }
 /* Tarefa atrasada: borda avermelhada e um tremor curto a cada 6 s */

@@ -7,6 +7,8 @@
     <span class="amb-orb amb-4" />
     <span class="amb-orb amb-5" />
     <span class="amb-grid" />
+    <!-- Reta final: o fundo esquenta e pulsa (useDeadlineMood define --urgency / --beat) -->
+    <span class="amb-warm" />
     <canvas ref="field" class="amb-field" />
   </div>
 </template>
@@ -70,6 +72,16 @@ onBeforeUnmount(() => fx?.destroy())
   will-change: transform;
 }
 .amb-field { position: absolute; inset: 0; width: 100%; height: 100%; }
+.amb-warm {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 85% 105%, rgb(255 92 60 / 0.32), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 10% -5%, rgb(255 170 60 / 0.2), transparent 70%);
+  opacity: calc(var(--urgency, 0) * 0.95);
+  transition: opacity 1.5s ease;
+  animation: ambBeat var(--beat, 1.2s) ease-in-out infinite;
+}
+@keyframes ambBeat { 0%, 100% { filter: brightness(1); } 18% { filter: brightness(1.45); } 36% { filter: brightness(1.1); } }
 .amb-1 {
   top: -14%;
   left: -8%;
@@ -137,6 +149,7 @@ onBeforeUnmount(() => fx?.destroy())
 @media (prefers-reduced-motion: reduce) {
   .amb-orb { animation: none !important; transition: none; }
   .amb-spot { display: none; }
+  .amb-warm { animation: none; }
 }
 </style>
 <style>
