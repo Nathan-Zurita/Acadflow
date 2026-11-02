@@ -58,6 +58,9 @@
       <StatCard label="Atrasadas" :value="data?.stats.overdue_tasks ?? 0" icon="warning" color="red" />
     </div>
 
+    <!-- Conquistas e sequência de dias -->
+    <AchievementGallery />
+
     <!-- Row 1: chart + upcoming deadlines -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <!-- Weekly chart -->
@@ -188,6 +191,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import { useTimeAgo } from '@/composables/useTimeAgo'
 import { useTheme } from '@/composables/useTheme'
 import UniverseView from '@/components/orb/UniverseView.vue'
+import AchievementGallery from '@/components/achievements/AchievementGallery.vue'
 import type { UniverseProject } from '@/components/orb/universe'
 
 // Gráficos acompanham o tema (claro/noturno)

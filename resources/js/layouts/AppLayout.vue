@@ -125,6 +125,7 @@
           <span class="text-xs text-dark-500 bg-dark-800 border border-dark-700 px-2 py-1 rounded-md hidden lg:block">
             {{ currentDate }}
           </span>
+          <StreakFlame class="hidden sm:inline-flex" />
           <ThemeToggle class="!h-9 !w-9" />
           <NotificationBell />
 
@@ -165,6 +166,9 @@
         </RouterView>
       </main>
     </div>
+
+    <!-- Medalha 3D em tela cheia quando uma conquista é desbloqueada -->
+    <MedalUnlock />
   </div>
 </template>
 
@@ -174,6 +178,10 @@ import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useProjectsStore } from '@/stores/projects'
 import ThemeToggle from '@/components/ui/ThemeToggle.vue'
+import StreakFlame from '@/components/achievements/StreakFlame.vue'
+import MedalUnlock from '@/components/achievements/MedalUnlock.vue'
+import { achievementsState, checkAchievements } from '@/components/achievements/achievements'
+import { useToast } from '@/composables/useToast'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useRealtimeStore } from '@/stores/realtime'
 import { useBrowserNotifications } from '@/composables/useBrowserNotifications'
@@ -238,7 +246,23 @@ async function refreshMyTasksBadge() {
   } catch {}
 }
 
+// Conquistas: confere ao abrir o app e ao trocar de tela (no máx. a cada 20 s)
+let lastAchCheck = 0
+async function syncAchievements(force = false) {
+  if (!force && Date.now() - lastAchCheck < 20000) return
+  lastAchCheck = Date.now()
+  await checkAchievements()
+  const d = achievementsState.data
+  if (d?.first_sync && d.unlocked) {
+    useToast().success(`Você já tem ${d.unlocked} conquista${d.unlocked > 1 ? 's' : ''}. Veja no painel!`)
+    d.first_sync = false
+  }
+}
+const stopAchWatch = router.afterEach(() => { void syncAchievements() })
+onUnmounted(() => stopAchWatch())
+
 onMounted(async () => {
+  void syncAchievements(true)
   installShortcuts()
   // Tour de boas-vindas no primeiro acesso (nunca repete sozinho).
   maybeAutoStart(auth.user?.id)

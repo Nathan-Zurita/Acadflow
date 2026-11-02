@@ -77,6 +77,29 @@ export const dashboardApi = {
   wrapped:  () => api.get<WrappedData>('/wrapped'),
 }
 
+/** Conquistas e sequência de dias. */
+export interface AchievementItem {
+  key: string
+  title: string
+  text: string
+  icon: string
+  tier: 'bronze' | 'silver' | 'gold'
+  progress: number
+  target: number
+  unlocked: boolean
+  unlocked_at: string | null
+  new: boolean
+}
+export interface AchievementsData {
+  streak: { current: number; best: number; today: boolean }
+  items: AchievementItem[]
+  unlocked: number
+  first_sync: boolean
+}
+export const achievementsApi = {
+  get: () => api.get<AchievementsData>('/achievements'),
+}
+
 /** Retrospectiva do semestre (AcadFlow Wrapped). */
 export interface WrappedData {
   period: { label: string; start: string; end: string }

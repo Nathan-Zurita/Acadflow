@@ -136,6 +136,7 @@ import { useConfirm } from '@/composables/useConfirm'
 import { useRealtime } from '@/composables/useRealtime'
 import { confetti } from '@/components/orb/confetti'
 import ProjectHud from '@/components/orb/ProjectHud.vue'
+import { checkAchievements } from '@/components/achievements/achievements'
 import { tasksApi, columnsApi } from '@/api/projects'
 import type { Task, TaskStatus, KanbanColumnDef } from '@/types'
 import KanbanColumn from '@/components/kanban/KanbanColumn.vue'
@@ -546,6 +547,8 @@ function celebrate(taskId?: number) {
   }
   if (hudRef.value) hudRef.value.absorb(rect, ['#4ade80', '#7b4dff', '#ff5fa2', '#3ec7ff'])
   else confetti(lastPointer.x, lastPointer.y)
+  // Depois que as partículas chegam, confere se alguma conquista foi desbloqueada
+  setTimeout(() => { void checkAchievements() }, 1400)
   const all = store.tasks
   if (all.length > 1 && all.every(t => t.status === 'done')) {
     setTimeout(() => confetti(innerWidth / 2, innerHeight / 3, 180), 900)
@@ -554,6 +557,7 @@ function celebrate(taskId?: number) {
 }
 
 async function onAiCreated() {
+  setTimeout(() => { void checkAchievements() }, 2600)
   const before = new Set(store.tasks.map(t => t.id))
   await store.fetchTasks(projectId)
   await nextTick()
