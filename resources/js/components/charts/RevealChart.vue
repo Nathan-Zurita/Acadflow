@@ -36,9 +36,11 @@ const merged = computed(() => ({
           animateGradually: { enabled: true, delay: 130 },
           dynamicAnimation: { enabled: true, speed: 500 },
         },
-    dropShadow: props.type === 'area' || props.type === 'line'
-      ? { enabled: !reduce, top: 6, left: 0, blur: 10, opacity: 0.35, color: props.options.colors?.[0] }
-      : props.options.chart?.dropShadow,
+    // Sombra brilhante só nas linhas. Nos outros tipos a chave nem pode existir
+    // vazia: o ApexCharts lê dropShadow.enabled e quebra ao desenhar barras.
+    ...(props.type === 'area' || props.type === 'line'
+      ? { dropShadow: { enabled: !reduce, top: 6, left: 0, blur: 10, opacity: 0.35, color: props.options.colors?.[0] } }
+      : {}),
   },
 }))
 
