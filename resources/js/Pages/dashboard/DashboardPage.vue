@@ -1,11 +1,11 @@
 ﻿<template>
   <div class="space-y-6 stagger-in">
-    <!-- Hero: saudação + esfera organizada pelo progresso real -->
+    <!-- Hero: saudação + universo do semestre (cada projeto é um planeta) -->
     <section class="dash-hero relative overflow-hidden rounded-3xl border border-dark-700/70 bg-dark-900/60 backdrop-blur-xl">
       <span class="hero-blob hero-blob-1" aria-hidden="true" />
       <span class="hero-blob hero-blob-2" aria-hidden="true" />
-      <div class="relative grid items-center lg:grid-cols-[1fr_1.1fr]">
-        <div class="relative z-10 p-6 sm:p-8">
+      <div class="relative">
+        <div class="pointer-events-none relative z-10 p-6 sm:p-8 lg:absolute lg:inset-y-0 lg:left-0 lg:flex lg:w-[44%] lg:flex-col lg:justify-center">
           <p class="text-xs font-semibold uppercase tracking-[0.14em] text-accent-400">{{ greetingPeriod }}</p>
           <h1 class="mt-2 font-display text-3xl font-extrabold leading-[1.05] tracking-tight text-strong sm:text-4xl">
             Olá, <span class="text-gradient">{{ firstName }}</span>!
@@ -15,7 +15,7 @@
             <span class="font-display text-5xl font-extrabold tabular-nums tracking-tight text-strong">{{ rateShown }}%</span>
             <span class="pb-2 text-sm leading-tight text-dark-400">das suas tarefas<br>concluídas</span>
           </div>
-          <div class="mt-6 flex flex-wrap gap-2">
+          <div class="pointer-events-auto mt-6 flex flex-wrap gap-2">
             <RouterLink :to="{ path: '/projects', query: { new: '1' } }" class="btn-primary text-sm whitespace-nowrap">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -23,14 +23,13 @@
               Novo Projeto
             </RouterLink>
             <RouterLink to="/my-tasks" class="btn-secondary text-sm">Minhas tarefas</RouterLink>
-            <button type="button" class="btn-secondary text-sm" :aria-pressed="chaos" @click="toggleChaos">
-              {{ chaos ? 'Organizar' : 'Ver o caos' }}
-            </button>
           </div>
         </div>
-        <LivingOrbView
-          ref="orbRef" class="h-[300px] sm:h-[360px] lg:h-[400px]"
-          :fraction="orbFraction" :chips="orbChips" :count="3000"
+        <UniverseView
+          class="h-[360px] sm:h-[480px] lg:h-[560px]"
+          :projects="universeProjects" :overall="overall"
+          :hint="universeProjects.length ? 'Arraste para girar · clique num planeta para entrar' : ''"
+          @open="openProject"
         />
       </div>
     </section>
@@ -184,8 +183,8 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useTimeAgo } from '@/composables/useTimeAgo'
 import { useTheme } from '@/composables/useTheme'
-import LivingOrbView, { type OrbChip } from '@/components/orb/LivingOrbView.vue'
-import { ORB_ICONS } from '@/components/orb/orbIcons'
+import UniverseView from '@/components/orb/UniverseView.vue'
+import type { UniverseProject } from '@/components/orb/universe'
 
 // Gráficos acompanham o tema (claro/noturno)
 const { isDark } = useTheme()
@@ -278,28 +277,17 @@ const heroMessage = computed(() => {
   return 'Tudo em dia. Cada tarefa concluída organiza mais um pedaço da esfera.'
 })
 const rate = computed(() => Math.round(data.value?.stats?.completion_rate ?? 0))
-// Esfera: concluídas viram ordem; sem tarefa nenhuma, fica no caos
-const orbFraction = computed(() => {
-  const st = data.value?.stats
-  if (!st?.total_tasks) return 0
-  // Sempre com um núcleo de esfera (30%) para a forma ser reconhecível
-  return 0.3 + 0.7 * Math.min(1, st.done_tasks / st.total_tasks)
-})
-const orbChips = computed<OrbChip[]>(() => {
-  const st = data.value?.stats
-  if (!st) return []
-  const next = data.value.upcoming?.[0]
-  return [
-    { icon: ORB_ICONS.check, color: '#16a34a', strong: plural(st.done_tasks, 'concluída', 'concluídas') },
-    next
-      ? { icon: ORB_ICONS.clock, color: '#7b4dff', strong: dueDateLabel(next), rest: ` · ${next.title}` }
-      : { icon: ORB_ICONS.clock, color: '#7b4dff', strong: 'Sem entregas', rest: ' nesta semana' },
-    st.overdue_tasks
-      ? { icon: ORB_ICONS.alert, color: '#ef4444', strong: plural(st.overdue_tasks, 'atrasada', 'atrasadas') }
-      : { icon: ORB_ICONS.check, color: '#0ea5e9', strong: 'Nada', rest: ' atrasado' },
-    { icon: ORB_ICONS.folder, color: '#ff5fa2', strong: plural(st.total_projects, 'projeto', 'projetos') },
-  ]
-})
+// Universo: cada projeto vira um planeta; luas = entregas próximas dele
+const universeProjects = computed<UniverseProject[]>(() => (data.value?.projects ?? []).map((p: any) => ({
+  id: p.id,
+  name: p.name,
+  progress: p.progress ?? 0,
+  tasks: p.tasks_count ?? 0,
+  risk: p.risk_level ?? 'low',
+  moons: (data.value?.upcoming ?? []).filter((t: any) => t.project?.id === p.id).length,
+})))
+const overall = computed(() => (data.value?.stats?.completion_rate ?? 0) / 100)
+function openProject(id: number) { router.push(`/projects/${id}`) }
 // Porcentagem que conta até o valor real
 const rateShown = ref(0)
 watch(rate, (to) => {
@@ -311,13 +299,6 @@ watch(rate, (to) => {
   }
   requestAnimationFrame(step)
 })
-const orbRef = ref<InstanceType<typeof LivingOrbView> | null>(null)
-const chaos = ref(false)
-function toggleChaos() {
-  chaos.value = !chaos.value
-  orbRef.value?.chaos(chaos.value)
-}
-
 function dueDateLabel(task: any) {
   if (task.is_overdue) return 'Atrasada'
   const diff = (new Date(task.due_date + 'T23:59:59').getTime() - Date.now()) / 86400000
