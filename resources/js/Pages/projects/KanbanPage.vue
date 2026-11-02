@@ -133,6 +133,8 @@
       :watch="rouletteWatch"
       :online-count="presence.others.value.length"
       :broadcast="presence.sendRoulette"
+      :columns="columns"
+      :project-name="currentProject?.name"
       @close="rouletteOpen = false; rouletteWatch = null"
     />
 

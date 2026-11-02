@@ -21,10 +21,25 @@
           </template>
           <template v-else>
             <h2 class="rl-title">Quem pega essa?</h2>
-            <label class="label mt-4" for="rl-task">Tarefa</label>
-            <select id="rl-task" v-model="taskId" class="input" :disabled="phase !== 'idle'">
-              <option v-for="t in openTasks" :key="t.id" :value="t.id">{{ t.title }}</option>
-            </select>
+            <p class="label mt-4">
+              Tarefa
+              <span v-if="projectName" class="rl-proj">do projeto {{ projectName }}</span>
+            </p>
+            <!-- Lista por grupo: primeiro as que ainda não têm ninguém, depois por coluna do Kanban -->
+            <div ref="listEl" class="rl-list" role="listbox" aria-label="Tarefa para sortear">
+              <template v-for="g in groups" :key="g.key">
+                <p class="rl-group">{{ g.label }} <span>{{ g.tasks.length }}</span></p>
+                <button
+                  v-for="t in g.tasks" :key="t.id" type="button" role="option" class="rl-item"
+                  :class="{ on: taskId === t.id }" :aria-selected="taskId === t.id" :data-task="t.id"
+                  :disabled="phase !== 'idle'" @click="taskId = t.id"
+                >
+                  <span class="rl-item-title">{{ t.title }}</span>
+                  <span class="rl-item-who">{{ whoOf(t) }}</span>
+                </button>
+              </template>
+              <p v-if="!openTasks.length" class="px-3 py-4 text-sm text-dark-400">Nenhuma tarefa em aberto neste projeto.</p>
+            </div>
 
             <p class="label mt-4">Quem entra na roda</p>
             <div class="flex flex-wrap gap-1.5">
@@ -99,6 +114,9 @@ const props = defineProps<{
   /** Quantos colegas estão online (para avisar que vão assistir) */
   onlineCount?: number
   broadcast?: (p: Omit<RouletteWhisper, 'by' | 'byName'>) => void
+  /** Colunas do Kanban (para agrupar a lista de tarefas) e o nome do projeto */
+  columns?: { status: string; label: string }[]
+  projectName?: string
 }>()
 const emit = defineEmits<{ close: [] }>()
 
@@ -109,6 +127,21 @@ const COLORS = ['#7b4dff', '#ff5fa2', '#0ea5e9', '#f59e0b', '#16a34a', '#ec4899'
 const colorOf = (i: number) => COLORS[i % COLORS.length]
 
 const openTasks = computed(() => props.tasks.filter(t => t.status !== 'done'))
+const hasPeople = (t: Task) => !!(t.assignees?.length || t.assignee)
+const whoOf = (t: Task) => {
+  const names = t.assignees?.length ? t.assignees.map(a => a.name) : t.assignee ? [t.assignee.name] : []
+  return names.length ? `com ${names.map(n => n.split(' ')[0]).join(', ')}` : 'ninguém ainda'
+}
+// Primeiro as tarefas sem ninguém (as que mais fazem sentido sortear), depois por coluna
+const groups = computed(() => {
+  const out = [{ key: 'free', label: 'Ainda sem responsável', tasks: openTasks.value.filter(t => !hasPeople(t)) }]
+  const cols = (props.columns ?? []).filter(c => c.status !== 'done')
+  for (const c of cols) out.push({ key: c.status, label: c.label, tasks: openTasks.value.filter(t => hasPeople(t) && t.status === c.status) })
+  const known = new Set(cols.map(c => c.status))
+  out.push({ key: 'other', label: 'Outras', tasks: openTasks.value.filter(t => hasPeople(t) && !known.has(t.status)) })
+  return out.filter(g => g.tasks.length)
+})
+const listEl = ref<HTMLElement | null>(null)
 const taskId = ref<number | null>(
   props.initialTaskId ?? openTasks.value.find(t => !t.assignees?.length && !t.assignee)?.id ?? openTasks.value[0]?.id ?? null,
 )
@@ -218,6 +251,8 @@ function onKey(e: KeyboardEvent) { if (e.key === 'Escape') close() }
 
 onMounted(() => {
   addEventListener('keydown', onKey)
+  // A tarefa já escolhida aparece na lista (sem precisar rolar)
+  listEl.value?.querySelector<HTMLElement>(`[data-task="${taskId.value}"]`)?.scrollIntoView({ block: 'nearest' })
   if (!wheelEl.value) return
   try {
     wheel.value = new Roulette(wheelEl.value, slices.value, { interactive: !props.watch, onTick: tick, onLand, onUserSpin })
@@ -256,6 +291,21 @@ onBeforeUnmount(() => {
 .rl-side { display: flex; flex-direction: column; padding: 2rem 1.75rem 1.75rem 0.5rem; }
 .rl-title { margin-top: 0.4rem; font-family: theme('fontFamily.display'); font-weight: 800; font-size: 1.8rem; line-height: 1.05; color: rgb(var(--ink-strong)); }
 .rl-task { margin-top: 0.5rem; font-size: 14px; color: rgb(var(--d-300)); }
+.rl-proj { margin-left: 0.3rem; font-weight: 500; text-transform: none; letter-spacing: 0; color: rgb(var(--d-500)); }
+.rl-list {
+  max-height: 14rem; overflow-y: auto; padding: 0.35rem; border-radius: 0.9rem;
+  border: 1px solid rgb(var(--d-700) / 0.9); background: rgb(var(--d-950) / 0.45);
+}
+.rl-group { position: sticky; top: -0.35rem; z-index: 1; margin: 0.35rem 0 0.2rem; padding: 0.3rem 0.5rem; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: rgb(var(--d-400)); background: rgb(var(--d-900) / 0.95); border-radius: 0.5rem; }
+.rl-group:first-child { margin-top: 0; }
+.rl-group span { margin-left: 0.25rem; color: rgb(var(--d-600)); }
+.rl-item { display: flex; width: 100%; flex-direction: column; gap: 0.1rem; padding: 0.5rem 0.65rem; border-radius: 0.6rem; text-align: left; border: 1px solid transparent; transition: background 0.15s, border-color 0.15s; }
+.rl-item:hover:not(:disabled) { background: rgb(var(--d-800) / 0.8); }
+.rl-item.on { background: rgb(123 77 255 / 0.18); border-color: rgb(123 77 255 / 0.55); }
+.rl-item:disabled:not(.on) { opacity: 0.45; }
+.rl-item-title { font-size: 13.5px; font-weight: 600; line-height: 1.3; color: rgb(var(--ink-strong)); }
+.rl-item-who { font-size: 11.5px; color: rgb(var(--d-500)); }
+.rl-item.on .rl-item-who { color: rgb(var(--accent-300)); }
 .rl-chip {
   display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.65rem; border-radius: 999px; font-size: 12.5px; font-weight: 600;
   color: rgb(var(--d-400)); border: 1px solid rgb(var(--d-700)); background: rgb(var(--d-800) / 0.6); transition: all 0.2s;

@@ -28,6 +28,7 @@ interface RouletteOptions {
 const spinTime = (w0: number) => 4.8 + Math.min(3, Math.abs(w0) * 0.1)
 const spinDist = (w0: number) => (w0 * spinTime(w0)) / 3
 const R = 3            // raio das fatias
+const CAM_Z = 16        // distância da câmera: a roda inteira (com o halo e a lingueta) cabe no quadro
 const TAU = Math.PI * 2
 const norm = (a: number) => ((a % TAU) + TAU) % TAU
 
@@ -50,7 +51,6 @@ export class Roulette {
   private landed = -1
   private lastIdx = -1
   private flap = 0
-  private mx = 0; private my = 0
   private drag: { a: number; samples: { t: number; th: number }[] } | null = null
   private raf = 0; private last = performance.now(); private t = 0
   private off: (() => void)[] = []
@@ -62,7 +62,7 @@ export class Roulette {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     this.renderer.outputColorSpace = SRGBColorSpace
-    this.camera.position.set(0, 0, 13.5)
+    this.camera.position.set(0, 0, CAM_Z)
 
     // Luz: ambiente + uma luz forte de cima e um brilho rosa de baixo
     this.scene.add(new AmbientLight('#ffffff', 0.7))
@@ -73,7 +73,7 @@ export class Roulette {
 
     // Halo atrás da roda
     const haloMat = new MeshBasicMaterial({ color: '#7b4dff', transparent: true, opacity: 0.16, depthWrite: false })
-    const halo = new Mesh(new CircleGeometry(R + 1.3, 64), haloMat); halo.position.z = -0.6
+    const halo = new Mesh(new CircleGeometry(R + 0.75, 64), haloMat); halo.position.z = -0.6
     // Corpo: disco metálico + borda dourada
     const bodyMat = new MeshStandardMaterial({ color: '#1d1736', metalness: 0.6, roughness: 0.35 })
     const body = new Mesh(new CylinderGeometry(R + 0.22, R + 0.22, 0.5, 96), bodyMat); body.rotation.x = Math.PI / 2
@@ -96,7 +96,9 @@ export class Roulette {
     this.disposables.push(pMat, pointer.geometry, pinBall.geometry)
 
     this.root.add(this.wheel, this.pointerPivot)
-    this.root.position.y = -0.3
+    // Parada de ladinho (um pouco virada para a direita), sem seguir o mouse
+    this.root.position.y = -0.2
+    this.root.rotation.set(-0.12, 0.42, 0)
     this.scene.add(this.root)
 
     this.setSlices(slices)
@@ -215,7 +217,7 @@ export class Roulette {
     this.renderer.setSize(W, H, false)
     this.camera.aspect = W / H
     // Tela estreita: afasta a câmera para a roda inteira caber
-    this.camera.position.z = W / H < 0.9 ? 13.5 / Math.max(0.55, W / H) * 0.9 : 13.5
+    this.camera.position.z = W / H < 0.9 ? CAM_Z / Math.max(0.55, W / H) * 0.9 : CAM_Z
     this.camera.updateProjectionMatrix()
   }
 
@@ -228,8 +230,6 @@ export class Roulette {
       return Math.atan2(-(e.clientY - (r.top + r.height * 0.52)), e.clientX - (r.left + r.width / 2))
     }
     on('pointermove', e => {
-      const r = canvas.getBoundingClientRect()
-      this.mx = ((e.clientX - r.left) / r.width) * 2 - 1; this.my = ((e.clientY - r.top) / r.height) * 2 - 1
       const d = this.drag
       if (!d) return
       const a = angleOf(e)
@@ -240,7 +240,6 @@ export class Roulette {
       d.samples.push({ t: now, th: this.theta })
       while (d.samples.length > 2 && now - d.samples[0].t > 90) d.samples.shift()
     })
-    on('pointerleave', () => { this.mx = 0; this.my = 0 })
     on('pointerdown', e => {
       if (!this.opts.interactive || this.spin || this.slices.length < 2) return
       this.landed = -1
@@ -287,9 +286,6 @@ export class Roulette {
     this.pointerPivot.rotation.z = this.flap
 
     this.wheel.rotation.z = this.theta
-    // Leve inclinação 3D que segue o mouse
-    this.root.rotation.x += ((-0.16 + this.my * 0.12) - this.root.rotation.x) * 0.08
-    this.root.rotation.y += ((this.mx * 0.22) - this.root.rotation.y) * 0.08
 
     // Fatia sorteada brilha; as outras apagam um pouco
     this.sliceMats.forEach((m, i) => {
