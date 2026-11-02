@@ -44,10 +44,11 @@
       class="flex-1 bg-dark-900/50 border border-dark-700/60 rounded-xl p-2 space-y-2 transition-colors min-h-[80px]"
       @change="$emit('reorder')"
       @start="$emit('drag-start')"
-      @end="$emit('drag-end')"
+      @end="$emit('drag-end', $event)"
     >
       <template #item="{ element: task, index }">
         <KanbanCard
+          :data-task-id="task.id"
           :task="task"
           :index="index"
           :project-id="projectId"
@@ -91,7 +92,7 @@ defineEmits<{
   (e: 'task-delete', task: Task): void
   (e: 'reorder'): void
   (e: 'drag-start'): void
-  (e: 'drag-end'): void
+  (e: 'drag-end', evt: { item: HTMLElement }): void
 }>()
 
 const pendingCount = computed(() => props.tasks.filter(t => t.approval_status === 'pending').length)

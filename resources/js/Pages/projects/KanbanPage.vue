@@ -115,11 +115,17 @@
       @close="showAi = false"
       @created="onAiCreated"
     />
+
+    <!-- Mini-esfera do projeto: recebe as partículas das tarefas concluídas -->
+    <ProjectHud
+      ref="hudRef" :done="doneCount" :total="store.tasks.length" :overdue="overdueCount"
+      :to="`/projects/${projectId}`"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute } from 'vue-router'
 import { useTasksStore } from '@/stores/tasks'
@@ -129,6 +135,7 @@ import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import { useRealtime } from '@/composables/useRealtime'
 import { confetti } from '@/components/orb/confetti'
+import ProjectHud from '@/components/orb/ProjectHud.vue'
 import { tasksApi, columnsApi } from '@/api/projects'
 import type { Task, TaskStatus, KanbanColumnDef } from '@/types'
 import KanbanColumn from '@/components/kanban/KanbanColumn.vue'
@@ -363,8 +370,25 @@ function autoScrollFrame() {
   dragRAF = requestAnimationFrame(autoScrollFrame)
 }
 
+/* Inclinação do cartão arrastado conforme a velocidade do ponteiro */
+let tiltRAF = 0, tiltLastX = -1, tiltV = 0, tiltCur = 0
+function tiltLoop() {
+  if (ptrX >= 0) {
+    if (tiltLastX < 0) tiltLastX = ptrX
+    tiltV += ((ptrX - tiltLastX) * 0.9 - tiltV) * 0.25
+    tiltLastX = ptrX
+  }
+  tiltCur += (Math.max(-14, Math.min(14, tiltV)) - tiltCur) * 0.2
+  tiltV *= 0.85
+  const el = document.querySelector<HTMLElement>('.kanban-drag')
+  if (el) el.style.rotate = `${(2 + tiltCur).toFixed(2)}deg`
+  tiltRAF = requestAnimationFrame(tiltLoop)
+}
+
 function onDragStart() {
   isDragging = true
+  tiltLastX = -1; tiltV = 0; tiltCur = 0
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) tiltRAF = requestAnimationFrame(tiltLoop)
   ptrX = -1; ptrY = -1
   vScroller = boardRef.value?.closest('main') ?? null
   // desliga o scroll-snap durante o arraste para o autoscroll ficar suave
@@ -376,8 +400,15 @@ function onDragStart() {
   if (dragRAF == null) dragRAF = requestAnimationFrame(autoScrollFrame)
 }
 
-function onDragEnd() {
+function onDragEnd(evt?: { item: HTMLElement }) {
   isDragging = false
+  cancelAnimationFrame(tiltRAF)
+  // O cartão "cai" no lugar com mola
+  const item = evt?.item
+  if (item) {
+    item.classList.remove('kanban-land'); void item.offsetWidth; item.classList.add('kanban-land')
+    item.addEventListener('animationend', () => item.classList.remove('kanban-land'), { once: true })
+  }
   if (dragRAF != null) { cancelAnimationFrame(dragRAF); dragRAF = null }
   if (boardRef.value) boardRef.value.style.scrollSnapType = ''
   window.removeEventListener('pointermove', readPointer, CAP)
@@ -419,7 +450,7 @@ function scheduleBoardPersist() {
 }
 
 function persistBoard() {
-  let celebrated = 0
+  const celebrated: number[] = []
   const updates: Array<{ id: number; status: TaskStatus; position: number }> = []
   // Com filtro ativo o board só tem as tarefas visíveis: as ocultas entram
   // depois delas, na ordem atual, para as posições não colidirem.
@@ -429,13 +460,13 @@ function persistBoard() {
       .filter(t => t.status === col.status && !visibleIds.has(t.id))
       .sort((a, b) => a.position - b.position)
     ;[...board[col.status], ...hidden].forEach((task, index) => {
-      if (col.status === 'done' && task.status !== 'done') celebrated++
+      if (col.status === 'done' && task.status !== 'done') celebrated.push(task.id)
       task.status = col.status
       task.position = index
       updates.push({ id: task.id, status: col.status, position: index })
     })
   }
-  if (celebrated) celebrate()
+  if (celebrated.length) celebrate(celebrated[0])
   if (updates.length) {
     tasksApi.reorder(projectId, updates).catch(() => toast.error('Erro ao salvar a ordem.'))
   }
@@ -448,7 +479,7 @@ async function handleStatusChange(task: Task, status: TaskStatus) {
   const finished = status === 'done' && st.status !== 'done'
   st.status = status
   st.position = newPos
-  if (finished) celebrate()
+  if (finished) { await nextTick(); celebrate(task.id) }
   try {
     await tasksApi.reorder(projectId, [{ id: task.id, status, position: newPos }])
   } catch {
@@ -501,11 +532,23 @@ const lastPointer = { x: innerWidth / 2, y: innerHeight / 3 }
 const trackPointer = (e: PointerEvent) => { lastPointer.x = e.clientX; lastPointer.y = e.clientY }
 onMounted(() => addEventListener('pointermove', trackPointer, { passive: true }))
 onUnmounted(() => removeEventListener('pointermove', trackPointer))
-function celebrate() {
-  confetti(lastPointer.x, lastPointer.y)
+const hudRef = ref<InstanceType<typeof ProjectHud> | null>(null)
+const doneCount = computed(() => store.tasks.filter(t => t.status === 'done').length)
+const overdueCount = computed(() => store.tasks.filter(t => t.status !== 'done' && t.is_overdue).length)
+
+// Tarefa concluída: o cartão brilha e vira partículas que voam até a esfera
+function celebrate(taskId?: number) {
+  const el = taskId != null ? boardRef.value?.querySelector<HTMLElement>(`[data-task-id="${taskId}"]`) : null
+  const rect = el?.getBoundingClientRect() ?? new DOMRect(lastPointer.x - 40, lastPointer.y - 20, 80, 40)
+  if (el) {
+    el.classList.remove('kanban-dissolve'); void el.offsetWidth; el.classList.add('kanban-dissolve')
+    el.addEventListener('animationend', () => el.classList.remove('kanban-dissolve'), { once: true })
+  }
+  if (hudRef.value) hudRef.value.absorb(rect, ['#4ade80', '#7b4dff', '#ff5fa2', '#3ec7ff'])
+  else confetti(lastPointer.x, lastPointer.y)
   const all = store.tasks
   if (all.length > 1 && all.every(t => t.status === 'done')) {
-    setTimeout(() => confetti(innerWidth / 2, innerHeight / 3, 180), 250)
+    setTimeout(() => confetti(innerWidth / 2, innerHeight / 3, 180), 900)
     toast.success('Todas as tarefas concluídas. Projeto fechado com chave de ouro!')
   }
 }
