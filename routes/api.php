@@ -28,7 +28,8 @@ Route::get('invite/{token}', [InviteController::class, 'info'])->name('invite.in
 Route::post('webhooks/asaas', [SubscriptionController::class, 'webhook'])->name('webhooks.asaas');
 
 // Agendador via HTTP (hospedagens sem cron) — público, autenticado pelo token na URL.
-Route::get('cron/{token}', CronController::class)->name('cron');
+// O token gerado pelo Render é base64 e pode conter "/", por isso o `.+`.
+Route::get('cron/{token}', CronController::class)->where('token', '.+')->name('cron');
 
 // As rotas de autenticação por sessão vivem em routes/web.php (grupo `web`).
 
