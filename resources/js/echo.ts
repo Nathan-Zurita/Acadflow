@@ -6,17 +6,31 @@ import Pusher from 'pusher-js'
 let echo!: Echo<any>
 
 try {
-  const key = import.meta.env.VITE_REVERB_APP_KEY
-  if (!key) throw new Error('VITE_REVERB_APP_KEY not set')
+  // Produção usa o Pusher (chave pública + cluster entram no build);
+  // no ambiente local, o Reverb.
+  const pusherKey = import.meta.env.VITE_PUSHER_APP_KEY as string | undefined
+  const key = pusherKey || import.meta.env.VITE_REVERB_APP_KEY
+  if (!key) throw new Error('Tempo real não configurado')
+
+  const transport = pusherKey
+    ? {
+        broadcaster: 'pusher' as const,
+        key: pusherKey,
+        cluster: (import.meta.env.VITE_PUSHER_APP_CLUSTER as string) || 'sa1',
+        forceTLS: true,
+      }
+    : {
+        broadcaster: 'reverb' as const,
+        key: key as string,
+        wsHost: import.meta.env.VITE_REVERB_HOST as string,
+        wsPort: Number(import.meta.env.VITE_REVERB_PORT ?? 8080),
+        wssPort: Number(import.meta.env.VITE_REVERB_PORT ?? 8080),
+        forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'http') === 'https',
+        enabledTransports: ['ws', 'wss'] as ('ws' | 'wss')[],
+      }
 
   echo = new Echo({
-    broadcaster: 'reverb',
-    key: key as string,
-    wsHost: import.meta.env.VITE_REVERB_HOST as string,
-    wsPort: Number(import.meta.env.VITE_REVERB_PORT ?? 8080),
-    wssPort: Number(import.meta.env.VITE_REVERB_PORT ?? 8080),
-    forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'http') === 'https',
-    enabledTransports: ['ws', 'wss'],
+    ...transport,
     // Cast localizado: a assinatura do authorizer por sessão é a "deprecated"
     // do laravel-echo v2 (funciona em runtime), mas os tipos v2 reclamam dela.
     authorizer: ((channel: { name: string }) => ({

@@ -5,6 +5,8 @@
         <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Kanban</h1>
         <p class="text-dark-400 text-sm">{{ store.tasks.length }} tarefa{{ store.tasks.length !== 1 ? 's' : '' }}</p>
       </div>
+      <!-- Quem do grupo está no projeto agora -->
+      <OnlineAvatars :members="presence.members.value" :me-id="presence.meId" class="order-last sm:order-none" />
       <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
         <div
           v-if="isLeader && pendingApprovals > 0"
@@ -79,7 +81,7 @@
     <p v-if="!selectedTask && !showCreate" class="hidden lg:block text-[10px] text-dark-600">Pressione <kbd class="px-1 py-0.5 rounded bg-dark-700 text-dark-400 font-mono">N</kbd> para nova tarefa</p>
 
     <!-- Board -->
-    <div ref="boardRef" class="kanban-board min-h-[60vh]" style="-webkit-overflow-scrolling:touch">
+    <div ref="boardRef" class="kanban-board min-h-[60vh]" style="-webkit-overflow-scrolling:touch" @pointermove="shareCursor" @pointerleave="presence.sendCursor(null)">
       <KanbanColumn
         v-for="col in columns" :key="col.status"
         :column="col"
@@ -116,6 +118,9 @@
       @created="onAiCreated"
     />
 
+    <!-- Cursores dos colegas ao vivo -->
+    <LiveCursors :cursors="presence.cursors.value" :board="boardRef" />
+
     <!-- Mini-esfera do projeto: recebe as partículas das tarefas concluídas -->
     <ProjectHud
       ref="hudRef" :done="doneCount" :total="store.tasks.length" :overdue="overdueCount"
@@ -136,6 +141,9 @@ import { useConfirm } from '@/composables/useConfirm'
 import { useRealtime } from '@/composables/useRealtime'
 import { confetti } from '@/components/orb/confetti'
 import ProjectHud from '@/components/orb/ProjectHud.vue'
+import OnlineAvatars from '@/components/presence/OnlineAvatars.vue'
+import LiveCursors from '@/components/presence/LiveCursors.vue'
+import { useProjectPresence } from '@/composables/useProjectPresence'
 import { checkAchievements } from '@/components/achievements/achievements'
 import { tasksApi, columnsApi } from '@/api/projects'
 import type { Task, TaskStatus, KanbanColumnDef } from '@/types'
@@ -386,8 +394,20 @@ function tiltLoop() {
   tiltRAF = requestAnimationFrame(tiltLoop)
 }
 
-function onDragStart() {
+/* ── Presença ao vivo: meu cursor e o cartão que estou arrastando ── */
+const presence = useProjectPresence(projectId)
+function shareCursor(e: PointerEvent) {
+  if (e.pointerType === 'touch') return
+  const col = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-col-status]')
+  if (!col) { presence.sendCursor(null); return }
+  const r = col.getBoundingClientRect()
+  presence.sendCursor(col.dataset.colStatus ?? null, (e.clientX - r.left) / r.width, e.clientY - r.top)
+}
+
+function onDragStart(evt?: { item: HTMLElement }) {
   isDragging = true
+  const draggedId = Number(evt?.item?.dataset.taskId)
+  if (draggedId) presence.sendDrag(draggedId)
   tiltLastX = -1; tiltV = 0; tiltCur = 0
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) tiltRAF = requestAnimationFrame(tiltLoop)
   ptrX = -1; ptrY = -1
@@ -403,6 +423,7 @@ function onDragStart() {
 
 function onDragEnd(evt?: { item: HTMLElement }) {
   isDragging = false
+  presence.sendDrag(null)
   cancelAnimationFrame(tiltRAF)
   // O cartão "cai" no lugar com mola
   const item = evt?.item

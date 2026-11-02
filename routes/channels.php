@@ -45,3 +45,21 @@ Broadcast::channel('task-presence.{taskId}', function ($user, int $taskId) {
         'avatar' => $user->avatar,
     ];
 });
+
+// Canal de presença por projeto — quem está online no projeto + cursores ao
+// vivo no Kanban (whispers "cursor" e "drag", enviados direto entre clientes).
+Broadcast::channel('project-presence.{projectId}', function ($user, int $projectId) {
+    $project = Project::with('members')->find($projectId);
+    if (! $project) return null;
+
+    $allowed = $project->owner_id === $user->id
+        || $project->members->contains('id', $user->id);
+
+    if (! $allowed) return null;
+
+    return [
+        'id'     => $user->id,
+        'name'   => $user->display_name ?: $user->name,
+        'avatar' => $user->avatar,
+    ];
+});

@@ -62,6 +62,17 @@ services:
         value: sync
       - key: BROADCAST_CONNECTION
         value: "null"
+      # Tempo real (Pusher, plano grátis Sandbox). Preencha as 3 chaves no painel do
+      # Render; com elas definidas o app passa a usar o Pusher sozinho (ver
+      # config/broadcasting.php). Sem as chaves, segue sem tempo real.
+      - key: PUSHER_APP_ID
+        sync: false
+      - key: PUSHER_APP_KEY
+        sync: false
+      - key: PUSHER_APP_SECRET
+        sync: false
+      - key: PUSHER_APP_CLUSTER
+        value: sa1
 
       # Uploads (Supabase Storage via protocolo S3, projeto "acadflow")
       - key: UPLOAD_DISK

@@ -51,6 +51,13 @@ class SecurityHeaders
             $connect[] = (env('REVERB_SCHEME', 'https') === 'https' ? 'https' : 'http').'://'.$host.($port ? ':'.$port : '');
         }
 
+        // Pusher (tempo real em produção): WebSocket e fallback HTTP do cluster
+        // (via config: com config:cache, env() fora dos arquivos de config vem vazio)
+        if (config('broadcasting.default') === 'pusher' && ($cluster = config('broadcasting.connections.pusher.options.cluster'))) {
+            $connect[] = 'wss://ws-'.$cluster.'.pusher.com';
+            $connect[] = 'https://sockjs-'.$cluster.'.pusher.com';
+        }
+
         $directives = [
             "default-src 'self'",
             "base-uri 'self'",

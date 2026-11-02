@@ -1,5 +1,5 @@
 <template>
-  <div class="flex-shrink-0 w-72 flex flex-col">
+  <div class="flex-shrink-0 w-72 flex flex-col" :data-col-status="column.status">
     <!-- Column header -->
     <div class="flex items-center justify-between mb-3 px-1">
       <div class="flex items-center gap-2">
@@ -43,7 +43,7 @@
       :touchStartThreshold="5"
       class="flex-1 bg-dark-900/50 border border-dark-700/60 rounded-xl p-2 space-y-2 transition-colors min-h-[80px]"
       @change="$emit('reorder')"
-      @start="$emit('drag-start')"
+      @start="$emit('drag-start', $event)"
       @end="$emit('drag-end', $event)"
     >
       <template #item="{ element: task, index }">
@@ -91,7 +91,7 @@ defineEmits<{
   (e: 'approval-change', taskId: number, status: string, note?: string): void
   (e: 'task-delete', task: Task): void
   (e: 'reorder'): void
-  (e: 'drag-start'): void
+  (e: 'drag-start', evt: { item: HTMLElement }): void
   (e: 'drag-end', evt: { item: HTMLElement }): void
 }>()
 

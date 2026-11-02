@@ -1,0 +1,101 @@
+import { computed, onBeforeUnmount, ref } from 'vue'
+import echo from '@/echo'
+import { useAuthStore } from '@/stores/auth'
+
+/**
+ * Presença ao vivo num projeto: quem está online agora e os cursores dos
+ * colegas no Kanban. Os cursores vão direto entre os navegadores ("whisper"),
+ * sem passar pelo servidor do AcadFlow. Sem tempo real configurado, tudo
+ * fica vazio e a tela segue normal.
+ */
+export interface PresenceMember { id: number; name: string; avatar: string | null }
+export interface RemoteCursor {
+  id: number
+  name: string
+  color: string
+  /** Coluna (status) sob o cursor; null = cursor fora do quadro */
+  s: string | null
+  /** Posição relativa à coluna: x em fração da largura, y em px do topo */
+  fx: number
+  y: number
+  /** Tarefa que a pessoa está arrastando agora */
+  dragging: number | null
+  at: number
+}
+
+const COLORS = ['#7b4dff', '#ff5fa2', '#0ea5e9', '#f59e0b', '#16a34a', '#ec4899', '#14b8a6', '#a855f7']
+export const presenceColor = (id: number) => COLORS[id % COLORS.length]
+
+const THROTTLE = 120 // ms entre envios do cursor (o Pusher aceita até 10 por segundo)
+
+export function useProjectPresence(projectId: number) {
+  const auth = useAuthStore()
+  const meId = auth.user?.id ?? 0
+  const meName = auth.user?.display_name || auth.user?.name || ''
+  const color = presenceColor(meId)
+  const members = ref<PresenceMember[]>([])
+  const cursors = ref<Record<number, RemoteCursor>>({})
+  const others = computed(() => members.value.filter(m => m.id !== meId))
+  const name = `project-presence.${projectId}`
+
+  type Whisper = Partial<RemoteCursor> & { id: number }
+  const upsert = (e: Whisper) => {
+    if (!e?.id || e.id === meId) return
+    const prev = cursors.value[e.id]
+    cursors.value[e.id] = {
+      id: e.id, name: e.name ?? prev?.name ?? '', color: e.color ?? prev?.color ?? presenceColor(e.id),
+      s: e.s !== undefined ? e.s : prev?.s ?? null, fx: e.fx ?? prev?.fx ?? 0, y: e.y ?? prev?.y ?? 0,
+      dragging: e.dragging !== undefined ? e.dragging : prev?.dragging ?? null, at: Date.now(),
+    }
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let channel: any = null
+  if (echo) {
+    try {
+      channel = echo.join(name)
+        .here((list: PresenceMember[]) => { members.value = list })
+        .joining((m: PresenceMember) => { if (!members.value.some(x => x.id === m.id)) members.value.push(m) })
+        .leaving((m: PresenceMember) => {
+          members.value = members.value.filter(x => x.id !== m.id)
+          delete cursors.value[m.id]
+        })
+        .listenForWhisper('cursor', upsert)
+        .listenForWhisper('drag', upsert)
+      channel.error?.(() => { /* sem permissão ou servidor fora: segue sem presença */ })
+    } catch { channel = null }
+  }
+
+  let lastSent = 0
+  let trailing: ReturnType<typeof setTimeout> | null = null
+  let pending: { s: string | null; fx: number; y: number } | null = null
+  const flush = () => {
+    trailing = null
+    if (!pending || !channel) return
+    channel.whisper('cursor', { id: meId, name: meName, color, ...pending })
+    lastSent = Date.now()
+    pending = null
+  }
+
+  /** Envia a posição do meu cursor (com limite de frequência; só se houver colegas). */
+  function sendCursor(s: string | null, fx = 0, y = 0) {
+    if (!channel || !others.value.length) return
+    pending = { s, fx: Math.round(fx * 1000) / 1000, y: Math.round(y) }
+    const wait = THROTTLE - (Date.now() - lastSent)
+    if (wait <= 0) flush()
+    else if (!trailing) trailing = setTimeout(flush, wait)
+  }
+
+  /** Avisa que comecei (taskId) ou parei (null) de arrastar um cartão. */
+  function sendDrag(taskId: number | null) {
+    if (!channel || !others.value.length) return
+    channel.whisper('drag', { id: meId, name: meName, color, dragging: taskId })
+  }
+
+  onBeforeUnmount(() => {
+    if (trailing) clearTimeout(trailing)
+    if (echo) echo.leave(name)
+  })
+
+  return { available: !!channel, meId, members, others, cursors, sendCursor, sendDrag }
+}

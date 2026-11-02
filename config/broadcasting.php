@@ -15,7 +15,11 @@ return [
     |
     */
 
-    'default' => env('BROADCAST_CONNECTION', 'null'),
+    // Com as chaves do Pusher definidas (produção), usa o Pusher; senão segue
+    // BROADCAST_CONNECTION (ex.: reverb no ambiente local, null sem tempo real).
+    'default' => env('PUSHER_APP_KEY') && env('PUSHER_APP_SECRET') && env('PUSHER_APP_ID')
+        ? 'pusher'
+        : env('BROADCAST_CONNECTION', 'null'),
 
     /*
     |--------------------------------------------------------------------------
@@ -42,7 +46,9 @@ return [
                 'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
             ],
             'client_options' => [
-                // Guzzle client options: https://docs.guzzlephp.org/en/stable/request-options.html
+                // Guzzle: tempo curto, para uma lentidão do Pusher não segurar a resposta
+                'timeout' => 4,
+                'connect_timeout' => 2,
             ],
         ],
 

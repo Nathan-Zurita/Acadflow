@@ -9,6 +9,11 @@ COPY package.json package-lock.json .npmrc ./
 RUN npm ci
 COPY resources ./resources
 COPY vite.config.ts tsconfig.json tailwind.config.js postcss.config.js ./
+# Tempo real (Pusher): a chave pública e o cluster entram no build do front.
+# O Render passa as variáveis de ambiente do serviço como build args.
+ARG PUSHER_APP_KEY=
+ARG PUSHER_APP_CLUSTER=
+ENV VITE_PUSHER_APP_KEY=$PUSHER_APP_KEY VITE_PUSHER_APP_CLUSTER=$PUSHER_APP_CLUSTER
 RUN npm run build
 
 # 2) Aplicação PHP
