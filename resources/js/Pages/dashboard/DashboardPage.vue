@@ -61,6 +61,9 @@
     <!-- Conquistas e sequência de dias -->
     <AchievementGallery />
 
+    <!-- Torre de entregas: cada tarefa concluída vira um bloco 3D -->
+    <TowerSection />
+
     <!-- Row 1: chart + upcoming deadlines -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <!-- Weekly chart -->
@@ -192,6 +195,7 @@ import { useTimeAgo } from '@/composables/useTimeAgo'
 import { useTheme } from '@/composables/useTheme'
 import UniverseView from '@/components/orb/UniverseView.vue'
 import AchievementGallery from '@/components/achievements/AchievementGallery.vue'
+import TowerSection from '@/components/orb/TowerSection.vue'
 import { expandInto } from '@/components/orb/expand'
 import type { UniverseProject } from '@/components/orb/universe'
 import RevealChart from '@/components/charts/RevealChart.vue'

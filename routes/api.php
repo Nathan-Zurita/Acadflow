@@ -52,6 +52,7 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
     Route::get('wrapped', \App\Http\Controllers\Api\WrappedController::class)->name('wrapped');
     Route::get('achievements', \App\Http\Controllers\Api\AchievementController::class)->name('achievements');
+    Route::get('tower', \App\Http\Controllers\Api\TowerController::class)->name('tower');
     Route::get('my-tasks', [DashboardController::class, 'myTasks'])->name('dashboard.my-tasks');
     Route::get('calendar', [DashboardController::class, 'calendar'])->name('calendar.index');
     Route::get('users/search', [DashboardController::class, 'searchUsers'])->name('users.search');

@@ -238,3 +238,14 @@ export interface GroupXray {
   totals: { done: number; tasks: number; focus_minutes: number; comments: number }
   members: XrayMember[]
 }
+
+/** Torre de entregas: tarefas concluídas no semestre, da base (mais antiga) ao topo. */
+export interface TowerData {
+  period: string
+  projects: Array<{ id: number; name: string }>
+  blocks: Array<{ id: number; title: string; project_id: number; priority: string; done_at: string | null; mine: boolean }>
+  mine: number
+}
+export const towerApi = {
+  get: () => api.get<TowerData>('/tower'),
+}
