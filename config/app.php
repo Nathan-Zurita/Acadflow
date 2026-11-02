@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // Segredo da rota GET /api/cron/{token} (agendador via HTTP). Vazio = rota desligada.
+    'cron_token' => env('CRON_TOKEN', ''),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment
@@ -66,6 +69,9 @@ return [
     */
 
     'timezone' => 'UTC',
+
+    // Fuso dos horários do agendador (routes/console.php), ex.: America/Sao_Paulo.
+    'schedule_timezone' => env('SCHEDULE_TIMEZONE', 'UTC'),
 
     /*
     |--------------------------------------------------------------------------

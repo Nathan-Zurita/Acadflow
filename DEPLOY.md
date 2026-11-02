@@ -1,5 +1,7 @@
 # 🚀 Deploy do AcadFlow no Laravel Cloud — do zero (passo a passo)
 
+> 💡 Quer hospedar **de graça**? Veja [DEPLOY-GRATIS.md](DEPLOY-GRATIS.md) (Render + Aiven + R2 + cron-job.org).
+
 Guia completo para recriar o projeto no Laravel Cloud com **tudo configurado
 corretamente**, na ordem certa. Siga de cima para baixo.
 

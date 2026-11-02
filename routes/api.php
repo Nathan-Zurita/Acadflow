@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\TaskCommentController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\TaskTimeLogController;
 use App\Http\Controllers\Api\WebhookController;
+use App\Http\Controllers\CronController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,9 @@ Route::get('invite/{token}', [InviteController::class, 'info'])->name('invite.in
 
 // Webhook do ASAAS — público (autenticado pelo token no header), chamado pelo gateway
 Route::post('webhooks/asaas', [SubscriptionController::class, 'webhook'])->name('webhooks.asaas');
+
+// Agendador via HTTP (hospedagens sem cron) — público, autenticado pelo token na URL.
+Route::get('cron/{token}', CronController::class)->name('cron');
 
 // As rotas de autenticação por sessão vivem em routes/web.php (grupo `web`).
 
