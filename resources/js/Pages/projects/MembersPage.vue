@@ -300,6 +300,9 @@ async function leaveProject() {
   leaveLoading.value = true
   try {
     await projectsApi.leave(projectId)
+    // Tira o projeto da lista e da barra lateral.
+    projectsStore.projects = projectsStore.projects.filter(p => p.id !== projectId)
+    if (currentProject.value?.id === projectId) currentProject.value = null
     toast.success('Você saiu do projeto.')
     router.push('/projects')
   } catch (e: any) {

@@ -220,6 +220,7 @@ const currentDate = computed(() =>
 )
 
 let echoChannel: ReturnType<typeof echo.private> | null = null
+let offIncoming: (() => void) | null = null
 
 function navigateToNotification(data: Record<string, any> | null | undefined) {
   if (data?.project_id) {
@@ -244,6 +245,9 @@ onMounted(async () => {
   // Pede as permissões necessárias assim que o app carrega (notificações)
   requestPermission()
 
+  // Notificações que chegam pelo polling (sem tempo real) também viram aviso do navegador.
+  offIncoming = notifStore.onIncoming(n => browserNotify(n, () => navigateToNotification(n.data)))
+
   // Subscribe to personal real-time notification channel
   if (auth.user?.id) {
     try {
@@ -265,6 +269,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   uninstallShortcuts()
+  offIncoming?.()
   if (echoChannel) {
     echo.leave(`App.Models.User.${auth.user?.id}`)
     echoChannel = null
@@ -273,6 +278,8 @@ onUnmounted(() => {
 
 async function handleLogout() {
   await auth.logout()
-  router.push('/login')
+  // Recarrega a página: limpa todos os stores (projetos, tarefas, notificações)
+  // para o próximo usuário desta aba não ver dados do anterior.
+  window.location.assign('/login')
 }
 </script>

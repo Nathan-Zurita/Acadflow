@@ -265,10 +265,16 @@ async function load() {
   }
 }
 
-function onSelect(plan: Plan) {
+async function onSelect(plan: Plan) {
   if (plan.key === 'free' || buttonInfo(plan).disabled) return
   // Quem já tem cliente no ASAAS (qualquer assinatura anterior) não reinforma CPF.
   if (current.value && current.value.plan !== 'free') {
+    // Trocar de plano cancela a assinatura atual no ASAAS e cria outra: confirma antes.
+    if (!await confirm({
+      title: `Mudar para o plano ${plan.name}?`,
+      message: 'Sua assinatura atual será substituída por uma nova cobrança. Você mantém o plano atual até o novo pagamento ser confirmado.',
+      confirmText: 'Continuar',
+    })) return
     submit(plan)
     return
   }

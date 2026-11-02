@@ -86,3 +86,27 @@ test('non-leader cannot send invitation', function () {
 
     expect($project->members()->where('user_id', $invitee->id)->exists())->toBeFalse();
 });
+
+test('accepting invitation when already a member does not fail', function () {
+    $leader  = User::factory()->create();
+    $invitee = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $leader->id]);
+    $project->members()->attach($leader->id, ['role' => 'leader']);
+    // Entrou antes por link de convite.
+    $project->members()->attach($invitee->id, ['role' => 'member']);
+
+    $invitation = ProjectInvitation::create([
+        'project_id'         => $project->id,
+        'invited_user_id'    => $invitee->id,
+        'invited_by_user_id' => $leader->id,
+        'role'               => 'member',
+        'status'             => 'pending',
+        'expires_at'         => now()->addDays(7),
+    ]);
+
+    $this->actingAs($invitee, 'sanctum')
+        ->postJson("/api/invitations/{$invitation->id}/respond", ['action' => 'accept'])
+        ->assertOk();
+
+    expect($project->members()->where('user_id', $invitee->id)->count())->toBe(1);
+});

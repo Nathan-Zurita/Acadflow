@@ -8,6 +8,7 @@ use App\Models\ActivityLog;
 use App\Models\Project;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -34,13 +35,15 @@ class ProjectService
 
     public function updateProject(Project $project, array $data): Project
     {
-        $project->update(array_filter([
-            'name' => $data['name'] ?? null,
-            'description' => $data['description'] ?? null,
-            'category' => $data['category'] ?? null,
-            'status' => $data['status'] ?? null,
-            'deadline' => $data['deadline'] ?? null,
-        ], fn($v) => $v !== null));
+        // Campos opcionais podem ser apagados (enviar vazio/null limpa o valor);
+        // name e status são obrigatórios na tabela, então null = "não alterar".
+        $fields = Arr::only($data, ['description', 'category', 'deadline']);
+        foreach (['name', 'status'] as $required) {
+            if (isset($data[$required])) {
+                $fields[$required] = $data[$required];
+            }
+        }
+        $project->update($fields);
 
         return $project->fresh();
     }

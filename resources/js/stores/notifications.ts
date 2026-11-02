@@ -8,15 +8,33 @@ export const useNotificationsStore = defineStore('notifications', () => {
 
   const hasUnread = computed(() => unread.value > 0)
 
+  // Sem tempo real (Reverb desligado) as notificações chegam pelo polling:
+  // detecta as novas para disparar o aviso do navegador também nesse caso.
+  const knownIds = new Set<number>()
+  let loadedOnce = false
+  const incomingHandlers: Array<(n: AppNotification) => void> = []
+
+  function onIncoming(handler: (n: AppNotification) => void) {
+    incomingHandlers.push(handler)
+    return () => incomingHandlers.splice(incomingHandlers.indexOf(handler), 1)
+  }
+
   async function fetch() {
     const { data } = await notificationsApi.list()
+    const fresh = loadedOnce
+      ? data.items.filter(n => !n.read_at && !knownIds.has(n.id))
+      : []
+    data.items.forEach(n => knownIds.add(n.id))
+    loadedOnce = true
     items.value  = data.items
     unread.value = data.unread
+    fresh.forEach(n => incomingHandlers.forEach(h => h(n)))
   }
 
   function addIncoming(n: Omit<AppNotification, 'read_at'> & { read_at?: string | null }) {
     const notification: AppNotification = { ...n, read_at: null }
     if (items.value.some(i => i.id === notification.id)) return
+    knownIds.add(notification.id)
     items.value.unshift(notification)
     if (items.value.length > 30) items.value.splice(30)
     unread.value++
@@ -40,5 +58,5 @@ export const useNotificationsStore = defineStore('notifications', () => {
     unread.value = 0
   }
 
-  return { items, unread, hasUnread, fetch, addIncoming, markRead, markAllRead, clearAll }
+  return { items, unread, hasUnread, fetch, onIncoming, addIncoming, markRead, markAllRead, clearAll }
 })

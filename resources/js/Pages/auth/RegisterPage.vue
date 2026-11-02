@@ -254,7 +254,11 @@ async function handleRegister() {
     success.value = true
     markPendingTour() // agenda o tour de boas-vindas para a 1ª entrada no app
     // Nova conta entra não verificada → confirmação por código.
-    setTimeout(() => router.push('/verify-email'), 550)
+    // Mantém o destino (ex.: convite) para depois da verificação.
+    const redirect = route.query.redirect ? String(route.query.redirect) : ''
+    setTimeout(() => router.push(redirect
+      ? { path: '/verify-email', query: { redirect } }
+      : '/verify-email'), 550)
   } catch (e: any) {
     const errs = e.response?.data?.errors as Record<string, string[]> | undefined
     serverError.value = errs

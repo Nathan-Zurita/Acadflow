@@ -208,7 +208,7 @@ const weeklyOptions = computed(() => {
     stroke: { curve: 'smooth', width: 2 },
     xaxis: {
       categories: data.value.weekly_completions.map((d: any) => {
-        return new Date(d.date).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
+        return new Date(d.date + 'T00:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
       }),
       labels: { style: { colors: '#64748b', fontSize: '11px' } },
       axisBorder: { show: false },

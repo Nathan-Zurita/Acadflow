@@ -21,7 +21,9 @@ class StoreTaskRequest extends FormRequest
             'due_date'     => ['nullable', 'date'],
             'start_date'   => ['nullable', 'date'],
             'assignee_ids' => ['nullable', 'array'],
-            'assignee_ids.*' => ['integer', 'exists:users,id'],
+            // Só membros do projeto podem ser responsáveis.
+            'assignee_ids.*' => ['integer', Rule::exists('project_members', 'user_id')
+                                ->where('project_id', $this->route('project')->id)],
             'tag_ids'      => ['nullable', 'array'],
             'tag_ids.*'    => ['integer', 'exists:tags,id'],
         ];

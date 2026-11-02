@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Jenssegers\Agent\Agent;
 
 /**
@@ -52,6 +53,7 @@ class SessionService
     public function destroy(User $user, string $id): void
     {
         $this->table()->where('user_id', $user->id)->where('id', $id)->delete();
+        $this->forgetRememberedDevices($user);
     }
 
     public function destroyOthers(User $user, ?string $currentId): void
@@ -60,10 +62,22 @@ class SessionService
             ->where('user_id', $user->id)
             ->when($currentId, fn ($q) => $q->where('id', '!=', $currentId))
             ->delete();
+        $this->forgetRememberedDevices($user);
     }
 
     public function destroyAll(User $user): void
     {
         $this->table()->where('user_id', $user->id)->delete();
+        $this->forgetRememberedDevices($user);
+    }
+
+    /**
+     * Apagar a linha da sessão não basta: um dispositivo com "lembrar de mim"
+     * (o login Google sempre usa) se reautentica pelo cookie de recaller.
+     * Trocar o remember_token invalida todos esses cookies.
+     */
+    private function forgetRememberedDevices(User $user): void
+    {
+        $user->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
     }
 }

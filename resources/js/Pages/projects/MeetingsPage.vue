@@ -176,24 +176,33 @@ function openEdit(m: Meeting) {
   form.value = {
     title: m.title,
     description: m.description ?? '',
-    scheduled_at: m.scheduled_at.slice(0, 16),
+    scheduled_at: toLocalInput(m.scheduled_at),
     location: m.location ?? '',
     notes: m.notes ?? '',
   }
   showModal.value = true
 }
 
+// datetime-local não tem fuso: converte o horário local para ISO (UTC) ao
+// enviar e de volta ao editar — senão a reunião aparece 3h deslocada (BRT).
+function toLocalInput(iso: string): string {
+  const d = new Date(iso)
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
 async function saveForm() {
   if (!form.value.title || !form.value.scheduled_at) return
   saving.value = true
+  const payload = { ...form.value, scheduled_at: new Date(form.value.scheduled_at).toISOString() }
   try {
     if (editing.value) {
-      const { data } = await meetingsApi.update(projectId, editing.value.id, form.value)
+      const { data } = await meetingsApi.update(projectId, editing.value.id, payload)
       const idx = meetings.value.findIndex(m => m.id === editing.value!.id)
       if (idx !== -1) meetings.value[idx] = data
       toast.success('Reunião atualizada.')
     } else {
-      const { data } = await meetingsApi.create(projectId, form.value)
+      const { data } = await meetingsApi.create(projectId, payload)
       meetings.value.unshift(data)
       toast.success('Reunião agendada!')
     }
@@ -218,8 +227,8 @@ async function deleteMeeting(m: Meeting) {
 }
 
 onMounted(async () => {
-  await projectsStore.fetchProject(projectId)
   try {
+    await projectsStore.fetchProject(projectId)
     const { data } = await meetingsApi.list(projectId)
     meetings.value = data
   } catch {

@@ -22,7 +22,9 @@ class UpdateTaskRequest extends FormRequest
             'start_date'   => ['nullable', 'date'],
             'position'     => ['nullable', 'integer', 'min:0'],
             'assignee_ids' => ['nullable', 'array'],
-            'assignee_ids.*' => ['integer', 'exists:users,id'],
+            // Só membros do projeto podem ser responsáveis.
+            'assignee_ids.*' => ['integer', Rule::exists('project_members', 'user_id')
+                                ->where('project_id', $this->route('project')->id)],
             'tag_ids'      => ['nullable', 'array'],
             'tag_ids.*'    => ['integer', 'exists:tags,id'],
         ];

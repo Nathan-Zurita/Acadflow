@@ -152,6 +152,10 @@ class InviteController extends Controller
             ]);
         }
 
+        if ($project->memberLimitReached()) {
+            return response()->json(['message' => Project::MEMBER_LIMIT_MESSAGE, 'limit_reached' => 'members'], 403);
+        }
+
         $project->members()->attach($user->id, ['role' => $role]);
 
         // Avisa o dono e quem convidou que um novo membro entrou

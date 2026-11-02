@@ -55,7 +55,9 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
     Route::get('users/search', [DashboardController::class, 'searchUsers'])->name('users.search');
     Route::get('search', \App\Http\Controllers\Api\SearchController::class)->name('search');
 
-    Route::prefix('projects')->name('projects.')->group(function () {
+    // scopeBindings: {task}, {attachment}, {note}, {meeting}, {webhook} e {column}
+    // são resolvidos DENTRO do {project} da URL (404 se forem de outro projeto).
+    Route::prefix('projects')->name('projects.')->scopeBindings()->group(function () {
         Route::get('/', [ProjectController::class, 'index'])->name('index');
         Route::post('/', [ProjectController::class, 'store'])->name('store');
         Route::get('{project}', [ProjectController::class, 'show'])->name('show');
@@ -82,7 +84,8 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
         Route::post('{project}/tasks/reorder', [TaskController::class, 'reorder'])->name('tasks.reorder');
 
         // IA — gerar plano de trabalho a partir do enunciado
-        Route::post('{project}/ai/generate-plan', [AiPlanController::class, 'generate'])->name('ai.generate');
+        Route::post('{project}/ai/generate-plan', [AiPlanController::class, 'generate'])
+            ->middleware('throttle:10,1')->name('ai.generate');
         Route::post('{project}/ai/apply-plan', [AiPlanController::class, 'apply'])->name('ai.apply');
         Route::post('{project}/tasks/{task}/comments', [TaskCommentController::class, 'store'])->name('tasks.comments.store');
         Route::post('{project}/tasks/{task}/comments/delivered', [TaskCommentController::class, 'markDelivered'])->name('tasks.comments.delivered');

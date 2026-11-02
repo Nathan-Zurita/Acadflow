@@ -73,7 +73,7 @@
             v-model="selected.title"
             class="flex-1 min-w-0 bg-transparent text-base sm:text-lg font-bold text-dark-100 border-none outline-none placeholder-dark-600"
             placeholder="Título da nota"
-            @change="saveNote"
+            @change="saveNote()"
           />
           <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
             <span class="text-[10px] text-dark-600 hidden sm:block whitespace-nowrap">{{ saveStatus }}</span>
@@ -147,7 +147,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { useProjectsStore } from '@/stores/projects'
 import { useToast } from '@/composables/useToast'
@@ -175,6 +175,7 @@ const viewMode   = ref<'edit' | 'split' | 'preview'>(
 )
 const editorRef  = ref<HTMLTextAreaElement | null>(null)
 let saveTimer: ReturnType<typeof setTimeout> | null = null
+let pendingNote: ProjectNote | null = null
 
 const viewModes = [
   { value: 'edit' as const,    label: 'Editar' },
@@ -256,7 +257,17 @@ function onEditorKeydown(e: KeyboardEvent) {
 }
 
 function select(note: ProjectNote) {
+  flushPendingSave()
   selected.value = { ...note }
+}
+
+// Salva já o que estiver pendente (ao trocar de nota ou sair da página),
+// senão as últimas edições da nota anterior se perdem.
+function flushPendingSave() {
+  if (!saveTimer || !pendingNote) return
+  clearTimeout(saveTimer)
+  saveTimer = null
+  saveNote(pendingNote)
 }
 
 async function createNote() {
@@ -272,20 +283,26 @@ async function createNote() {
 function debounceSave() {
   saveStatus.value = 'Digitando...'
   if (saveTimer) clearTimeout(saveTimer)
-  saveTimer = setTimeout(saveNote, 1200)
+  // Captura a nota editada agora (não a que estiver selecionada quando o timer disparar).
+  pendingNote = selected.value
+  saveTimer = setTimeout(() => {
+    saveTimer = null
+    if (pendingNote) saveNote(pendingNote)
+  }, 1200)
 }
 
-async function saveNote() {
-  if (!selected.value) return
+async function saveNote(note: ProjectNote | null = selected.value) {
+  if (!note) return
+  pendingNote = null
   saveStatus.value = 'Salvando...'
   try {
-    const { data } = await notesApi.update(projectId, selected.value.id, {
-      title: selected.value.title,
-      content: selected.value.content ?? '',
+    const { data } = await notesApi.update(projectId, note.id, {
+      title: note.title,
+      content: note.content ?? '',
     })
     const idx = notes.value.findIndex(n => n.id === data.id)
     if (idx !== -1) notes.value[idx] = data
-    selected.value.updated_at = data.updated_at
+    if (selected.value?.id === data.id) selected.value.updated_at = data.updated_at
     saveStatus.value = 'Salvo'
     setTimeout(() => { saveStatus.value = '' }, 2000)
   } catch {
@@ -309,15 +326,19 @@ async function deleteNote(note: ProjectNote) {
 const { timeAgo } = useTimeAgo()
 
 onMounted(async () => {
-  await projectsStore.fetchProject(projectId)
   try {
+    await projectsStore.fetchProject(projectId)
     const { data } = await notesApi.list(projectId)
     notes.value = data
     if (data.length) select(data[0])
+  } catch {
+    toast.error('Não foi possível carregar as notas deste projeto.')
   } finally {
     loading.value = false
   }
 })
+
+onBeforeUnmount(flushPendingSave)
 </script>
 
 <style scoped>

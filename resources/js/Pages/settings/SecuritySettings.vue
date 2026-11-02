@@ -36,7 +36,7 @@
       </div>
 
       <form v-if="emailStep === 'request'" @submit.prevent="requestEmailChange" class="space-y-3" novalidate>
-        <div>
+        <div v-if="hasPassword">
           <label class="label">Senha atual</label>
           <input v-model="mail.password" type="password" class="input" autocomplete="current-password" />
         </div>
@@ -134,9 +134,13 @@
         </p>
       </div>
       <form @submit.prevent="deleteAccount" class="space-y-3" novalidate>
-        <div>
+        <div v-if="hasPassword">
           <label class="label">Confirme sua senha</label>
           <input v-model="del.password" type="password" class="input" autocomplete="current-password" />
+        </div>
+        <div v-else>
+          <label class="label">Digite seu e-mail para confirmar</label>
+          <input v-model="del.password" type="email" class="input" :placeholder="auth.user?.email" autocomplete="off" />
         </div>
         <p v-if="delError" class="text-sm text-red-400 bg-red-400/10 border border-red-400/20 rounded-lg px-3 py-2">{{ delError }}</p>
         <button type="submit" :disabled="delLoading" class="btn-danger justify-center w-full">
@@ -149,7 +153,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
@@ -159,6 +163,8 @@ import Icon from '@/components/ui/Icon.vue'
 import CodeInput from '@/components/ui/CodeInput.vue'
 
 const auth = useAuthStore()
+// Conta só com Google (sem senha) confirma ações sensíveis pelo e-mail.
+const hasPassword = computed(() => auth.user?.has_password !== false)
 const router = useRouter()
 const toast = useToast()
 const { confirm } = useConfirm()
@@ -197,10 +203,12 @@ const mailLoading = ref(false)
 
 async function requestEmailChange() {
   mailError.value = ''
-  if (!mail.value.password || !mail.value.email) { mailError.value = 'Preencha os campos.'; return }
+  if ((hasPassword.value && !mail.value.password) || !mail.value.email) { mailError.value = 'Preencha os campos.'; return }
   mailLoading.value = true
   try {
-    await authApi.requestEmailChange({ current_password: mail.value.password, email: mail.value.email })
+    await authApi.requestEmailChange(hasPassword.value
+      ? { current_password: mail.value.password, email: mail.value.email }
+      : { email: mail.value.email })
     emailStep.value = 'confirm'
     toast.success('Código enviado para o novo e-mail.')
   } catch (e: any) {
@@ -300,7 +308,7 @@ const delLoading = ref(false)
 
 async function deleteAccount() {
   delError.value = ''
-  if (!del.value.password) { delError.value = 'Informe sua senha.'; return }
+  if (!del.value.password) { delError.value = hasPassword.value ? 'Informe sua senha.' : 'Digite seu e-mail.'; return }
   if (!await confirm({
     title: 'Excluir conta',
     message: 'Tem certeza? Sua assinatura será cancelada e sua conta removida. Esta ação é irreversível.',
@@ -310,7 +318,9 @@ async function deleteAccount() {
 
   delLoading.value = true
   try {
-    await authApi.deleteAccount(del.value.password)
+    await authApi.deleteAccount(hasPassword.value
+      ? { current_password: del.value.password }
+      : { confirm_email: del.value.password.trim().toLowerCase() })
     auth.setUser(null)
     toast.success('Conta excluída.')
     router.replace('/login')

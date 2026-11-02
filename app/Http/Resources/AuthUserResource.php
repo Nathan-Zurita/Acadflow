@@ -26,6 +26,8 @@ class AuthUserResource extends JsonResource
             'plan_status'     => $this->plan_status,
             'plan_expires_at' => $this->plan_expires_at,
             'email_verified'  => ! is_null($this->email_verified_at),
+            // Conta só com Google não tem senha: a UI pede o e-mail como confirmação.
+            'has_password'    => ! is_null($this->password),
             'created_at'      => $this->created_at,
         ];
     }

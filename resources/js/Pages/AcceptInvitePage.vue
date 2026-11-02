@@ -151,6 +151,12 @@ onMounted(async () => {
     return
   }
 
+  // Logado mas sem e-mail verificado: o aceite exige verificação; volta aqui depois.
+  if (isLoggedIn.value && !auth.isVerified) {
+    router.replace({ path: '/verify-email', query: { redirect: fullPath.value } })
+    return
+  }
+
   // Se já estiver logado, aceita imediatamente
   if (isLoggedIn.value) {
     await acceptInvite()
@@ -175,7 +181,9 @@ async function acceptInvite() {
 
 async function switchAccount() {
   await auth.logout()
-  router.push({ path: '/login', query: { redirect: fullPath.value } })
+  // Recarrega a página: limpa todos os stores (projetos, tarefas, notificações)
+  // para o próximo usuário desta aba não ver dados do anterior.
+  window.location.assign('/login?redirect=' + encodeURIComponent(fullPath.value))
 }
 </script>
 

@@ -18,6 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Atrás do proxy HTTPS da hospedagem (Render etc.): confia no
         // X-Forwarded-Proto para gerar URLs/cookies como https.
         $middleware->trustProxies(at: '*');
+        // Visitante não autenticado vai para a tela de login da SPA (não há
+        // rota nomeada "login"; sem isto o middleware auth gerava erro 500).
+        // Rotas api/* continuam respondendo 401 em JSON.
+        $middleware->redirectGuestsTo('/login');
         $middleware->web(append: [
             \App\Http\Middleware\HandleInertiaRequests::class,
         ]);

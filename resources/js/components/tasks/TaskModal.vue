@@ -450,7 +450,7 @@
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
                   </a>
-                  <a :href="file.url" :download="file.name"
+                  <a :href="attachmentsApi.downloadUrl(projectId, file.id)"
                     class="p-1.5 rounded-lg hover:bg-dark-600 text-dark-400 hover:text-white transition-colors" title="Baixar" @click.stop>
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -715,14 +715,15 @@ const completedChecklistRatio = computed(() => {
   return `${done}/${items.length}`
 })
 
-const form = ref({
+const initialForm = {
   title:       props.task?.title       ?? '',
   description: props.task?.description ?? '',
   status:      props.task?.status      ?? props.defaultStatus ?? 'backlog',
   priority:    props.task?.priority    ?? 'medium',
   due_date:    props.task?.due_date    ?? '',
   start_date:  props.task?.start_date  ?? '',
-})
+}
+const form = ref({ ...initialForm })
 
 async function refreshComments() {
   if (!props.task || sending.value) return
@@ -820,6 +821,15 @@ onMounted(async () => {
     const res = await tasksApi.get(props.projectId, props.task.id)
     detail.value = res.data
     attachments.value = res.data.attachments ?? []
+    // Aberta de listas resumidas (Minhas tarefas, Calendário) a task vem sem
+    // description/start_date: completa o form com a tarefa completa, sem
+    // sobrescrever o que o usuário já tiver editado — senão salvar apagaria.
+    const initial = initialForm
+    for (const key of Object.keys(initial) as (keyof typeof initial)[]) {
+      if ((props.task as any)[key] === undefined && form.value[key] === initial[key]) {
+        form.value[key] = (res.data as any)[key] ?? ''
+      }
+    }
     setupRealtime()
   }
   if (!currentProject.value || currentProject.value.id !== props.projectId) {
@@ -970,7 +980,12 @@ async function uploadFiles(files: File[]) {
     try {
       const { data } = await attachmentsApi.upload(props.projectId, files[i], props.task.id)
       attachments.value.unshift(data)
-    } catch {}
+    } catch (e: any) {
+      const tooLarge = e.response?.status === 413
+      toast.error(tooLarge
+        ? `"${files[i].name}" é grande demais (máx. 50 MB).`
+        : (e.response?.data?.message ?? `Não foi possível enviar "${files[i].name}".`))
+    }
     uploadProgress.value = Math.round(((i + 1) / files.length) * 100)
   }
   uploading.value = false
@@ -978,8 +993,12 @@ async function uploadFiles(files: File[]) {
   if (fileInput.value) fileInput.value.value = ''
 }
 async function deleteAttachment(id: number) {
-  await attachmentsApi.delete(props.projectId, id)
-  attachments.value = attachments.value.filter(a => a.id !== id)
+  try {
+    await attachmentsApi.delete(props.projectId, id)
+    attachments.value = attachments.value.filter(a => a.id !== id)
+  } catch (e: any) {
+    toast.error(e.response?.data?.message ?? 'Não foi possível remover o anexo.')
+  }
 }
 
 // ── file helpers ──────────────────────────────────────

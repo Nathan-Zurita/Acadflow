@@ -98,11 +98,19 @@ class ProjectInvitationController extends Controller
         $invitation->project->loadMissing('members');
 
         if ($data['action'] === 'accept') {
+            $isMember = $invitation->project->members->contains('id', $invitation->invited_user_id);
+            if (! $isMember && $invitation->project->memberLimitReached()) {
+                return response()->json(['message' => Project::MEMBER_LIMIT_MESSAGE, 'limit_reached' => 'members'], 403);
+            }
+
             $invitation->update(['status' => ProjectInvitation::STATUS_ACCEPTED]);
 
-            $invitation->project->members()->attach($invitation->invited_user_id, [
-                'role' => $invitation->role,
-            ]);
+            // Pode já ser membro (ex.: entrou por link de convite antes de aceitar).
+            if (! $invitation->project->members->contains('id', $invitation->invited_user_id)) {
+                $invitation->project->members()->attach($invitation->invited_user_id, [
+                    'role' => $invitation->role,
+                ]);
+            }
 
             $this->notifications->notify(
                 $invitation->invited_by_user_id,

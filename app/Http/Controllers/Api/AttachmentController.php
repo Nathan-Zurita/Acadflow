@@ -9,6 +9,7 @@ use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class AttachmentController extends Controller
 {
@@ -34,7 +35,7 @@ class AttachmentController extends Controller
 
         $request->validate([
             'file' => ['required', 'file', 'max:51200'],
-            'task_id' => ['nullable', 'exists:tasks,id'],
+            'task_id' => ['nullable', Rule::exists('tasks', 'id')->where('project_id', $project->id)],
             'name' => ['nullable', 'string', 'max:255'],
         ]);
 

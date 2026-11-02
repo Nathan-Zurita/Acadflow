@@ -63,3 +63,16 @@ test('project member can view dashboard', function () {
     $this->actingAs($member)->getJson("/api/projects/{$project->id}/dashboard")
         ->assertStatus(200);
 });
+
+test('project optional fields can be cleared', function () {
+    [$leader, $project] = createLeaderAndProject();
+    $project->update(['description' => 'Algo', 'deadline' => now()->addWeek()->toDateString()]);
+
+    $this->actingAs($leader)
+        ->putJson("/api/projects/{$project->id}", ['description' => '', 'deadline' => null])
+        ->assertOk();
+
+    expect($project->fresh()->description)->toBeNull()
+        ->and($project->fresh()->deadline)->toBeNull()
+        ->and($project->fresh()->name)->not->toBeNull();
+});

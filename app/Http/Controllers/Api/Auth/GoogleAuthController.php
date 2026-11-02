@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Auth;
 use App\Events\Auth\UserRegistered;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Auth\SessionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -54,11 +55,20 @@ class GoogleAuthController extends Controller
             if (! $user->avatar && $googleUser->getAvatar()) {
                 $updates['avatar'] = $googleUser->getAvatar();
             }
-            if (! $user->hasVerifiedEmail()) {
+            $wasUnverified = ! $user->hasVerifiedEmail();
+            if ($wasUnverified) {
                 $updates['email_verified_at'] = now();
+                // Conta não verificada com este e-mail: quem a criou nunca provou
+                // ser dono do endereço (o Google acabou de provar). Descarta a
+                // senha e as sessões dela para impedir sequestro da conta.
+                $updates['password'] = null;
             }
             if ($updates) {
-                $user->update($updates);
+                $user->forceFill($updates)->save();
+            }
+            if ($wasUnverified) {
+                app(SessionService::class)->destroyAll($user);
+                $user->tokens()->delete();
             }
         }
 

@@ -12,6 +12,8 @@ export interface User {
   plan_status?: string | null
   plan_expires_at?: string | null
   email_verified?: boolean
+  /** false = conta só com Google (sem senha) */
+  has_password?: boolean
   created_at: string
 }
 

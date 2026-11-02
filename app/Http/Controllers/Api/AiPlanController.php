@@ -35,6 +35,17 @@ class AiPlanController extends Controller
             return response()->json(['message' => 'Envie o enunciado em texto ou anexe um PDF.'], 422);
         }
 
+        // Limite mensal de IA por plano (config/plans.php → ai_per_month).
+        $user   = $request->user();
+        $period = now()->format('Y-m');
+        $used   = $user->ai_usage_period === $period ? (int) $user->ai_usage_count : 0;
+        if (! $user->withinLimit('ai_per_month', $used)) {
+            return response()->json([
+                'message' => 'Você atingiu o limite de usos de IA do seu plano neste mês. Faça upgrade para continuar.',
+                'limit_reached' => 'ai_per_month',
+            ], 403);
+        }
+
         $pdfBase64 = null;
         if ($request->hasFile('file')) {
             $pdfBase64 = base64_encode(file_get_contents($request->file('file')->getRealPath()));
@@ -50,6 +61,9 @@ class AiPlanController extends Controller
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
+
+        // Só conta usos que geraram plano (falha da IA não consome a cota).
+        $user->forceFill(['ai_usage_period' => $period, 'ai_usage_count' => $used + 1])->save();
 
         return response()->json(['tasks' => $tasks]);
     }
@@ -68,7 +82,7 @@ class AiPlanController extends Controller
             'tasks.*.status'        => ['required', \Illuminate\Validation\Rule::in($columnKeys)],
             'tasks.*.priority'      => ['required', 'in:low,medium,high,urgent'],
             'tasks.*.due_date'      => ['nullable', 'date'],
-            'tasks.*.assignee_id'   => ['nullable', 'integer', 'exists:users,id'],
+            'tasks.*.assignee_id'   => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('project_members', 'user_id')->where('project_id', $project->id)],
             'tasks.*.subtasks'      => ['nullable', 'array'],
             'tasks.*.subtasks.*'    => ['string', 'max:255'],
         ]);

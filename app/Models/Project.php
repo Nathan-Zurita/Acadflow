@@ -42,6 +42,14 @@ class Project extends Model
             ->withTimestamps();
     }
 
+    /** O grupo já está no limite de membros do plano do dono (config/plans.php)? */
+    public function memberLimitReached(): bool
+    {
+        return ! $this->owner->withinLimit('members', $this->members()->count());
+    }
+
+    public const MEMBER_LIMIT_MESSAGE = 'Este grupo atingiu o limite de membros do plano do dono. Faça upgrade para adicionar mais.';
+
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);

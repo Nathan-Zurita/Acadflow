@@ -49,6 +49,8 @@ export const useProjectsStore = defineStore('projects', () => {
   async function deleteProject(id: number) {
     await projectsApi.delete(id)
     projects.value = projects.value.filter((p: Project) => p.id !== id)
+    // Senão a barra lateral continua mostrando os links do projeto apagado.
+    if (currentProject.value?.id === id) currentProject.value = null
   }
 
   return {

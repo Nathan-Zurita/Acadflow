@@ -49,6 +49,8 @@ class ProjectController extends Controller
 
         $project = $this->projectService->createProject($user, $data);
         $project->load(['owner', 'members']);
+        // O dashboard fica em cache 5 min: sem isto o projeto novo demora a aparecer.
+        $this->projectService->broadcastDashboardStale($project);
 
         return response()->json($this->projectResource($project, $request->user()->id), 201);
     }
@@ -93,7 +95,10 @@ class ProjectController extends Controller
     public function destroy(Request $request, Project $project): JsonResponse
     {
         $this->authorize('delete', $project);
+        // Coleta os membros antes: o delete em cascata some com o vínculo.
+        $affected = $this->projectService->affectedUserIds($project);
         $project->delete();
+        $this->projectService->broadcastDashboardStaleForUsers($affected);
 
         return response()->json(null, 204);
     }
@@ -114,6 +119,11 @@ class ProjectController extends Controller
             'user_id' => ['required', 'exists:users,id'],
             'role' => ['nullable', 'in:leader,member'],
         ]);
+
+        $alreadyMember = $project->members()->where('users.id', $data['user_id'])->exists();
+        if (! $alreadyMember && $project->memberLimitReached()) {
+            return response()->json(['message' => Project::MEMBER_LIMIT_MESSAGE, 'limit_reached' => 'members'], 403);
+        }
 
         $this->projectService->addMember($project, $data['user_id'], $data['role'] ?? 'member');
 

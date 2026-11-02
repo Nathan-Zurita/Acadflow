@@ -36,6 +36,10 @@ RUN composer dump-autoload --optimize --no-dev \
 # Opcache ligado no CLI (o servidor é o `artisan serve`).
 RUN echo "opcache.enable_cli=1" > /usr/local/etc/php/conf.d/zz-opcache-cli.ini
 
+# A imagem não traz php.ini: sem isto valem os padrões (upload 2M, post 8M) e
+# anexos/PDFs maiores falham. O app aceita até 50 MB (AttachmentController).
+RUN printf "upload_max_filesize=50M\npost_max_size=55M\nmemory_limit=256M\n" > /usr/local/etc/php/conf.d/zz-uploads.ini
+
 # Processos paralelos do servidor embutido do PHP.
 ENV PHP_CLI_SERVER_WORKERS=4
 

@@ -42,7 +42,7 @@ export const authApi = {
 
   // Perfil seguro
   changePassword: (data: ChangePasswordPayload) => api.put('/auth/password', data),
-  requestEmailChange: (data: { current_password: string; email: string }) =>
+  requestEmailChange: (data: { current_password?: string; email: string }) =>
     api.post('/auth/email/change', data),
   confirmEmailChange: (code: string) =>
     api.post<AuthUserResponse>('/auth/email/change/confirm', { code }),
@@ -53,8 +53,9 @@ export const authApi = {
   revokeOtherSessions: () => api.delete('/auth/sessions/others'),
 
   // Conta
-  deleteAccount: (current_password: string) =>
-    api.delete('/auth/account', { data: { current_password } }),
+  // Conta com senha confirma com a senha; conta só Google, com o próprio e-mail.
+  deleteAccount: (data: { current_password?: string; confirm_email?: string }) =>
+    api.delete('/auth/account', { data }),
 
   // LGPD — exportação de dados pessoais (download JSON)
   exportData: () => api.get('/auth/account/export', { responseType: 'blob' }),

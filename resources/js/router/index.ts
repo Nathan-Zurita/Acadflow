@@ -157,7 +157,10 @@ router.beforeEach(async (to) => {
 
   // Gate de verificação: logado mas sem e-mail verificado só acessa /verify-email.
   if (auth.isAuthenticated && !auth.isVerified && to.meta.auth && to.name !== 'verify-email') {
-    return '/verify-email'
+    // Guarda o destino (ex.: link de convite) para seguir depois de verificar.
+    return to.fullPath !== '/'
+      ? { path: '/verify-email', query: { redirect: to.fullPath } }
+      : '/verify-email'
   }
 
   // Já verificado não precisa da tela de verificação.

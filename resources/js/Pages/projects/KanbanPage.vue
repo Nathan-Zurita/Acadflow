@@ -416,8 +416,14 @@ function scheduleBoardPersist() {
 
 function persistBoard() {
   const updates: Array<{ id: number; status: TaskStatus; position: number }> = []
+  // Com filtro ativo o board só tem as tarefas visíveis: as ocultas entram
+  // depois delas, na ordem atual, para as posições não colidirem.
+  const visibleIds = new Set(columns.value.flatMap(c => (board[c.status] ?? []).map(t => t.id)))
   for (const col of columns.value) {
-    board[col.status].forEach((task, index) => {
+    const hidden = store.tasks
+      .filter(t => t.status === col.status && !visibleIds.has(t.id))
+      .sort((a, b) => a.position - b.position)
+    ;[...board[col.status], ...hidden].forEach((task, index) => {
       task.status = col.status
       task.position = index
       updates.push({ id: task.id, status: col.status, position: index })

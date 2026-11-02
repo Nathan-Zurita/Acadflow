@@ -231,7 +231,7 @@ const barOptions = computed(() => ({
   colors: [chartAccent()],
   xaxis: {
     categories: dashboard.value?.weekly_completions.map((d: WeeklyEntry) =>
-      new Date(d.date).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
+      new Date(d.date + 'T00:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
     ) ?? [],
     labels: { style: { colors: '#64748b', fontSize: '11px' } },
     axisBorder: { show: false }, axisTicks: { show: false },

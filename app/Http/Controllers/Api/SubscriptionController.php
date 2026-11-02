@@ -78,8 +78,11 @@ class SubscriptionController extends Controller
             // Troca de plano/ciclo: cancela a assinatura anterior no ASAAS para
             // não gerar cobrança dupla. (Reativação de um plano já cancelado
             // aponta para uma assinatura inativa — cancelar de novo é inofensivo.)
-            if ($user->asaas_subscription_id) {
-                $this->asaas->cancelSubscription($user->asaas_subscription_id);
+            // Se o cancelamento falhar, não cria a nova (evita cobrança dupla).
+            // Já cancelada antes (reativação): o DELETE daria 404, então pula.
+            if ($user->asaas_subscription_id && $user->plan_status !== 'canceled'
+                && ! $this->asaas->cancelSubscription($user->asaas_subscription_id)) {
+                throw new \RuntimeException('Falha ao cancelar a assinatura anterior no ASAAS.');
             }
 
             $cycleLabel = $data['cycle'] === 'annual' ? ' (anual)' : '';
@@ -134,7 +137,14 @@ class SubscriptionController extends Controller
             return response()->json(['message' => 'Você não possui assinatura ativa.'], 422);
         }
 
-        $this->asaas->cancelSubscription($user->asaas_subscription_id);
+        // Já cancelada antes: nada a fazer no ASAAS (o DELETE daria 404).
+        if ($user->plan_status !== 'canceled' && ! $this->asaas->cancelSubscription($user->asaas_subscription_id)) {
+            Log::error('Falha ao cancelar assinatura no ASAAS', ['user' => $user->id]);
+
+            return response()->json([
+                'message' => 'Não foi possível cancelar agora. Tente novamente em instantes.',
+            ], 502);
+        }
 
         // Mantém o plano atual até expirar; abandona qualquer troca pendente.
         $user->update(['plan_status' => 'canceled', 'pending_plan' => null]);
@@ -157,16 +167,23 @@ class SubscriptionController extends Controller
     public function webhook(Request $request): JsonResponse
     {
         // 1) Autenticação: o ASAAS reenvia o token que você cadastrou no painel.
-        $expected = config('services.asaas.webhook_token');
-        if ($expected && $request->header('asaas-access-token') !== $expected) {
+        //    Sem token configurado o webhook fica fechado (nunca aberto).
+        $expected = (string) config('services.asaas.webhook_token');
+        if ($expected === '' || ! hash_equals($expected, (string) $request->header('asaas-access-token'))) {
             return response()->json(['message' => 'Não autorizado.'], 401);
         }
 
         $event   = $request->input('event');
         $payment = $request->input('payment', []);
 
+        $paymentId      = $payment['id'] ?? null;
         $subscriptionId = $payment['subscription'] ?? null;
         $customerId     = $payment['customer'] ?? null;
+
+        // Sem identificação não dá para saber de quem é (evita cair no 1º usuário).
+        if (! $subscriptionId && ! $customerId) {
+            return response()->json(['message' => 'Ignorado.']);
+        }
 
         $user = User::query()
             ->when($subscriptionId, fn ($q) => $q->where('asaas_subscription_id', $subscriptionId))
@@ -183,16 +200,26 @@ class SubscriptionController extends Controller
             // Promove o plano pendente (upgrade/troca/reativação), se houver.
             case 'PAYMENT_CONFIRMED':
             case 'PAYMENT_RECEIVED':
+                // Mesma cobrança já processada (CONFIRMED + RECEIVED) → não estende de novo.
+                if ($paymentId && $user->asaas_last_payment_id === $paymentId) {
+                    break;
+                }
+                // Cancelou e não pediu reativação: um evento atrasado não reativa.
+                if ($user->plan_status === 'canceled' && ! $user->pending_plan) {
+                    break;
+                }
+
                 $cycle = $user->plan_cycle ?? 'monthly';
                 $expiresAt = $cycle === 'annual' ? now()->addYear() : now()->addMonth();
                 $wasActive = $user->plan_status === 'active';
 
-                $user->update([
-                    'plan'            => $user->pending_plan ?: $user->plan,
-                    'pending_plan'    => null,
-                    'plan_status'     => 'active',
-                    'plan_expires_at' => $expiresAt->addDays((int) config('plans.grace_days')),
-                ]);
+                $user->forceFill([
+                    'plan'                  => $user->pending_plan ?: $user->plan,
+                    'pending_plan'          => null,
+                    'plan_status'           => 'active',
+                    'plan_expires_at'       => $expiresAt->addDays((int) config('plans.grace_days')),
+                    'asaas_last_payment_id' => $paymentId,
+                ])->save();
 
                 // Dedupe: CONFIRMED e RECEIVED chegam para o mesmo pagamento — envia só na 1ª vez.
                 if (! $wasActive) {
@@ -215,14 +242,25 @@ class SubscriptionController extends Controller
                 }
                 break;
 
-            // Estorno/cobrança removida → volta para o gratuito.
+            // Estorno → o dinheiro voltou: volta para o gratuito.
             case 'PAYMENT_REFUNDED':
-            case 'PAYMENT_DELETED':
                 $user->update([
                     'plan'         => 'free',
                     'plan_status'  => 'inactive',
                     'pending_plan' => null,
                 ]);
+                break;
+
+            // Cobrança removida (sem pagamento). Acontece ao cancelar a assinatura
+            // (o ASAAS apaga a próxima cobrança) ou ao abandonar um upgrade.
+            // Quem já pagou o período mantém o acesso até expirar.
+            case 'PAYMENT_DELETED':
+                $paidPeriodValid = $user->plan_expires_at && $user->plan_expires_at->isFuture()
+                    && in_array($user->plan_status, ['active', 'canceled', 'overdue'], true);
+
+                $user->update($paidPeriodValid
+                    ? ['pending_plan' => null]
+                    : ['plan' => 'free', 'plan_status' => 'inactive', 'pending_plan' => null]);
                 break;
         }
 

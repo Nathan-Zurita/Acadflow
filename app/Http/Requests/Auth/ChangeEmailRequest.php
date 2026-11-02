@@ -23,7 +23,11 @@ class ChangeEmailRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'current_password' => ['required', 'string', 'current_password'],
+            // Conta só com Google não tem senha; a troca já exige o código
+            // enviado ao novo e-mail.
+            'current_password' => $this->user()->password === null
+                ? ['exclude']
+                : ['required', 'string', 'current_password'],
             'email'            => [
                 'required', 'email', 'max:255',
                 Rule::unique('users', 'email'),

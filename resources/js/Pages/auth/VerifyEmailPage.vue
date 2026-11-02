@@ -52,7 +52,7 @@
 
 <script setup lang="ts">
 import { ref, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { authApi } from '@/api/auth'
@@ -62,6 +62,7 @@ import AuthSubmit from '@/components/auth/AuthSubmit.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
+const route = useRoute()
 const toast = useToast()
 
 const code = ref('')
@@ -86,7 +87,9 @@ async function submit() {
     const { data } = await authApi.verifyEmail(code.value)
     auth.setUser(data.user)
     toast.success('E-mail confirmado! Bem-vindo(a) ao AcadFlow.')
-    router.replace('/')
+    // Volta ao destino pedido (ex.: aceitar convite); só caminhos internos.
+    const redirect = String(route.query.redirect ?? '')
+    router.replace(redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/')
   } catch (e: any) {
     error.value = e.response?.data?.errors?.code?.[0] ?? e.response?.data?.message ?? 'Código inválido.'
     code.value = ''
@@ -113,7 +116,9 @@ async function resend() {
 
 async function logout() {
   await auth.logout()
-  router.replace('/login')
+  // Recarrega a página: limpa todos os stores (projetos, tarefas, notificações)
+  // para o próximo usuário desta aba não ver dados do anterior.
+  window.location.replace('/login')
 }
 
 onUnmounted(() => timer && clearInterval(timer))

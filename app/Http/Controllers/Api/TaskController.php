@@ -116,6 +116,10 @@ class TaskController extends Controller
         foreach (['title', 'description', 'status', 'priority'] as $f) {
             if (array_key_exists($f, $data)) $fields[$f] = $data[$f];
         }
+        // status/priority são NOT NULL: null significa "não alterar".
+        foreach (['status', 'priority'] as $f) {
+            if (array_key_exists($f, $fields) && $fields[$f] === null) unset($fields[$f]);
+        }
         if (array_key_exists('due_date', $data)) {
             $fields['due_date'] = $data['due_date'];
         }
