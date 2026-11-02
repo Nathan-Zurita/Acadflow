@@ -13,7 +13,7 @@
           title="Tarefas aguardando aprovação"
         >{{ pendingCount }} <Icon name="hourglass_top" :size="12" /></span>
       </div>
-      <button @click="$emit('quick-add')" class="p-1 rounded hover:bg-dark-700 text-dark-500 hover:text-dark-300 transition-colors">
+      <button aria-label="Adicionar tarefa nesta coluna" @click="$emit('quick-add')" class="p-1 rounded hover:bg-dark-700 text-dark-500 hover:text-dark-300 transition-colors">
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>

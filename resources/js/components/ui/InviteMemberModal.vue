@@ -12,7 +12,7 @@
             <h2 class="font-semibold text-white">Convidar Membro</h2>
             <p class="text-xs text-dark-500 mt-0.5">Busque um colega pelo nome ou convide alguém novo pelo e-mail completo</p>
           </div>
-          <button @click="$emit('close')" class="p-1.5 rounded-lg hover:bg-dark-700 text-dark-400 transition-colors">
+          <button aria-label="Fechar" @click="$emit('close')" class="p-1.5 rounded-lg hover:bg-dark-700 text-dark-400 transition-colors">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -55,7 +55,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
-            <input
+            <input aria-label="Buscar colega pelo nome ou e-mail"
               v-model="query"
               class="input pl-9"
               placeholder="Nome de um colega ou e-mail completo"

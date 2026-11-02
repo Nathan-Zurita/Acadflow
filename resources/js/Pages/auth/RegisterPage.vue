@@ -19,14 +19,16 @@
       <form novalidate @submit.prevent="handleRegister">
         <!-- Avatar (opcional) -->
         <div class="mb-3 flex flex-col items-center">
-          <button type="button" class="avatar-picker group" @click="fileInput?.click()">
+          <button type="button" class="avatar-picker group" aria-label="Selecionar foto de perfil (opcional)" @click="fileInput?.click()">
             <span class="avatar-glow" aria-hidden="true" />
             <template v-if="avatarPreview">
               <img :src="avatarPreview" class="avatar-media" alt="Foto de perfil" />
               <span class="avatar-overlay"><span class="avatar-cta">Trocar foto</span></span>
             </template>
             <span v-else class="avatar-empty">
-              <span class="avatar-cta">Selecionar foto de perfil</span>
+              <!-- Ícone de câmera: só o texto miúdo parecia um espaço vazio/inacabado -->
+              <svg class="h-6 w-6 text-dark-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span class="avatar-cta">Adicionar foto</span>
             </span>
           </button>
           <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onAvatarChange" />
@@ -58,8 +60,9 @@
         />
 
         <div>
-          <label class="mb-1.5 block text-[13px] font-medium text-dark-300">Senha</label>
+          <label for="register-password" class="mb-1.5 block text-[13px] font-medium text-dark-300">Senha</label>
           <AuthField
+            id="register-password"
             v-model="form.password"
             icon="lock"
             type="password"
@@ -312,6 +315,8 @@ async function handleRegister() {
 .avatar-empty {
   position: relative;
   display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
   align-items: center;
   justify-content: center;
   width: 100%;

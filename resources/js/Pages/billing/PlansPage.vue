@@ -129,7 +129,7 @@
 
         <div>
           <label class="text-xs text-dark-300">CPF ou CNPJ</label>
-          <input
+          <input aria-label="CPF ou CNPJ"
             v-model="cpf"
             type="text"
             inputmode="numeric"

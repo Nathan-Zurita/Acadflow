@@ -8,17 +8,17 @@
       </div>
       <form @submit.prevent="changePassword" class="space-y-3" novalidate>
         <div>
-          <label class="label">Senha atual</label>
-          <input v-model="pwd.current" type="password" class="input" autocomplete="current-password" />
+          <label class="label" for="sec-1">Senha atual</label>
+          <input id="sec-1" v-model="pwd.current" type="password" class="input" autocomplete="current-password" />
         </div>
         <div>
-          <label class="label">Nova senha</label>
-          <input v-model="pwd.next" type="password" class="input" autocomplete="new-password" placeholder="Mínimo 8 caracteres" />
+          <label class="label" for="sec-2">Nova senha</label>
+          <input id="sec-2" v-model="pwd.next" type="password" class="input" autocomplete="new-password" placeholder="Mínimo 8 caracteres" />
           <p class="text-xs text-dark-500 mt-1">Use maiúsculas, minúsculas, números e símbolos.</p>
         </div>
         <div>
-          <label class="label">Confirmar nova senha</label>
-          <input v-model="pwd.confirmation" type="password" class="input" autocomplete="new-password" />
+          <label class="label" for="sec-3">Confirmar nova senha</label>
+          <input id="sec-3" v-model="pwd.confirmation" type="password" class="input" autocomplete="new-password" />
         </div>
         <p v-if="pwdError" class="text-sm text-red-400 bg-red-400/10 border border-red-400/20 rounded-lg px-3 py-2">{{ pwdError }}</p>
         <button type="submit" :disabled="pwdLoading" class="btn-primary justify-center w-full">
@@ -37,12 +37,12 @@
 
       <form v-if="emailStep === 'request'" @submit.prevent="requestEmailChange" class="space-y-3" novalidate>
         <div v-if="hasPassword">
-          <label class="label">Senha atual</label>
-          <input v-model="mail.password" type="password" class="input" autocomplete="current-password" />
+          <label class="label" for="sec-4">Senha atual</label>
+          <input id="sec-4" v-model="mail.password" type="password" class="input" autocomplete="current-password" />
         </div>
         <div>
-          <label class="label">Novo e-mail</label>
-          <input v-model="mail.email" type="email" class="input" placeholder="novo@email.com" autocomplete="email" />
+          <label class="label" for="sec-5">Novo e-mail</label>
+          <input id="sec-5" v-model="mail.email" type="email" class="input" placeholder="novo@email.com" autocomplete="email" />
         </div>
         <p v-if="mailError" class="text-sm text-red-400 bg-red-400/10 border border-red-400/20 rounded-lg px-3 py-2">{{ mailError }}</p>
         <button type="submit" :disabled="mailLoading" class="btn-primary justify-center w-full">
@@ -135,12 +135,12 @@
       </div>
       <form @submit.prevent="deleteAccount" class="space-y-3" novalidate>
         <div v-if="hasPassword">
-          <label class="label">Confirme sua senha</label>
-          <input v-model="del.password" type="password" class="input" autocomplete="current-password" />
+          <label class="label" for="sec-6">Confirme sua senha</label>
+          <input id="sec-6" v-model="del.password" type="password" class="input" autocomplete="current-password" />
         </div>
         <div v-else>
-          <label class="label">Digite seu e-mail para confirmar</label>
-          <input v-model="del.password" type="email" class="input" :placeholder="auth.user?.email" autocomplete="off" />
+          <label class="label" for="sec-7">Digite seu e-mail para confirmar</label>
+          <input id="sec-7" v-model="del.password" type="email" class="input" :placeholder="auth.user?.email" autocomplete="off" />
         </div>
         <p v-if="delError" class="text-sm text-red-400 bg-red-400/10 border border-red-400/20 rounded-lg px-3 py-2">{{ delError }}</p>
         <button type="submit" :disabled="delLoading" class="btn-danger justify-center w-full">

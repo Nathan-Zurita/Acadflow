@@ -37,7 +37,7 @@
           fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
-        <input v-model="searchQuery" placeholder="Buscar tarefas..."
+        <input aria-label="Buscar tarefas" v-model="searchQuery" placeholder="Buscar tarefas..."
           class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl pl-9 pr-3 py-2 text-dark-200 placeholder-dark-600 focus:outline-none focus:border-accent-500" />
       </div>
 
@@ -53,15 +53,15 @@
         </button>
       </div>
 
-      <!-- Projeto + Urgência (50% cada) -->
-      <div class="grid grid-cols-2 gap-2">
-        <select v-model="filterProject"
+      <!-- Projeto + Urgência (lado a lado a partir de sm; no celular cortariam o texto) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <select aria-label="Filtrar por projeto" v-model="filterProject"
           class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-dark-300 focus:outline-none focus:border-accent-500">
           <option value="">Todos os projetos</option>
           <option v-for="p in uniqueProjects" :key="p.id" :value="p.id">{{ p.name }}</option>
         </select>
 
-        <select v-model="filterUrgency"
+        <select aria-label="Filtrar por urgência" v-model="filterUrgency"
           class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-dark-300 focus:outline-none focus:border-accent-500">
           <option value="">Todas as urgências</option>
           <option value="overdue">Atrasadas</option>
@@ -92,7 +92,7 @@
     <div v-else-if="filteredTasks.length" class="space-y-2 stagger-in">
       <div
         v-for="task in filteredTasks" :key="task.id"
-        class="card card-glow flex items-center gap-4 cursor-pointer group py-3 px-4"
+        class="card card-glow flex items-center gap-3 sm:gap-4 cursor-pointer group py-3 px-4"
         @click="openTask(task)"
       >
         <!-- Urgência dot -->
@@ -102,8 +102,8 @@
 
         <!-- Conteúdo -->
         <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-sm font-medium text-dark-100 truncate">{{ task.title }}</span>
+          <div class="flex items-center gap-2 flex-wrap min-w-0">
+            <span class="text-sm font-medium text-dark-100 truncate max-w-full">{{ task.title }}</span>
             <span v-if="task.tags?.length"
               v-for="tag in task.tags.slice(0, 2)" :key="tag.id"
               class="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
@@ -111,10 +111,10 @@
               {{ tag.name }}
             </span>
           </div>
-          <div class="flex items-center gap-2 mt-0.5">
-            <span class="text-xs text-accent-400">{{ task.project.name }}</span>
-            <span class="text-dark-600">·</span>
-            <span class="text-xs" :class="statusColor(task.status)">{{ statusLabel(task.status) }}</span>
+          <div class="flex items-center gap-2 mt-0.5 min-w-0">
+            <span class="text-xs text-accent-400 truncate min-w-0">{{ task.project.name }}</span>
+            <span class="text-dark-600 flex-shrink-0">·</span>
+            <span class="text-xs flex-shrink-0 whitespace-nowrap" :class="statusColor(task.status)">{{ statusLabel(task.status) }}</span>
           </div>
         </div>
 
@@ -128,13 +128,13 @@
 
         <!-- Prioridade -->
         <div class="flex-shrink-0">
-          <span class="text-xs px-2 py-0.5 rounded-full font-medium" :class="priorityClass(task.priority)">
+          <span class="text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap" :class="priorityClass(task.priority)">
             {{ priorityLabel(task.priority) }}
           </span>
         </div>
 
-        <!-- Ações rápidas -->
-        <div class="flex-shrink-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <!-- Ações rápidas (no toque ficam sempre visíveis — ver app.css, hover: none) -->
+        <div class="flex-shrink-0 flex items-center gap-0.5 sm:gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
           <button
             @click.stop="goToKanban(task)"
             class="p-1.5 rounded-lg hover:bg-dark-700 text-dark-400 hover:text-accent-400"

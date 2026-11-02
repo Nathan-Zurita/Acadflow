@@ -9,7 +9,7 @@
           <h2 class="font-semibold text-white flex items-center gap-2">
             Gerar plano com IA
           </h2>
-          <button @click="$emit('close')" class="p-1 rounded-lg hover:bg-dark-700 text-dark-400">
+          <button aria-label="Fechar" @click="$emit('close')" class="p-1 rounded-lg hover:bg-dark-700 text-dark-400">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -23,14 +23,14 @@
           </p>
 
           <div>
-            <label class="label">Enunciado do trabalho</label>
-            <textarea v-model="content" rows="7" class="input resize-none"
+            <label class="label" for="ai-1">Enunciado do trabalho</label>
+            <textarea id="ai-1" v-model="content" rows="7" class="input resize-none"
               placeholder="Cole aqui o enunciado, requisitos, critérios de avaliação..." />
           </div>
 
           <div>
-            <label class="label">Ou anexe um PDF <span class="text-dark-600 font-normal">(opcional)</span></label>
-            <input ref="fileInput" type="file" accept="application/pdf" class="hidden" @change="onFile" />
+            <label class="label" for="ai-2">Ou anexe um PDF <span class="text-dark-600 font-normal">(opcional)</span></label>
+            <input id="ai-2" ref="fileInput" type="file" accept="application/pdf" class="hidden" @change="onFile" />
             <div class="flex items-center gap-2">
               <button type="button" @click="fileInput?.click()" class="btn-secondary text-sm">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -45,8 +45,8 @@
           </div>
 
           <div>
-            <label class="label">Data de entrega <span class="text-dark-600 font-normal">(opcional)</span></label>
-            <input v-model="dueDate" type="date" class="input" />
+            <label class="label" for="ai-3">Data de entrega <span class="text-dark-600 font-normal">(opcional)</span></label>
+            <input id="ai-3" v-model="dueDate" type="date" class="input" />
           </div>
 
           <p v-if="error" class="text-sm text-red-400 bg-red-400/10 border border-red-400/20 rounded-lg px-3 py-2">{{ error }}</p>
@@ -74,7 +74,7 @@
           <div class="flex-1 overflow-y-auto px-6 py-4 space-y-3">
             <div v-for="(t, idx) in tasks" :key="idx" class="rounded-xl border border-dark-700 bg-dark-900/40 p-3 space-y-2.5">
               <div class="flex items-start gap-2">
-                <input v-model="t.title" class="input flex-1 font-medium" placeholder="Título da tarefa" />
+                <input aria-label="Título da tarefa" v-model="t.title" class="input flex-1 font-medium" placeholder="Título da tarefa" />
                 <button @click="tasks.splice(idx, 1)" class="p-2 rounded-lg hover:bg-red-600/20 text-dark-500 hover:text-red-400 flex-shrink-0" title="Remover">
                   <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -83,24 +83,24 @@
                 </button>
               </div>
 
-              <textarea v-model="t.description" rows="2" class="input resize-none text-xs" placeholder="Descrição (opcional)" />
+              <textarea aria-label="Descrição da tarefa" v-model="t.description" rows="2" class="input resize-none text-xs" placeholder="Descrição (opcional)" />
 
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <select v-model="t.status" class="input text-xs">
+                <select aria-label="Status da tarefa" v-model="t.status" class="input text-xs">
                   <option value="backlog">Backlog</option>
                   <option value="pending">Pendente</option>
                   <option value="in_progress">Em andamento</option>
                   <option value="review">Revisão</option>
                   <option value="done">Concluída</option>
                 </select>
-                <select v-model="t.priority" class="input text-xs">
+                <select aria-label="Prioridade da tarefa" v-model="t.priority" class="input text-xs">
                   <option value="low">Baixa</option>
                   <option value="medium">Média</option>
                   <option value="high">Alta</option>
                   <option value="urgent">Urgente</option>
                 </select>
-                <input v-model="t.due_date" type="date" class="input text-xs" />
-                <select v-model="t.assignee_id" class="input text-xs">
+                <input aria-label="Prazo da tarefa" v-model="t.due_date" type="date" class="input text-xs" />
+                <select aria-label="Responsável sugerido" v-model="t.assignee_id" class="input text-xs">
                   <option :value="null">Sem responsável</option>
                   <option v-for="m in members" :key="m.id" :value="m.id">{{ m.name.split(' ')[0] }}</option>
                 </select>
@@ -108,7 +108,7 @@
 
               <div>
                 <label class="text-[11px] text-dark-500">Subtarefas (uma por linha)</label>
-                <textarea v-model="t.subtasksText" rows="2" class="input resize-none text-xs mt-1" placeholder="Ex: Pesquisar referências&#10;Escrever introdução" />
+                <textarea aria-label="Subtarefas, uma por linha" v-model="t.subtasksText" rows="2" class="input resize-none text-xs mt-1" placeholder="Ex: Pesquisar referências&#10;Escrever introdução" />
               </div>
             </div>
 

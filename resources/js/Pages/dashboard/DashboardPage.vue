@@ -1,12 +1,12 @@
 ﻿<template>
   <div class="space-y-6 stagger-in">
     <!-- Header -->
-    <div class="flex items-center justify-between">
-      <div>
+    <div class="flex items-center justify-between gap-3">
+      <div class="min-w-0">
         <h1 class="text-2xl font-bold tracking-tight text-white">Olá, <span class="text-gradient">{{ auth.user?.display_name || auth.user?.name?.split(' ')[0] }}</span>!</h1>
         <p class="text-dark-400 text-sm mt-0.5">Aqui está um resumo dos seus projetos.</p>
       </div>
-      <RouterLink to="/projects" class="btn-primary text-sm">
+      <RouterLink :to="{ path: '/projects', query: { new: '1' } }" class="btn-primary text-sm flex-shrink-0 whitespace-nowrap">
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
@@ -85,7 +85,7 @@
         </div>
         <div v-else-if="data?.projects.length" class="space-y-1">
           <div v-for="p in data.projects.slice(0, 6)" :key="p.id"
-            class="flex items-center gap-4 p-3 rounded-lg hover:bg-dark-700/50 transition-colors cursor-pointer"
+            class="flex items-center gap-3 sm:gap-4 p-3 rounded-lg hover:bg-dark-700/50 transition-colors cursor-pointer"
             @click="router.push(`/projects/${p.id}`)">
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2">
@@ -94,7 +94,7 @@
               </div>
               <p class="text-xs text-dark-500 mt-0.5">{{ p.tasks_count }} tarefa{{ p.tasks_count !== 1 ? 's' : '' }}</p>
             </div>
-            <div class="w-24 flex-shrink-0">
+            <div class="w-16 sm:w-24 flex-shrink-0">
               <div class="flex items-center justify-between mb-1">
                 <span class="text-xs text-dark-500">{{ p.progress }}%</span>
               </div>
@@ -104,7 +104,8 @@
                   :style="{ width: p.progress + '%' }" />
               </div>
             </div>
-            <StatusBadge :status="p.status" />
+            <!-- No celular o selo apertava o nome do projeto até "TC…". -->
+            <StatusBadge :status="p.status" class="hidden sm:inline-flex" />
           </div>
         </div>
         <EmptyState

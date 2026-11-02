@@ -36,7 +36,7 @@
         <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-500 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
-        <input
+        <input aria-label="Buscar tarefas"
           v-model="filterSearchInput"
           placeholder="Buscar tarefas..."
           class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl pl-9 pr-3 py-2 text-dark-200 placeholder-dark-600 focus:outline-none focus:border-accent-500"
@@ -45,14 +45,14 @@
 
       <!-- Prioridade + Membro (50% cada) -->
       <div class="grid grid-cols-2 gap-2">
-        <select v-model="filterPriority" class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-dark-300 focus:outline-none focus:border-accent-500">
+        <select aria-label="Filtrar por prioridade" v-model="filterPriority" class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-dark-300 focus:outline-none focus:border-accent-500">
           <option value="">Prioridade</option>
           <option value="urgent">Urgente</option>
           <option value="high">Alta</option>
           <option value="medium">Média</option>
           <option value="low">Baixa</option>
         </select>
-        <select v-model="filterAssignee" class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-dark-300 focus:outline-none focus:border-accent-500">
+        <select aria-label="Filtrar por membro" v-model="filterAssignee" class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-dark-300 focus:outline-none focus:border-accent-500">
           <option value="">Membro</option>
           <option v-for="m in currentProject?.members ?? []" :key="m.id" :value="m.id">{{ m.name.split(' ')[0] }}</option>
         </select>
@@ -76,7 +76,7 @@
         >Limpar</button>
       </div>
     </div>
-    <p v-if="!selectedTask && !showCreate" class="text-[10px] text-dark-600">Pressione <kbd class="px-1 py-0.5 rounded bg-dark-700 text-dark-400 font-mono">N</kbd> para nova tarefa</p>
+    <p v-if="!selectedTask && !showCreate" class="hidden lg:block text-[10px] text-dark-600">Pressione <kbd class="px-1 py-0.5 rounded bg-dark-700 text-dark-400 font-mono">N</kbd> para nova tarefa</p>
 
     <!-- Board -->
     <div ref="boardRef" class="kanban-board min-h-[60vh]" style="-webkit-overflow-scrolling:touch">

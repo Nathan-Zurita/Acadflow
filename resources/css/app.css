@@ -123,6 +123,11 @@
    COMPONENTS
    ===================================================================== */
 @layer components {
+  /* Rolagem horizontal sem a barra visível (abas, chips): a barra cinza
+     aparecia embaixo das abas do modal de tarefa no celular. */
+  .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+
   .btn-primary {
     @apply relative inline-flex items-center gap-2 px-4 py-2
            text-white text-sm font-medium rounded-lg transition-all duration-200

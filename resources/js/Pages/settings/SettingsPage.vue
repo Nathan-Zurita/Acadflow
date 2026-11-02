@@ -37,16 +37,16 @@
       </div>
 
       <div>
-        <label class="label">Nome completo</label>
-        <input v-model="profile.name" class="input" placeholder="Seu nome" />
+        <label class="label" for="prof-1">Nome completo</label>
+        <input id="prof-1" v-model="profile.name" class="input" placeholder="Seu nome" />
       </div>
       <div>
-        <label class="label">Nome exibido <span class="text-dark-600 font-normal">(apelido)</span></label>
-        <input v-model="profile.display_name" class="input" placeholder="Como quer ser chamado" />
+        <label class="label" for="prof-2">Nome exibido <span class="text-dark-600 font-normal">(apelido)</span></label>
+        <input id="prof-2" v-model="profile.display_name" class="input" placeholder="Como quer ser chamado" />
       </div>
       <div>
-        <label class="label">E-mail (login)</label>
-        <input :value="auth.user?.email" type="email" class="input opacity-70 cursor-not-allowed" disabled />
+        <label class="label" for="prof-3">E-mail (login)</label>
+        <input id="prof-3" :value="auth.user?.email" type="email" class="input opacity-70 cursor-not-allowed" disabled />
         <p class="text-xs text-dark-500 mt-1">
           Para trocar o e-mail ou a senha, use a aba
           <RouterLink to="/settings/security" class="text-accent-400 hover:text-accent-300">Segurança</RouterLink>.
@@ -71,8 +71,8 @@
       <div :class="isPro ? '' : 'blur-[3px] pointer-events-none select-none'" aria-hidden="false">
         <div class="card space-y-4">
           <div>
-            <label class="label">Projeto</label>
-            <select v-model="selectedProjectId" class="input max-w-sm" @change="loadColumns">
+            <label class="label" for="prof-4">Projeto</label>
+            <select id="prof-4" v-model="selectedProjectId" class="input max-w-sm" @change="loadColumns">
               <option :value="null" disabled>Selecione um projeto…</option>
               <option v-for="p in editableProjects" :key="p.id" :value="p.id">{{ p.name }}</option>
             </select>
@@ -89,22 +89,22 @@
               class="flex items-center gap-2 bg-dark-900 border border-dark-700 rounded-lg px-3 py-2"
             >
               <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" :class="dotFor(col.color)" />
-              <input
+              <input aria-label="Nome da coluna"
                 v-model="col.label"
-                class="flex-1 bg-transparent text-sm text-dark-100 focus:outline-none"
+                class="flex-1 min-w-0 py-1.5 bg-transparent text-sm text-dark-100 focus:outline-none"
                 @blur="renameColumn(col)"
                 @keyup.enter="renameColumn(col)"
               />
-              <select v-model="col.color" class="text-xs bg-dark-800 border border-dark-700 rounded px-1.5 py-1 text-dark-300" @change="renameColumn(col)">
+              <select aria-label="Cor da coluna" v-model="col.color" class="text-xs bg-dark-800 border border-dark-700 rounded px-1.5 py-1 text-dark-300" @change="renameColumn(col)">
                 <option v-for="c in palette" :key="c.value" :value="c.value">{{ c.label }}</option>
               </select>
-              <button class="p-1 text-dark-500 hover:text-dark-200 disabled:opacity-30" :disabled="i === 0" @click="move(i, -1)">
+              <button aria-label="Mover coluna para cima" class="p-1 text-dark-500 hover:text-dark-200 disabled:opacity-30" :disabled="i === 0" @click="move(i, -1)">
                 <Icon name="keyboard_arrow_up" :size="16" />
               </button>
-              <button class="p-1 text-dark-500 hover:text-dark-200 disabled:opacity-30" :disabled="i === columns.length - 1" @click="move(i, 1)">
+              <button aria-label="Mover coluna para baixo" class="p-1 text-dark-500 hover:text-dark-200 disabled:opacity-30" :disabled="i === columns.length - 1" @click="move(i, 1)">
                 <Icon name="keyboard_arrow_down" :size="16" />
               </button>
-              <button
+              <button aria-label="Remover coluna"
                 v-if="!col.is_default"
                 class="p-1 text-red-400/70 hover:text-red-400"
                 @click="removeColumn(col)"
@@ -114,7 +114,7 @@
 
             <!-- Adicionar coluna -->
             <div class="pt-2 flex gap-2">
-              <input
+              <input aria-label="Nome da nova coluna"
                 v-model="newColumnLabel"
                 class="input flex-1"
                 placeholder="Nome da nova coluna…"

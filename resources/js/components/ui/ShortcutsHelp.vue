@@ -14,7 +14,7 @@
                 <svg class="h-5 w-5 text-accent-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>
                 Atalhos de teclado
               </h2>
-              <button class="rounded-lg p-1.5 text-dark-400 transition-colors hover:bg-dark-700 hover:text-dark-100" @click="closeHelp">
+              <button aria-label="Fechar" class="rounded-lg p-1.5 text-dark-400 transition-colors hover:bg-dark-700 hover:text-dark-100" @click="closeHelp">
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
               </button>
             </div>

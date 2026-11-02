@@ -8,7 +8,7 @@
         <!-- Header -->
         <div class="flex items-center justify-between p-6 border-b border-dark-700">
           <h2 class="text-lg font-semibold text-white">Gerar link de convite</h2>
-          <button @click="$emit('close')" class="p-1.5 rounded-lg hover:bg-dark-700 text-dark-400 hover:text-white transition-colors">
+          <button aria-label="Fechar" @click="$emit('close')" class="p-1.5 rounded-lg hover:bg-dark-700 text-dark-400 hover:text-white transition-colors">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -49,7 +49,7 @@
           <!-- Generated link -->
           <div v-if="generatedLink" class="space-y-3">
             <div class="flex items-center gap-2 bg-dark-900 border border-dark-700 rounded-xl p-3">
-              <input
+              <input aria-label="Link de convite"
                 :value="generatedLink"
                 readonly
                 class="flex-1 bg-transparent text-sm text-dark-300 outline-none truncate"

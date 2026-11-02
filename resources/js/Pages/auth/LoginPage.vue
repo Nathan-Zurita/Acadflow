@@ -36,12 +36,13 @@
 
         <div>
           <div class="mb-1.5 flex items-center justify-between">
-            <label class="text-[13px] font-medium text-dark-300">Senha</label>
+            <label for="login-password" class="text-[13px] font-medium text-dark-300">Senha</label>
             <RouterLink to="/forgot-password" class="text-xs font-medium text-accent-400 transition-colors hover:text-accent-300">
               Esqueci minha senha
             </RouterLink>
           </div>
           <AuthField
+            id="login-password"
             ref="passwordField"
             v-model="form.password"
             icon="lock"

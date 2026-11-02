@@ -5,7 +5,7 @@
       <div class="w-full max-w-lg bg-dark-800 border border-dark-700 rounded-2xl shadow-2xl animate-slide-up">
         <div class="flex items-center justify-between px-6 py-4 border-b border-dark-700">
           <h2 class="font-semibold text-white">{{ isEdit ? 'Editar Projeto' : 'Novo Projeto' }}</h2>
-          <button @click="$emit('close')" class="p-1 rounded-lg hover:bg-dark-700 text-dark-400">
+          <button aria-label="Fechar" @click="$emit('close')" class="p-1 rounded-lg hover:bg-dark-700 text-dark-400">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -14,22 +14,22 @@
 
         <form @submit.prevent="submit" class="p-6 space-y-4" novalidate>
           <div>
-            <label class="label">Nome do projeto *</label>
-            <input v-model="form.name" class="input" placeholder="Ex: Monografia de TCC" />
+            <label class="label" for="pm-1">Nome do projeto *</label>
+            <input id="pm-1" v-model="form.name" class="input" placeholder="Ex: Monografia de TCC" />
           </div>
           <div>
-            <label class="label">Descrição</label>
-            <textarea v-model="form.description" class="input resize-none" rows="3"
+            <label class="label" for="pm-2">Descrição</label>
+            <textarea id="pm-2" v-model="form.description" class="input resize-none" rows="3"
               placeholder="Descreva o projeto..." />
           </div>
           <div>
-            <label class="label">Categoria</label>
-            <input v-model="form.category" class="input" placeholder="Ex: TCC, IC, Extensão" />
+            <label class="label" for="pm-3">Categoria</label>
+            <input id="pm-3" v-model="form.category" class="input" placeholder="Ex: TCC, IC, Extensão" />
           </div>
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
             <div>
-              <label class="label">Status</label>
-              <select v-model="form.status" class="input">
+              <label class="label" for="pm-4">Status</label>
+              <select id="pm-4" v-model="form.status" class="input">
                 <option value="planning">Planejamento</option>
                 <option value="active">Ativo</option>
                 <option value="paused">Pausado</option>
@@ -37,8 +37,8 @@
               </select>
             </div>
             <div>
-              <label class="label">Prazo final</label>
-              <input v-model="form.deadline" type="date" class="input" />
+              <label class="label" for="pm-5">Prazo final</label>
+              <input id="pm-5" v-model="form.deadline" type="date" class="input" />
             </div>
           </div>
 

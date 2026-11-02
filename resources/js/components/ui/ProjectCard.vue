@@ -13,7 +13,7 @@
       </div>
       <div class="flex items-center gap-2 ml-2">
         <StatusBadge :status="project.status" />
-        <button
+        <button aria-label="Excluir projeto"
           @click.stop="$emit('delete')"
           class="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-600/20 text-dark-500 hover:text-red-400 transition-all">
           <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

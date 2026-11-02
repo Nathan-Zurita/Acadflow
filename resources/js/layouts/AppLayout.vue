@@ -18,21 +18,21 @@
         <template v-if="!sidebarCollapsed">
           <span class="font-bold text-white text-sm tracking-wide">AcadFlow</span>
           <!-- Desktop: collapse -->
-          <button @click="sidebarCollapsed = true"
+          <button aria-label="Recolher menu lateral" @click="sidebarCollapsed = true"
             class="ml-auto p-1 rounded-lg text-dark-500 hover:text-dark-300 hover:bg-dark-800 transition-colors hidden lg:flex">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7M18 19l-7-7 7-7" />
             </svg>
           </button>
           <!-- Mobile: close sidebar -->
-          <button @click="sidebarOpen = false"
+          <button aria-label="Fechar menu" @click="sidebarOpen = false"
             class="ml-auto p-1 rounded-lg text-dark-500 hover:text-dark-300 hover:bg-dark-800 transition-colors lg:hidden">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </template>
-        <button v-else @click="sidebarCollapsed = false"
+        <button aria-label="Expandir menu lateral" v-else @click="sidebarCollapsed = false"
           class="mx-auto p-1 rounded-lg text-dark-500 hover:text-dark-300 hover:bg-dark-800 transition-colors hidden lg:flex">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M6 5l7 7-7 7" />
@@ -101,7 +101,7 @@
     <div class="relative z-10 flex-1 flex flex-col min-w-0 overflow-hidden">
       <!-- Topbar -->
       <header class="flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-3.5 bg-dark-900/70 backdrop-blur-md border-b border-dark-700/60 flex-shrink-0">
-        <button @click="sidebarOpen = !sidebarOpen" class="lg:hidden p-2 rounded-lg hover:bg-dark-700">
+        <button aria-label="Abrir menu" @click="sidebarOpen = !sidebarOpen" class="lg:hidden p-2 rounded-lg hover:bg-dark-700">
           <svg class="w-5 h-5 text-dark-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
           </svg>

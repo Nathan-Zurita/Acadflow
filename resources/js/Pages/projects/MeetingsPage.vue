@@ -1,12 +1,12 @@
 ﻿<template>
   <div class="max-w-4xl mx-auto space-y-6 stagger-in">
     <!-- Header -->
-    <div class="flex items-center justify-between">
-      <div>
-        <h2 class="text-2xl font-bold tracking-tight text-white">Reuniões</h2>
+    <div class="flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <h1 class="text-2xl font-bold tracking-tight text-white">Reuniões</h1>
         <p class="text-sm text-dark-500 mt-0.5">{{ project?.name }}</p>
       </div>
-      <button @click="openCreate" class="btn-primary">
+      <button @click="openCreate" class="btn-primary flex-shrink-0 whitespace-nowrap">
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
@@ -78,7 +78,7 @@
         <div class="w-full max-w-lg bg-dark-800 border border-dark-700 rounded-2xl shadow-2xl animate-slide-up">
           <div class="flex items-center justify-between px-6 py-4 border-b border-dark-700">
             <h2 class="font-semibold text-white">{{ editing ? 'Editar Reunião' : 'Nova Reunião' }}</h2>
-            <button @click="showModal = false" class="p-1 rounded-lg hover:bg-dark-700 text-dark-400">
+            <button aria-label="Fechar" @click="showModal = false" class="p-1 rounded-lg hover:bg-dark-700 text-dark-400">
               <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -87,24 +87,24 @@
 
           <form @submit.prevent="saveForm" class="p-6 space-y-4">
             <div>
-              <label class="label">Título *</label>
-              <input v-model="form.title" class="input" placeholder="Ex: Reunião de alinhamento" required />
+              <label class="label" for="mt-1">Título *</label>
+              <input id="mt-1" v-model="form.title" class="input" placeholder="Ex: Reunião de alinhamento" required />
             </div>
             <div>
-              <label class="label">Descrição</label>
-              <textarea v-model="form.description" class="input resize-none" rows="2" placeholder="Pauta da reunião..." />
+              <label class="label" for="mt-2">Descrição</label>
+              <textarea id="mt-2" v-model="form.description" class="input resize-none" rows="2" placeholder="Pauta da reunião..." />
             </div>
             <div>
-              <label class="label">Data e hora *</label>
-              <input v-model="form.scheduled_at" type="datetime-local" class="input" required />
+              <label class="label" for="mt-3">Data e hora *</label>
+              <input id="mt-3" v-model="form.scheduled_at" type="datetime-local" class="input" required />
             </div>
             <div>
-              <label class="label">Local / Link</label>
-              <input v-model="form.location" class="input" placeholder="Sala 3, Google Meet..." />
+              <label class="label" for="mt-4">Local / Link</label>
+              <input id="mt-4" v-model="form.location" class="input" placeholder="Sala 3, Google Meet..." />
             </div>
             <div>
-              <label class="label">Ata / Notas</label>
-              <textarea v-model="form.notes" class="input resize-none" rows="3"
+              <label class="label" for="mt-5">Ata / Notas</label>
+              <textarea id="mt-5" v-model="form.notes" class="input resize-none" rows="3"
                 placeholder="Registre decisões, tarefas ou anotações da reunião..." />
             </div>
 

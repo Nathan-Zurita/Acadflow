@@ -55,7 +55,7 @@
         </svg>
       </button>
 
-      <button @click="toggle"
+      <button aria-label="Iniciar ou pausar o cronômetro" @click="toggle"
         class="w-16 h-16 rounded-full flex items-center justify-center text-white font-semibold transition-all shadow-lg active:scale-95"
         :class="running ? 'bg-dark-700 hover:bg-dark-600' : phaseStyle.button">
         <svg v-if="!running" class="w-6 h-6 ml-0.5" fill="currentColor" viewBox="0 0 24 24">

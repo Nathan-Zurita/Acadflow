@@ -7,7 +7,7 @@
         <!-- Header -->
         <div class="flex items-center justify-between px-6 py-4 border-b border-dark-700 flex-shrink-0">
           <h2 class="font-semibold text-white">{{ isEdit ? 'Editar Tarefa' : 'Nova Tarefa' }}</h2>
-          <button @click="$emit('close')" class="p-1 rounded-lg hover:bg-dark-700 text-dark-400">
+          <button aria-label="Fechar" @click="$emit('close')" class="p-1 rounded-lg hover:bg-dark-700 text-dark-400">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -15,8 +15,9 @@
         </div>
 
         <!-- Tabs -->
-        <div v-if="isEdit" class="flex items-center gap-1 px-4 sm:px-6 pt-3 flex-shrink-0 overflow-x-auto">
+        <div v-if="isEdit" class="flex items-center gap-1 px-4 sm:px-6 pt-3 flex-shrink-0 overflow-x-auto scrollbar-none" role="tablist">
           <button v-for="tab in tabs" :key="tab.id"
+            role="tab" :aria-selected="activeTab === tab.id"
             @click="activeTab = tab.id"
             :class="['px-3 py-1.5 text-sm rounded-lg transition-colors flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap',
               activeTab === tab.id ? 'bg-dark-700 text-white font-medium' : 'text-dark-400 hover:text-dark-200']">
@@ -54,23 +55,24 @@
           <!-- ── Form tab ─────────────────────────────────── -->
           <div v-if="activeTab === 'form'" class="p-6 space-y-4">
             <div>
-              <label class="label">Título *</label>
-              <input v-model="form.title" class="input" placeholder="Título da tarefa" />
+              <label class="label" for="tm-title">Título *</label>
+              <input id="tm-title" v-model="form.title" class="input" placeholder="Título da tarefa" />
             </div>
             <div>
-              <label class="label">Descrição</label>
-              <textarea v-model="form.description" class="input resize-none" rows="3" placeholder="Descreva a tarefa..." />
+              <label class="label" for="tm-description">Descrição</label>
+              <textarea id="tm-description" v-model="form.description" class="input resize-none" rows="3" placeholder="Descreva a tarefa..." />
             </div>
-            <div class="grid grid-cols-2 gap-4">
+            <!-- Lado a lado só a partir de sm: no celular "Em andamento" ficava cortado -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="label">Status</label>
-                <select v-model="form.status" class="input">
+                <label class="label" for="tm-status">Status</label>
+                <select id="tm-status" v-model="form.status" class="input">
                   <option v-for="c in statusOptions" :key="c.status" :value="c.status">{{ c.label }}</option>
                 </select>
               </div>
               <div>
-                <label class="label">Prioridade</label>
-                <select v-model="form.priority" class="input">
+                <label class="label" for="tm-priority">Prioridade</label>
+                <select id="tm-priority" v-model="form.priority" class="input">
                   <option value="low">Baixa</option>
                   <option value="medium">Média</option>
                   <option value="high">Alta</option>
@@ -78,14 +80,14 @@
                 </select>
               </div>
             </div>
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
               <div>
-                <label class="label">Data de início</label>
-                <input v-model="form.start_date" type="date" class="input" />
+                <label class="label" for="tm-start">Data de início</label>
+                <input id="tm-start" v-model="form.start_date" type="date" class="input" />
               </div>
               <div>
-                <label class="label">Data de entrega</label>
-                <input v-model="form.due_date" type="date" class="input" />
+                <label class="label" for="tm-due">Data de entrega</label>
+                <input id="tm-due" v-model="form.due_date" type="date" class="input" />
               </div>
             </div>
 
@@ -107,7 +109,8 @@
                   <button
                     v-if="isLeader"
                     @click="toggleMember(m.id)"
-                    class="ml-0.5 hover:text-white transition-colors"
+                    class="ml-0.5 -m-1.5 p-1.5 rounded-full hover:text-white transition-colors"
+                    :aria-label="`Remover ${m.name}`"
                   >
                     <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -143,7 +146,7 @@
                 >
                   <!-- Search -->
                   <div class="p-2 border-b border-dark-700">
-                    <input
+                    <input aria-label="Buscar membro"
                       v-model="memberSearch"
                       placeholder="Buscar membro..."
                       class="w-full text-sm bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 text-dark-200 placeholder-dark-600 focus:outline-none focus:border-accent-500"
@@ -223,7 +226,7 @@
           <!-- ── Checklist tab ───────────────────────────── -->
           <div v-if="activeTab === 'checklist'" class="p-6">
             <div class="flex gap-2 mb-4">
-              <input v-model="newCheckItem" class="input flex-1" placeholder="Novo item..." @keyup.enter="addCheckItem" />
+              <input aria-label="Novo item do checklist" v-model="newCheckItem" class="input flex-1" placeholder="Novo item..." @keyup.enter="addCheckItem" />
               <button @click="addCheckItem" class="btn-primary">Adicionar</button>
             </div>
             <div class="space-y-2">
@@ -235,7 +238,7 @@
                 <span :class="['flex-1 text-sm', item.completed ? 'line-through text-dark-500' : 'text-dark-200']">
                   {{ item.title }}
                 </span>
-                <button @click="deleteChecklist(item.id)"
+                <button aria-label="Remover item do checklist" @click="deleteChecklist(item.id)"
                   class="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-600/20 text-dark-500 hover:text-red-400">
                   <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -371,7 +374,7 @@
             <!-- Input bar -->
             <div class="border-t border-dark-700 bg-dark-800 flex-shrink-0">
               <div class="flex items-end gap-2 px-3 py-2.5">
-                <textarea
+                <textarea aria-label="Escrever comentário"
                   ref="commentInputRef"
                   v-model="newComment"
                   :rows="commentRows"
@@ -382,7 +385,7 @@
                   @keydown.escape="mentionOpen = false"
                   @input="onCommentInput"
                 />
-                <button @click="addComment"
+                <button aria-label="Enviar comentário" @click="addComment"
                   :disabled="!newComment.trim() || sending"
                   class="btn-primary flex-shrink-0 w-9 h-9 p-0 flex items-center justify-center rounded-full self-end disabled:opacity-40">
                   <svg v-if="sending" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">

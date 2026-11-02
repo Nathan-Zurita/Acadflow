@@ -82,6 +82,8 @@ const props = withDefaults(defineProps<{
   error?: string
   success?: boolean
   hint?: string
+  /** id do campo — para ligar um <label> escrito fora do componente */
+  id?: string
 }>(), { type: 'text', icon: 'mail', success: false })
 
 defineEmits<{
@@ -90,7 +92,8 @@ defineEmits<{
   (e: 'enter'): void
 }>()
 
-const fieldId = useId()
+const autoId = useId()
+const fieldId = computed(() => props.id ?? autoId)
 const inputEl = ref<HTMLInputElement | null>(null)
 const focused = ref(false)
 const show = ref(false)

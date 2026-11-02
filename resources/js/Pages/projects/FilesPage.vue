@@ -16,12 +16,12 @@
 
     <!-- Search + type filters -->
     <div class="flex flex-wrap items-center gap-2">
-      <div class="relative flex-1 min-w-[160px] max-w-xs">
+      <div class="relative flex-1 min-w-[160px] w-full sm:max-w-xs">
         <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-dark-500 pointer-events-none"
           fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
-        <input v-model="searchQuery" placeholder="Buscar arquivos..."
+        <input aria-label="Buscar arquivos" v-model="searchQuery" placeholder="Buscar arquivos..."
           class="w-full text-xs bg-dark-800 border border-dark-700 rounded-lg pl-7 pr-3 py-1.5 text-dark-200 placeholder-dark-600 focus:outline-none focus:border-accent-500" />
       </div>
       <div class="flex items-center gap-1">
@@ -148,7 +148,7 @@
       <div class="w-full max-w-md bg-dark-800 border border-dark-700 rounded-2xl shadow-2xl">
         <div class="flex items-center justify-between px-6 py-4 border-b border-dark-700">
           <h2 class="font-semibold text-white">Enviar arquivo</h2>
-          <button @click="closeUploadModal" class="p-1 rounded-lg hover:bg-dark-700 text-dark-400">
+          <button aria-label="Fechar" @click="closeUploadModal" class="p-1 rounded-lg hover:bg-dark-700 text-dark-400">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -185,7 +185,7 @@
                 <p class="text-sm font-medium text-dark-200 truncate">{{ selectedFile.name }}</p>
                 <p class="text-xs text-dark-500">{{ formatSize(selectedFile.size) }}</p>
               </div>
-              <button @click.stop="selectedFile = null" class="text-dark-500 hover:text-dark-300">
+              <button aria-label="Remover arquivo selecionado" @click.stop="selectedFile = null" class="text-dark-500 hover:text-dark-300">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -195,8 +195,8 @@
 
           <!-- Nome customizado -->
           <div>
-            <label class="label">Nome do arquivo <span class="text-dark-600 font-normal">(opcional)</span></label>
-            <input
+            <label class="label" for="fu-1">Nome do arquivo <span class="text-dark-600 font-normal">(opcional)</span></label>
+            <input id="fu-1"
               v-model="uploadName"
               class="input"
               placeholder="Ex: Relatório Final, Apresentação..."
@@ -224,6 +224,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { attachmentsApi } from '@/api/projects'
+import { useProjectsStore } from '@/stores/projects'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -234,6 +235,7 @@ const route = useRoute()
 const projectId = Number(route.params.id)
 const toast = useToast()
 const { confirm } = useConfirm()
+const projectsStore = useProjectsStore()
 const loading = ref(true)
 const uploading = ref(false)
 const attachments = ref<Attachment[]>([])
@@ -269,8 +271,13 @@ const fileInput = ref<HTMLInputElement | null>(null)
 
 onMounted(async () => {
   try {
+    // Carrega o projeto atual (senão, ao abrir/recarregar direto nesta página,
+    // o menu do projeto some da barra lateral).
+    if (projectsStore.currentProject?.id !== projectId) await projectsStore.fetchProject(projectId)
     const res = await attachmentsApi.list(projectId)
     attachments.value = res.data
+  } catch {
+    toast.error('Não foi possível carregar os arquivos deste projeto.')
   } finally { loading.value = false }
 })
 

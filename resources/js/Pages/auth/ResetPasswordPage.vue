@@ -31,8 +31,9 @@
         </div>
 
         <div>
-          <label class="mb-1.5 block text-[13px] font-medium text-dark-300">Nova senha</label>
+          <label for="reset-password" class="mb-1.5 block text-[13px] font-medium text-dark-300">Nova senha</label>
           <AuthField
+            id="reset-password"
             v-model="password"
             icon="lock"
             type="password"

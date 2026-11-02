@@ -21,13 +21,13 @@
           fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
-        <input v-model="searchQuery" placeholder="Buscar projetos..."
+        <input aria-label="Buscar projetos" v-model="searchQuery" placeholder="Buscar projetos..."
           class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl pl-9 pr-3 py-2 text-dark-200 placeholder-dark-600 focus:outline-none focus:border-accent-500" />
       </div>
 
       <!-- Status + Ordenação (50% cada) -->
       <div class="grid grid-cols-2 gap-2">
-        <select v-model="filterStatus"
+        <select aria-label="Filtrar por status" v-model="filterStatus"
           class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-dark-300 focus:outline-none focus:border-accent-500">
           <option value="">Todos os status</option>
           <option value="active">Ativo</option>
@@ -37,7 +37,7 @@
           <option value="cancelled">Cancelado</option>
         </select>
 
-        <select v-model="sortBy"
+        <select aria-label="Ordenar projetos" v-model="sortBy"
           class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-dark-300 focus:outline-none focus:border-accent-500">
           <option value="name">Nome (A-Z)</option>
           <option value="progress_desc">Progresso ↓</option>

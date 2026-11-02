@@ -19,7 +19,7 @@
             <!-- Campo de busca -->
             <div class="flex items-center gap-3 border-b border-dark-700/70 px-4">
               <svg class="h-5 w-5 flex-shrink-0 text-dark-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <input
+              <input aria-label="Buscar projetos, tarefas e membros"
                 ref="inputEl"
                 v-model="query"
                 type="text"

@@ -17,7 +17,7 @@
         >
           <Icon :name="icon(t.type)" :size="20" class="flex-shrink-0" />
           <span class="flex-1 leading-snug">{{ t.message }}</span>
-          <button @click="dismiss(t.id)"
+          <button aria-label="Dispensar aviso" @click="dismiss(t.id)"
             class="opacity-50 hover:opacity-100 transition-opacity flex-shrink-0 p-0.5 rounded">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />

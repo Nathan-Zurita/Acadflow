@@ -44,28 +44,28 @@
           fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
-        <input v-model="searchQuery" placeholder="Buscar tarefa..."
+        <input aria-label="Buscar tarefa" v-model="searchQuery" placeholder="Buscar tarefa..."
           class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl pl-9 pr-3 py-2 text-dark-200 placeholder-dark-600 focus:outline-none focus:border-accent-500" />
       </div>
 
       <!-- Selects em grade 2x2 -->
-      <div class="grid grid-cols-2 gap-2">
-        <select v-model="filterProject" class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-dark-300 focus:outline-none focus:border-accent-500">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <select aria-label="Filtrar por projeto" v-model="filterProject" class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-dark-300 focus:outline-none focus:border-accent-500">
           <option value="">Todos os projetos</option>
           <option v-for="p in uniqueProjects" :key="p.id" :value="p.id">{{ p.name }}</option>
         </select>
 
-        <select v-model="filterMember" class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-dark-300 focus:outline-none focus:border-accent-500">
+        <select aria-label="Filtrar por membro" v-model="filterMember" class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-dark-300 focus:outline-none focus:border-accent-500">
           <option value="">Todos os membros</option>
           <option v-for="m in uniqueMembers" :key="m.id" :value="m.id">{{ m.name }}</option>
         </select>
 
-        <select v-model="filterStatus" class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-dark-300 focus:outline-none focus:border-accent-500">
+        <select aria-label="Filtrar por status" v-model="filterStatus" class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-dark-300 focus:outline-none focus:border-accent-500">
           <option value="">Todos os status</option>
           <option v-for="s in uniqueStatuses" :key="s" :value="s">{{ statusLabel(s) }}</option>
         </select>
 
-        <select v-model="filterPriority" class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-dark-300 focus:outline-none focus:border-accent-500">
+        <select aria-label="Filtrar por prioridade" v-model="filterPriority" class="w-full text-sm bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-dark-300 focus:outline-none focus:border-accent-500">
           <option value="">Todas as prioridades</option>
           <option value="urgent">Urgente</option>
           <option value="high">Alta</option>
@@ -318,7 +318,9 @@ function statusLabel(s: string) { return STATUS_LABEL[s] ?? s }
   color: rgb(var(--d-200));
 }
 .acad-fc .fc .fc-toolbar.fc-header-toolbar { margin-bottom: 1rem; }
-.acad-fc .fc-toolbar-title { color: rgb(var(--d-50)); font-size: 1.05rem; font-weight: 700; text-transform: capitalize; }
+.acad-fc .fc-toolbar-title { color: rgb(var(--d-50)); font-size: 1.05rem; font-weight: 700; }
+/* Só a 1ª letra maiúscula: "capitalize" deixava "Novembro De 2026". */
+.acad-fc .fc-toolbar-title::first-letter { text-transform: uppercase; }
 .acad-fc .fc .fc-button-primary {
   background: rgb(var(--d-700));
   border-color: rgb(var(--d-600));

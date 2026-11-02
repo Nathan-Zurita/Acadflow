@@ -10,13 +10,13 @@
       <h3 class="font-semibold text-dark-100">Informações gerais</h3>
 
       <div>
-        <label class="label">Nome do projeto</label>
-        <input v-model="form.name" class="input" placeholder="Nome do projeto" />
+        <label class="label" for="ps-1">Nome do projeto</label>
+        <input id="ps-1" v-model="form.name" class="input" placeholder="Nome do projeto" />
       </div>
 
       <div>
-        <label class="label">Descrição</label>
-        <textarea v-model="form.description" class="input resize-none" rows="3"
+        <label class="label" for="ps-2">Descrição</label>
+        <textarea id="ps-2" v-model="form.description" class="input resize-none" rows="3"
           placeholder="Descreva o objetivo do projeto..." />
       </div>
 
@@ -41,8 +41,9 @@
       <p class="text-sm text-dark-500">
         Excluir o projeto remove permanentemente todas as tarefas, arquivos, reuniões e notas associadas. Esta ação não pode ser desfeita.
       </p>
-      <div class="flex justify-center pt-1">
-        <button @click="confirmDelete" class="btn-danger w-3/4 justify-center">
+      <!-- Alinhado à direita como o "Salvar alterações"; largura total no celular -->
+      <div class="flex justify-end pt-1">
+        <button @click="confirmDelete" class="btn-danger w-full sm:w-auto justify-center">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />

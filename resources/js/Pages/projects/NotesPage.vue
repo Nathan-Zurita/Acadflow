@@ -1,5 +1,6 @@
 <template>
   <div class="flex h-full min-h-[70vh] rounded-xl border border-dark-700 bg-dark-800 overflow-hidden animate-fade-in">
+    <h1 class="sr-only">Notas do projeto</h1>
     <!-- Sidebar: notes list (hidden on mobile when a note is selected) -->
     <aside
       :class="[
@@ -21,7 +22,7 @@
             fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
-          <input v-model="searchQuery" placeholder="Buscar nas notas..."
+          <input aria-label="Buscar nas notas" v-model="searchQuery" placeholder="Buscar nas notas..."
             class="w-full text-sm bg-dark-900 border border-dark-700 rounded-lg pl-9 pr-3 py-2 text-dark-200 placeholder-dark-600 focus:outline-none focus:border-accent-500" />
         </div>
       </div>
@@ -64,14 +65,14 @@
       <template v-if="selected">
         <!-- Top bar -->
         <div class="flex items-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 border-b border-dark-700 flex-shrink-0">
-          <button @click="selected = null" class="md:hidden p-1.5 -ml-1 rounded-lg hover:bg-dark-700 text-dark-400 hover:text-dark-200 transition-colors flex-shrink-0">
+          <button aria-label="Voltar para a lista de notas" @click="selected = null" class="md:hidden p-1.5 -ml-1 rounded-lg hover:bg-dark-700 text-dark-400 hover:text-dark-200 transition-colors flex-shrink-0">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
             </svg>
           </button>
-          <input
+          <input aria-label="Título da nota"
             v-model="selected.title"
-            class="flex-1 min-w-0 bg-transparent text-base sm:text-lg font-bold text-dark-100 border-none outline-none placeholder-dark-600"
+            class="flex-1 min-w-0 py-1.5 bg-transparent text-base sm:text-lg font-bold text-dark-100 border-none outline-none placeholder-dark-600"
             placeholder="Título da nota"
             @change="saveNote()"
           />
@@ -88,7 +89,7 @@
                 {{ m.label }}
               </button>
             </div>
-            <button @click="deleteNote(selected)" class="p-1.5 rounded-lg hover:bg-red-600/20 text-dark-500 hover:text-red-400 transition-colors flex-shrink-0">
+            <button aria-label="Excluir nota" @click="deleteNote(selected)" class="p-1.5 rounded-lg hover:bg-red-600/20 text-dark-500 hover:text-red-400 transition-colors flex-shrink-0">
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -107,7 +108,7 @@
 
         <!-- Content -->
         <div class="flex-1 flex min-h-0">
-          <textarea
+          <textarea aria-label="Conteúdo da nota"
             v-if="viewMode !== 'preview'"
             ref="editorRef"
             v-model="selected.content"

@@ -19,8 +19,11 @@ class DashboardController extends Controller
         $user = $request->user();
 
         // Cache dashboard stats for 5 minutes — invalidated by TaskObserver on changes
+        // Guarda só dados puros (arrays/escalares): config/cache.php tem
+        // serializable_classes = false, então uma Collection no cache volta como
+        // __PHP_Incomplete_Class e o dashboard recarregado ficava sem projetos.
         $data = Cache::remember("dashboard:{$user->id}", 300, function () use ($user) {
-            return $this->buildDashboard($user);
+            return json_decode(json_encode($this->buildDashboard($user)), true);
         });
 
         return response()->json($data);
@@ -152,7 +155,8 @@ class DashboardController extends Controller
             ->assignedTo($user->id)
             // Só projetos dos quais ainda é membro (removido não vê mais).
             ->whereIn('project_id', $user->projects()->select('projects.id'))
-            ->orderByRaw("CASE WHEN due_date IS NULL THEN 2 WHEN due_date < NOW() THEN 0 ELSE 1 END")
+            // CURRENT_DATE (não NOW()): tarefa que vence hoje não conta como atrasada.
+            ->orderByRaw("CASE WHEN due_date IS NULL THEN 2 WHEN due_date < CURRENT_DATE THEN 0 ELSE 1 END")
             ->orderBy('due_date', 'asc')
             ->orderByRaw("CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END")
             ->limit(200)

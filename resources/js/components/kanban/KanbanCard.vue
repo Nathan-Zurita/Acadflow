@@ -76,7 +76,7 @@
 
     <!-- Status select -->
     <div class="mb-2" @click.stop>
-      <select
+      <select aria-label="Mover tarefa para a coluna"
         :value="task.status"
         @change="onStatusChange"
         class="w-full text-xs rounded-lg px-2 py-1.5 border border-dark-700 bg-dark-900 focus:outline-none focus:border-accent-500 cursor-pointer transition-colors"
@@ -113,7 +113,7 @@
 
       <!-- Rejection note form -->
       <div v-if="showRejectForm" class="space-y-1.5 pt-1">
-        <textarea
+        <textarea aria-label="Motivo da reprovação"
           v-model="rejectionNote"
           placeholder="Motivo da reprovação (opcional)..."
           rows="2"
