@@ -6,7 +6,7 @@
 
         <!-- Header -->
         <div class="flex items-center justify-between px-6 py-4 border-b border-dark-700 flex-shrink-0">
-          <h2 class="font-semibold text-white flex items-center gap-2">
+          <h2 class="font-semibold text-strong flex items-center gap-2">
             Gerar plano com IA
           </h2>
           <button aria-label="Fechar" @click="$emit('close')" class="p-1 rounded-lg hover:bg-dark-700 text-dark-400">
@@ -67,7 +67,7 @@
         <template v-else>
           <div class="px-6 py-3 border-b border-dark-700 flex-shrink-0">
             <p class="text-sm text-dark-300">
-              <span class="font-semibold text-white">{{ tasks.length }}</span> tarefa{{ tasks.length !== 1 ? 's' : '' }} gerada{{ tasks.length !== 1 ? 's' : '' }} — revise e edite antes de criar.
+              <span class="font-semibold text-strong">{{ tasks.length }}</span> tarefa{{ tasks.length !== 1 ? 's' : '' }} gerada{{ tasks.length !== 1 ? 's' : '' }} — revise e edite antes de criar.
             </p>
           </div>
 

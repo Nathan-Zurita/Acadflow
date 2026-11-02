@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6 max-w-4xl mx-auto stagger-in">
     <div>
-      <h1 class="text-2xl font-bold tracking-tight text-white">Configurações</h1>
+      <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Configurações</h1>
       <p class="text-dark-400 text-sm mt-0.5">Gerencie seu perfil, plano e o Kanban dos seus projetos.</p>
     </div>
 
@@ -134,7 +134,7 @@
           <div class="w-12 h-12 mx-auto rounded-full bg-accent-600/20 flex items-center justify-center">
             <Icon name="lock" :size="26" class="text-accent-400" />
           </div>
-          <h3 class="text-lg font-bold text-white">Personalize seu Kanban</h3>
+          <h3 class="text-lg font-bold text-strong">Personalize seu Kanban</h3>
           <p class="text-sm text-dark-400">
             A personalização do quadro é exclusiva dos planos
             <strong class="text-accent-300">Pro</strong> e <strong class="text-accent-300">Ultra Pro</strong>.

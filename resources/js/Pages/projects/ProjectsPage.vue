@@ -2,7 +2,7 @@
   <div class="space-y-5">
     <div class="flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-white">Projetos</h1>
+        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Projetos</h1>
         <p class="text-dark-400 text-sm">{{ filtered.length }} de {{ projects.length }} projeto{{ projects.length !== 1 ? 's' : '' }}</p>
       </div>
       <button v-if="projects.length" @click="showCreate = true" class="btn-primary">

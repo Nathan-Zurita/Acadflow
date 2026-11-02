@@ -10,7 +10,7 @@
     </div>
 
     <div class="relative min-w-0">
-      <p class="text-2xl font-bold tabular-nums text-white">{{ display }}</p>
+      <p class="text-2xl font-bold tabular-nums text-strong">{{ display }}</p>
       <p class="mt-0.5 text-xs text-dark-400">{{ label }}</p>
       <p v-if="sub" class="mt-0.5 text-xs text-dark-500">{{ sub }}</p>
     </div>

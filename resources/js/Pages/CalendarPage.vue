@@ -3,7 +3,7 @@
     <!-- Cabeçalho -->
     <div class="flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-white">Calendário</h1>
+        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Calendário</h1>
         <p class="text-dark-400 text-sm">Prazos, carga de trabalho e entregas dos seus projetos</p>
       </div>
     </div>
@@ -12,7 +12,7 @@
     <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
       <div class="card py-3 px-4">
         <p class="text-xs text-dark-500 mb-1">Tarefas ativas</p>
-        <p class="text-2xl font-bold text-white">{{ activeCount }}</p>
+        <p class="text-2xl font-bold text-strong">{{ activeCount }}</p>
       </div>
       <div class="card py-3 px-4">
         <p class="text-xs text-dark-500 mb-1">Concluídas</p>
@@ -29,7 +29,7 @@
       <div class="card py-3 px-4 col-span-2 sm:col-span-3 xl:col-span-1">
         <p class="text-xs text-dark-500 mb-1">Próxima entrega</p>
         <template v-if="nextDelivery">
-          <p class="text-sm font-bold text-white truncate" :title="nextDelivery.title">{{ nextDelivery.title }}</p>
+          <p class="text-sm font-bold text-strong truncate" :title="nextDelivery.title">{{ nextDelivery.title }}</p>
           <p class="text-xs text-dark-400">{{ formatBr(nextDelivery.due_date!) }}</p>
         </template>
         <p v-else class="text-sm font-medium text-dark-500">Nenhuma</p>

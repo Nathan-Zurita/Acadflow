@@ -86,3 +86,7 @@
   .amb-orb { animation: none !important; }
 }
 </style>
+<style>
+/* Tema claro: as manchas "multiplicam" a cor em vez de somar luz */
+html[data-theme="light"] .amb-orb { mix-blend-mode: multiply; opacity: 0.75; }
+</style>

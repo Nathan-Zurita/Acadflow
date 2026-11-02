@@ -4,7 +4,7 @@
     <!-- Header -->
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-white">Membros</h1>
+        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Membros</h1>
         <p class="text-dark-400 text-sm">{{ stats.length }} membro{{ stats.length !== 1 ? 's' : '' }}</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
@@ -65,7 +65,7 @@
           <UserAvatar :user="s.user" class="w-12 h-12 rounded-xl bg-accent-600/20 text-lg font-bold text-accent-400 flex-shrink-0" />
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 flex-wrap pr-6">
-              <h3 class="font-semibold text-white truncate">{{ s.user.name }}</h3>
+              <h3 class="font-semibold text-strong truncate">{{ s.user.name }}</h3>
               <span
                 v-if="isProjectOwner(s.user.id)"
                 class="text-xs text-amber-400 bg-amber-400/10 border border-amber-400/20 px-2 py-0.5 rounded-md whitespace-nowrap"
@@ -78,7 +78,7 @@
             <div class="mt-3 space-y-1.5">
               <div class="flex items-center justify-between">
                 <span class="text-sm text-dark-400">Total</span>
-                <span class="text-sm font-semibold text-white">{{ s.total_tasks }}</span>
+                <span class="text-sm font-semibold text-strong">{{ s.total_tasks }}</span>
               </div>
               <div class="flex items-center justify-between">
                 <span class="text-sm text-dark-400">Feitas</span>
@@ -98,7 +98,7 @@
 
     <!-- Summary chart -->
     <div v-if="stats.length" class="card">
-      <h3 class="text-sm font-semibold text-white mb-4">Comparativo de Desempenho</h3>
+      <h3 class="text-sm font-semibold text-strong mb-4">Comparativo de Desempenho</h3>
       <apexchart type="bar" height="220" :options="chartOptions" :series="chartSeries" />
     </div>
   </div>
@@ -134,10 +134,10 @@
               d="M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6zM21 12h-6" />
           </svg>
         </div>
-        <h3 class="font-semibold text-white mb-1">Remover membro</h3>
+        <h3 class="font-semibold text-strong mb-1">Remover membro</h3>
         <p class="text-sm text-dark-400 mb-6">
           Tem certeza que deseja remover
-          <span class="text-white font-medium">{{ removing.user.name }}</span>
+          <span class="text-strong font-medium">{{ removing.user.name }}</span>
           do projeto? Esta ação não pode ser desfeita.
         </p>
         <div class="flex gap-3">
@@ -171,10 +171,10 @@
               d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
           </svg>
         </div>
-        <h3 class="font-semibold text-white mb-1">Sair do projeto</h3>
+        <h3 class="font-semibold text-strong mb-1">Sair do projeto</h3>
         <p class="text-sm text-dark-400 mb-6">
           Tem certeza que deseja sair de
-          <span class="text-white font-medium">{{ currentProject?.name }}</span>?
+          <span class="text-strong font-medium">{{ currentProject?.name }}</span>?
           Você perderá o acesso até ser convidado novamente.
         </p>
         <div class="flex gap-3">
@@ -209,6 +209,10 @@ import InviteMemberModal from '@/components/ui/InviteMemberModal.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import InviteLinkModal from '@/components/ui/InviteLinkModal.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
+import { useTheme } from '@/composables/useTheme'
+
+// Gráficos acompanham o tema (claro/noturno)
+const { isDark } = useTheme()
 
 const route = useRoute()
 const router = useRouter()
@@ -320,7 +324,7 @@ const chartSeries = computed(() => [
 
 const chartOptions = computed(() => ({
   chart: { background: 'transparent', toolbar: { show: false } },
-  theme: { mode: 'dark' },
+  theme: { mode: isDark.value ? 'dark' : 'light' },
   colors: ['#10b981', '#ef4444'],
   xaxis: {
     categories: stats.value.map(s => s.user.name.split(' ')[0]),
@@ -329,10 +333,10 @@ const chartOptions = computed(() => ({
     axisTicks: { show: false },
   },
   yaxis: { labels: { style: { colors: '#64748b', fontSize: '11px' } } },
-  grid: { borderColor: '#1e293b' },
+  grid: { borderColor: isDark.value ? '#2a2540' : '#e6e0f5' },
   plotOptions: { bar: { borderRadius: 4, columnWidth: '60%' } },
   dataLabels: { enabled: false },
   legend: { labels: { colors: '#94a3b8' } },
-  tooltip: { theme: 'dark' },
+  tooltip: { theme: isDark.value ? 'dark' : 'light' },
 }))
 </script>

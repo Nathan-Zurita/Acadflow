@@ -27,7 +27,7 @@
                     </div>
                   </div>
 
-                  <h2 class="text-xl font-semibold tracking-tight text-white">{{ step.title }}</h2>
+                  <h2 class="text-xl font-semibold tracking-tight text-strong">{{ step.title }}</h2>
                   <p class="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-dark-400">{{ step.desc }}</p>
                 </div>
               </Transition>

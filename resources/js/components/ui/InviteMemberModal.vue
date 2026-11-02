@@ -9,7 +9,7 @@
         <!-- Header -->
         <div class="flex items-center justify-between px-6 py-4 border-b border-dark-700">
           <div>
-            <h2 class="font-semibold text-white">Convidar Membro</h2>
+            <h2 class="font-semibold text-strong">Convidar Membro</h2>
             <p class="text-xs text-dark-500 mt-0.5">Busque um colega pelo nome ou convide alguém novo pelo e-mail completo</p>
           </div>
           <button aria-label="Fechar" @click="$emit('close')" class="p-1.5 rounded-lg hover:bg-dark-700 text-dark-400 transition-colors">
@@ -91,7 +91,7 @@
             >
               <UserAvatar :user="user" class="w-9 h-9 rounded-full bg-accent-600/20 text-accent-400 font-semibold text-sm flex-shrink-0" />
               <div class="flex-1 min-w-0">
-                <p class="text-sm font-medium text-white truncate">{{ user.name }}</p>
+                <p class="text-sm font-medium text-strong truncate">{{ user.name }}</p>
                 <p class="text-xs text-dark-500 truncate">{{ user.email }}</p>
               </div>
               <button

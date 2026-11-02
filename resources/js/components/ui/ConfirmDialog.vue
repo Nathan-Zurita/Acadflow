@@ -22,7 +22,7 @@
               </div>
 
               <div class="flex-1 min-w-0">
-                <h3 class="font-semibold text-white">{{ state.title }}</h3>
+                <h3 class="font-semibold text-strong">{{ state.title }}</h3>
                 <p class="text-sm text-dark-300 mt-1 leading-relaxed">{{ state.message }}</p>
               </div>
             </div>

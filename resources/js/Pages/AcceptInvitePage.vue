@@ -17,7 +17,7 @@
           <span class="absolute -inset-2 rounded-full bg-amber-500/15 blur-xl" aria-hidden="true" />
           <svg class="relative h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20a6 6 0 0 0-12 0"/><circle cx="12" cy="10" r="4"/><circle cx="12" cy="12" r="10"/></svg>
         </div>
-        <h2 class="text-xl font-semibold tracking-tight text-white">Convite de outra conta</h2>
+        <h2 class="text-xl font-semibold tracking-tight text-strong">Convite de outra conta</h2>
         <p class="mt-1.5 text-sm text-dark-400">
           Este convite foi enviado para outra conta. Entre com a conta que recebeu o e-mail.
         </p>
@@ -30,7 +30,7 @@
           <span class="absolute -inset-2 rounded-full bg-red-500/15 blur-xl" aria-hidden="true" />
           <svg class="relative h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>
         </div>
-        <h2 class="text-xl font-semibold tracking-tight text-white">Link inválido</h2>
+        <h2 class="text-xl font-semibold tracking-tight text-strong">Link inválido</h2>
         <p class="mt-1.5 text-sm text-dark-400">Este link de convite expirou ou é inválido.</p>
         <RouterLink to="/" class="btn-cta mt-6">Ir ao início</RouterLink>
       </div>
@@ -43,7 +43,7 @@
             <span class="relative">{{ invite.project.name?.[0]?.toUpperCase() || '#' }}</span>
           </div>
           <p class="text-xs font-medium uppercase tracking-wide text-dark-500">Você foi convidado para</p>
-          <h2 class="mt-1 text-2xl font-semibold tracking-tight text-white">{{ invite.project.name }}</h2>
+          <h2 class="mt-1 text-2xl font-semibold tracking-tight text-strong">{{ invite.project.name }}</h2>
           <p v-if="invite.project.description" class="mt-2 text-sm leading-relaxed text-dark-400">
             {{ invite.project.description }}
           </p>
@@ -62,7 +62,7 @@
               {{ invite.invited_by.name?.[0]?.toUpperCase() }}
             </span>
             <span class="text-xs text-dark-300">
-              Convidado por <strong class="font-medium text-white">{{ invite.invited_by.name }}</strong>
+              Convidado por <strong class="font-medium text-strong">{{ invite.invited_by.name }}</strong>
             </span>
           </div>
 
@@ -93,7 +93,7 @@
           <span class="absolute -inset-2 rounded-full bg-emerald-500/20 blur-xl" aria-hidden="true" />
           <svg class="relative h-8 w-8 check-draw" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7" /></svg>
         </div>
-        <h2 class="text-xl font-semibold tracking-tight text-white">
+        <h2 class="text-xl font-semibold tracking-tight text-strong">
           {{ alreadyMember ? 'Você já faz parte!' : 'Bem-vindo ao projeto!' }}
         </h2>
         <p class="mt-1.5 text-sm text-dark-400">

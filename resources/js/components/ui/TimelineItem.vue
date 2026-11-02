@@ -7,7 +7,7 @@
         :style="{ width: progress + '%' }" />
     </div>
     <div class="w-16 text-right">
-      <span class="text-sm font-semibold text-white">{{ progress }}%</span>
+      <span class="text-sm font-semibold text-strong">{{ progress }}%</span>
       <span class="text-xs text-dark-500 ml-1">({{ count }})</span>
     </div>
   </div>

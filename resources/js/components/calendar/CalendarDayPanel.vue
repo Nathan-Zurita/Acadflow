@@ -2,7 +2,7 @@
   <div class="bg-dark-800 border border-dark-700 rounded-xl overflow-hidden flex flex-col">
     <div class="flex items-center justify-between px-4 py-3 border-b border-dark-700">
       <div>
-        <h3 class="font-semibold text-white text-sm capitalize">{{ dayTitle }}</h3>
+        <h3 class="font-semibold text-strong text-sm capitalize">{{ dayTitle }}</h3>
         <p class="text-xs text-dark-500">{{ tasks.length }} tarefa{{ tasks.length !== 1 ? 's' : '' }}</p>
       </div>
       <button v-if="day" @click="emit('close')" class="p-1 rounded-lg hover:bg-dark-700 text-dark-400" title="Limpar">

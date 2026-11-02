@@ -3,7 +3,7 @@
     <!-- Header -->
     <div class="flex items-center justify-between gap-3">
       <div class="min-w-0">
-        <h1 class="text-2xl font-bold tracking-tight text-white">Olá, <span class="text-gradient">{{ auth.user?.display_name || auth.user?.name?.split(' ')[0] }}</span>!</h1>
+        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Olá, <span class="text-gradient">{{ auth.user?.display_name || auth.user?.name?.split(' ')[0] }}</span>!</h1>
         <p class="text-dark-400 text-sm mt-0.5">Aqui está um resumo dos seus projetos.</p>
       </div>
       <RouterLink :to="{ path: '/projects', query: { new: '1' } }" class="btn-primary text-sm flex-shrink-0 whitespace-nowrap">
@@ -38,7 +38,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <!-- Weekly chart -->
       <div class="lg:col-span-2 card">
-        <h3 class="text-sm font-semibold text-white mb-4">Tarefas Concluídas — Últimos 7 dias</h3>
+        <h3 class="text-sm font-semibold text-strong mb-4">Tarefas Concluídas — Últimos 7 dias</h3>
         <apexchart v-if="!loading && weeklyOptions" type="area" height="200" :options="weeklyOptions" :series="weeklySeries" />
         <Skeleton v-else h="200px" rounded="rounded-lg" />
       </div>
@@ -46,7 +46,7 @@
       <!-- Próximas entregas -->
       <div class="card">
         <div class="flex items-center justify-between mb-4">
-          <h3 class="text-sm font-semibold text-white">Próximas Entregas</h3>
+          <h3 class="text-sm font-semibold text-strong">Próximas Entregas</h3>
           <RouterLink to="/my-tasks" class="text-xs text-accent-400 hover:text-accent-300">Ver todas →</RouterLink>
         </div>
         <div v-if="loading" class="space-y-2">
@@ -77,7 +77,7 @@
       <!-- Projects table -->
       <div class="lg:col-span-2 card">
         <div class="flex items-center justify-between mb-4">
-          <h3 class="text-sm font-semibold text-white">Projetos</h3>
+          <h3 class="text-sm font-semibold text-strong">Projetos</h3>
           <RouterLink to="/projects" class="text-xs text-accent-400 hover:text-accent-300">Ver todos →</RouterLink>
         </div>
         <div v-if="loading" class="space-y-2">
@@ -124,7 +124,7 @@
 
       <!-- Recent activity -->
       <div class="card">
-        <h3 class="text-sm font-semibold text-white mb-4">Atividade Recente</h3>
+        <h3 class="text-sm font-semibold text-strong mb-4">Atividade Recente</h3>
         <div v-if="loading" class="space-y-3">
           <Skeleton v-for="i in 5" :key="i" h="2.5rem" rounded="rounded-lg" />
         </div>
@@ -162,6 +162,10 @@ import UserAvatar from '@/components/ui/UserAvatar.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useTimeAgo } from '@/composables/useTimeAgo'
+import { useTheme } from '@/composables/useTheme'
+
+// Gráficos acompanham o tema (claro/noturno)
+const { isDark } = useTheme()
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -203,7 +207,7 @@ const weeklyOptions = computed(() => {
   if (!data.value) return null
   return {
     chart: { toolbar: { show: false }, background: 'transparent' },
-    theme: { mode: 'dark' },
+    theme: { mode: isDark.value ? 'dark' : 'light' },
     colors: [chartAccent()],
     fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0, stops: [0, 100] } },
     stroke: { curve: 'smooth', width: 2 },
@@ -216,8 +220,8 @@ const weeklyOptions = computed(() => {
       axisTicks: { show: false },
     },
     yaxis: { labels: { style: { colors: '#64748b', fontSize: '11px' } }, min: 0 },
-    grid: { borderColor: '#1e293b', strokeDashArray: 4 },
-    tooltip: { theme: 'dark' },
+    grid: { borderColor: isDark.value ? '#2a2540' : '#e6e0f5', strokeDashArray: 4 },
+    tooltip: { theme: isDark.value ? 'dark' : 'light' },
     dataLabels: { enabled: false },
   }
 })

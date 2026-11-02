@@ -110,7 +110,7 @@ const features = [
     0 8px 30px -12px rgb(0 0 0 / 0.5),
     inset 0 1px 0 0 rgb(255 255 255 / 0.08);
 }
-:global(html[data-theme="light"] .aurora-theme .auth-card) {
+:global(html[data-theme="light"] .auth-card) {
   background: rgb(255 255 255 / 0.66);
   border-color: rgb(255 255 255 / 0.9);
   box-shadow: 0 40px 90px -36px rgb(60 30 140 / 0.4), 0 8px 30px -14px rgb(60 30 140 / 0.18);

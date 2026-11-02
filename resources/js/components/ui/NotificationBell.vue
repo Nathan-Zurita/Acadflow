@@ -31,7 +31,7 @@
       >
         <!-- Header -->
         <div class="flex items-center justify-between px-4 py-3 border-b border-dark-700">
-          <h3 class="text-sm font-semibold text-white">Notificações</h3>
+          <h3 class="text-sm font-semibold text-strong">Notificações</h3>
           <div class="flex items-center gap-3">
             <button
               v-if="store.hasUnread"

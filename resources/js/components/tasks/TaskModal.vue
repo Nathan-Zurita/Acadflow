@@ -6,7 +6,7 @@
 
         <!-- Header -->
         <div class="flex items-center justify-between px-6 py-4 border-b border-dark-700 flex-shrink-0">
-          <h2 class="font-semibold text-white">{{ isEdit ? 'Editar Tarefa' : 'Nova Tarefa' }}</h2>
+          <h2 class="font-semibold text-strong">{{ isEdit ? 'Editar Tarefa' : 'Nova Tarefa' }}</h2>
           <button aria-label="Fechar" @click="$emit('close')" class="p-1 rounded-lg hover:bg-dark-700 text-dark-400">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -20,7 +20,7 @@
             role="tab" :aria-selected="activeTab === tab.id"
             @click="activeTab = tab.id"
             :class="['px-3 py-1.5 text-sm rounded-lg transition-colors flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap',
-              activeTab === tab.id ? 'bg-dark-700 text-white font-medium' : 'text-dark-400 hover:text-dark-200']">
+              activeTab === tab.id ? 'bg-dark-700 text-strong font-medium' : 'text-dark-400 hover:text-dark-200']">
             {{ tab.label }}
             <span v-if="tab.id === 'files' && attachments.length"
               class="text-xs bg-accent-600/30 text-accent-400 px-1.5 py-0.5 rounded-full">
@@ -109,7 +109,7 @@
                   <button
                     v-if="isLeader"
                     @click="toggleMember(m.id)"
-                    class="ml-0.5 -m-1.5 p-1.5 rounded-full hover:text-white transition-colors"
+                    class="ml-0.5 -m-1.5 p-1.5 rounded-full hover:text-strong transition-colors"
                     :aria-label="`Remover ${m.name}`"
                   >
                     <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
@@ -448,13 +448,13 @@
                 </div>
                 <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <a :href="file.url" target="_blank" rel="noopener"
-                    class="p-1.5 rounded-lg hover:bg-dark-600 text-dark-400 hover:text-white transition-colors" title="Abrir" @click.stop>
+                    class="p-1.5 rounded-lg hover:bg-dark-600 text-dark-400 hover:text-strong transition-colors" title="Abrir" @click.stop>
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
                   </a>
                   <a :href="attachmentsApi.downloadUrl(projectId, file.id)"
-                    class="p-1.5 rounded-lg hover:bg-dark-600 text-dark-400 hover:text-white transition-colors" title="Baixar" @click.stop>
+                    class="p-1.5 rounded-lg hover:bg-dark-600 text-dark-400 hover:text-strong transition-colors" title="Baixar" @click.stop>
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                     </svg>

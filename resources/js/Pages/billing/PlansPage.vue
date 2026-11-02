@@ -2,7 +2,7 @@
   <div class="space-y-6" :class="embedded ? '' : 'max-w-5xl mx-auto'">
     <!-- Header (oculto quando embutido nas Configurações) -->
     <div v-if="!embedded">
-      <h1 class="text-xl font-bold text-white">Planos & Assinatura</h1>
+      <h1 class="text-xl font-bold text-strong">Planos & Assinatura</h1>
       <p class="text-dark-400 text-sm mt-0.5">
         Escolha o plano ideal para o seu grupo. Pague com Pix, cartão ou boleto.
       </p>
@@ -12,7 +12,7 @@
     <div v-if="current" class="card flex items-center justify-between gap-3">
       <div>
         <p class="text-xs text-dark-400">Seu plano atual</p>
-        <p class="text-lg font-bold text-white capitalize">
+        <p class="text-lg font-bold text-strong capitalize">
           {{ currentPlanName }}
           <span v-if="current.status === 'overdue'" class="text-xs text-red-400 font-medium ml-2">pagamento atrasado</span>
           <span v-else-if="current.status === 'canceled'" class="text-xs text-amber-400 font-medium ml-2">cancelado</span>
@@ -36,12 +36,12 @@
       <div class="inline-flex rounded-lg bg-dark-800 p-1">
         <button
           class="px-4 py-1.5 text-sm font-medium rounded-md transition-colors"
-          :class="cycle === 'monthly' ? 'bg-accent-500 text-white' : 'text-dark-300 hover:text-white'"
+          :class="cycle === 'monthly' ? 'bg-accent-500 text-white' : 'text-dark-300 hover:text-strong'"
           @click="cycle = 'monthly'"
         >Mensal</button>
         <button
           class="px-4 py-1.5 text-sm font-medium rounded-md transition-colors flex items-center gap-1.5"
-          :class="cycle === 'annual' ? 'bg-accent-500 text-white' : 'text-dark-300 hover:text-white'"
+          :class="cycle === 'annual' ? 'bg-accent-500 text-white' : 'text-dark-300 hover:text-strong'"
           @click="cycle = 'annual'"
         >
           Anual
@@ -75,11 +75,11 @@
           class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-accent-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full"
         >MAIS POPULAR</span>
 
-        <h3 class="text-base font-bold text-white">{{ plan.name }}</h3>
+        <h3 class="text-base font-bold text-strong">{{ plan.name }}</h3>
         <p class="text-xs text-dark-400 mt-1 min-h-[2rem]">{{ plan.description }}</p>
 
         <div class="my-4">
-          <span class="text-2xl font-bold text-white">
+          <span class="text-2xl font-bold text-strong">
             {{ priceFor(plan) === 0 ? 'Grátis' : formatPrice(priceFor(plan)) }}
           </span>
           <span v-if="priceFor(plan) > 0" class="text-xs text-dark-400">
@@ -120,7 +120,7 @@
     <div v-if="selected" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" @click.self="selected = null">
       <div class="card w-full max-w-sm space-y-4">
         <div>
-          <h3 class="text-base font-bold text-white">Assinar {{ selected.name }}</h3>
+          <h3 class="text-base font-bold text-strong">Assinar {{ selected.name }}</h3>
           <p class="text-xs text-dark-400 mt-1">
             {{ formatPrice(priceFor(selected)) }}/{{ cycle === 'annual' ? 'ano' : 'mês' }}.
             Informe seu CPF ou CNPJ para gerar a cobrança.

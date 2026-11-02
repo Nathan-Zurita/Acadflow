@@ -4,7 +4,7 @@
     <!-- Header -->
     <div class="flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-white">Minhas Tarefas</h1>
+        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Minhas Tarefas</h1>
         <p class="text-dark-400 text-sm mt-0.5">Todas as tarefas que você tem em todos os projetos</p>
       </div>
     </div>
@@ -13,7 +13,7 @@
     <div v-if="!loading" class="grid grid-cols-2 md:grid-cols-4 gap-3">
       <div class="card py-3 px-4">
         <p class="text-xs text-dark-500 mb-1">Total pendente</p>
-        <p class="text-2xl font-bold text-white">{{ nonDoneTasks.length }}</p>
+        <p class="text-2xl font-bold text-strong">{{ nonDoneTasks.length }}</p>
       </div>
       <div class="card py-3 px-4">
         <p class="text-xs text-dark-500 mb-1">Atrasadas</p>

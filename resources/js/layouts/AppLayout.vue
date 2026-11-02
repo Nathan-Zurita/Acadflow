@@ -16,7 +16,7 @@
           <img src="/imagem/acadflow.png" alt="AcadFlow" class="relative h-8 w-8 object-contain" />
         </span>
         <template v-if="!sidebarCollapsed">
-          <span class="font-bold text-white text-sm tracking-wide">AcadFlow</span>
+          <span class="font-bold text-strong text-sm tracking-wide">AcadFlow</span>
           <!-- Desktop: collapse -->
           <button aria-label="Recolher menu lateral" @click="sidebarCollapsed = true"
             class="ml-auto p-1 rounded-lg text-dark-500 hover:text-dark-300 hover:bg-dark-800 transition-colors hidden lg:flex">
@@ -58,7 +58,7 @@
         <template v-if="currentProject && !sidebarCollapsed">
           <div class="mt-4 mb-2 mx-1 px-3 py-2 rounded-lg bg-accent-600/10 border border-accent-500/25">
             <p class="text-[10px] font-semibold text-accent-400/80 uppercase tracking-wider">Projeto:</p>
-            <p class="text-sm font-bold text-white truncate leading-tight">{{ currentProject.name }}</p>
+            <p class="text-sm font-bold text-strong truncate leading-tight">{{ currentProject.name }}</p>
           </div>
           <div class="ml-2 pl-3 border-l border-dark-700">
             <NavItem v-if="isLeaderOfCurrentProject" :to="`/projects/${currentProject.id}`" icon="chart" label="Visão Geral" :exact="true" />
@@ -125,13 +125,14 @@
           <span class="text-xs text-dark-500 bg-dark-800 border border-dark-700 px-2 py-1 rounded-md hidden lg:block">
             {{ currentDate }}
           </span>
+          <ThemeToggle class="!h-9 !w-9" />
           <NotificationBell />
 
           <!-- Perfil do usuário -->
           <div class="flex items-center gap-2 pl-2 sm:pl-3 border-l border-dark-700">
             <RouterLink to="/settings" class="flex items-center gap-2 group" title="Configurações">
               <UserAvatar :user="auth.user" class="w-8 h-8 rounded-full bg-accent-600/30 text-accent-400 text-sm font-semibold flex-shrink-0" />
-              <span class="text-sm font-medium text-dark-100 group-hover:text-white truncate max-w-[120px] hidden sm:block">
+              <span class="text-sm font-medium text-dark-100 group-hover:text-strong truncate max-w-[120px] hidden sm:block">
                 {{ auth.user?.display_name || auth.user?.name }}
               </span>
             </RouterLink>
@@ -172,6 +173,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useProjectsStore } from '@/stores/projects'
+import ThemeToggle from '@/components/ui/ThemeToggle.vue'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useRealtimeStore } from '@/stores/realtime'
 import { useBrowserNotifications } from '@/composables/useBrowserNotifications'

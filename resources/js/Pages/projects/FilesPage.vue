@@ -2,7 +2,7 @@
   <div class="space-y-6 stagger-in">
     <div class="flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-white">Arquivos</h1>
+        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Arquivos</h1>
         <p class="text-dark-400 text-sm">{{ filtered.length }} de {{ attachments.length }} arquivo{{ attachments.length !== 1 ? 's' : '' }}</p>
       </div>
       <button @click="showUploadModal = true" class="btn-primary">
@@ -147,7 +147,7 @@
       @click.self="closeUploadModal">
       <div class="w-full max-w-md bg-dark-800 border border-dark-700 rounded-2xl shadow-2xl">
         <div class="flex items-center justify-between px-6 py-4 border-b border-dark-700">
-          <h2 class="font-semibold text-white">Enviar arquivo</h2>
+          <h2 class="font-semibold text-strong">Enviar arquivo</h2>
           <button aria-label="Fechar" @click="closeUploadModal" class="p-1 rounded-lg hover:bg-dark-700 text-dark-400">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />

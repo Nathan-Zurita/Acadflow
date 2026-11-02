@@ -85,7 +85,7 @@
                 :title="m.label"
                 :class="['px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors',
                   m.value === 'split' ? 'hidden md:block' : '',
-                  viewMode === m.value ? 'bg-dark-600 text-white' : 'text-dark-400 hover:text-dark-200']">
+                  viewMode === m.value ? 'bg-dark-600 text-strong' : 'text-dark-400 hover:text-dark-200']">
                 {{ m.label }}
               </button>
             </div>

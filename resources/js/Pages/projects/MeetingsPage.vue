@@ -3,7 +3,7 @@
     <!-- Header -->
     <div class="flex items-center justify-between gap-3">
       <div class="min-w-0">
-        <h1 class="text-2xl font-bold tracking-tight text-white">Reuniões</h1>
+        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Reuniões</h1>
         <p class="text-sm text-dark-500 mt-0.5">{{ project?.name }}</p>
       </div>
       <button @click="openCreate" class="btn-primary flex-shrink-0 whitespace-nowrap">
@@ -77,7 +77,7 @@
         @click.self="showModal = false">
         <div class="w-full max-w-lg bg-dark-800 border border-dark-700 rounded-2xl shadow-2xl animate-slide-up">
           <div class="flex items-center justify-between px-6 py-4 border-b border-dark-700">
-            <h2 class="font-semibold text-white">{{ editing ? 'Editar Reunião' : 'Nova Reunião' }}</h2>
+            <h2 class="font-semibold text-strong">{{ editing ? 'Editar Reunião' : 'Nova Reunião' }}</h2>
             <button aria-label="Fechar" @click="showModal = false" class="p-1 rounded-lg hover:bg-dark-700 text-dark-400">
               <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />

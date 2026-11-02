@@ -6,7 +6,7 @@
 
     <div class="relative flex items-start justify-between mb-3">
       <div class="flex-1 min-w-0">
-        <h3 class="font-semibold text-dark-100 group-hover:text-white transition-colors truncate">
+        <h3 class="font-semibold text-dark-100 group-hover:text-strong transition-colors truncate">
           {{ project.name }}
         </h3>
         <p v-if="project.category" class="text-xs text-dark-500 mt-0.5">{{ project.category }}</p>

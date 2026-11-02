@@ -11,37 +11,11 @@
      rgb(var(--d-800) / 0.5)
    ===================================================================== */
 
-:root {
-  /* Dark Ocean palette */
-  --d-50:  248 250 252;
-  --d-100: 241 245 249;
-  --d-200: 226 232 240;
-  --d-300: 203 213 225;
-  --d-400: 148 163 184;
-  --d-500: 100 116 139;
-  --d-600:  71  85 105;
-  --d-700:  51  65  85;
-  --d-750:  41  53  72;
-  --d-800:  30  41  59;
-  --d-900:  15  23  42;
-  --d-950:   8  15  30;
-  --scrollbar-track: 15 23 42;
-  --scrollbar-thumb: 71 85 105;
-  /* accent: indigo */
-  --accent-300: 165 180 252;
-  --accent-400: 129 140 248;
-  --accent-500:  99 102 241;
-  --accent-600:  79  70 229;
-  --accent-700:  67  56 202;
-  --ink-strong: 255 255 255;
-}
-
 /* Identidade Aurora (roxo-violeta + rosa, a mesma da página inicial).
-   Vale dentro de .aurora-theme: no escuro, uma noite arroxeada; com
-   html[data-theme="light"], a escala "dark-*" se inverte e vira o tema claro,
-   então as classes bg-dark-N e text-dark-N se adaptam sozinhas. Para títulos,
-   use .text-strong no lugar de text-white. */
-.aurora-theme {
+   Padrão: noite arroxeada. Com html[data-theme="light"] a escala "dark-N" se
+   inverte e vira o tema claro, então bg-dark-N e text-dark-N se adaptam
+   sozinhas. Para títulos e destaques use text-strong (não text-white). */
+:root {
   --d-50:  248 246 255;
   --d-100: 238 234 255;
   --d-200: 222 217 242;
@@ -54,6 +28,8 @@
   --d-800:  28  25  48;
   --d-900:  19  17  34;
   --d-950:  11  10  20;
+  --scrollbar-track: 19 17 34;
+  --scrollbar-thumb: 82 76 112;
   --accent-300: 196 181 255;
   --accent-400: 165 139 255;
   --accent-500: 123  77 255;
@@ -61,7 +37,7 @@
   --accent-700:  88  44 200;
   --ink-strong: 255 255 255;
 }
-html[data-theme="light"] .aurora-theme {
+html[data-theme="light"] {
   --d-50:   27  21  48;
   --d-100:  35  29  60;
   --d-200:  58  50  88;
@@ -74,6 +50,8 @@ html[data-theme="light"] .aurora-theme {
   --d-800: 243 239 253;
   --d-900: 255 255 255;
   --d-950: 251 248 255;
+  --scrollbar-track: 243 239 253;
+  --scrollbar-thumb: 200 192 228;
   --accent-300: 106  60 230;
   --accent-400: 123  77 255;
   --accent-500: 123  77 255;
@@ -82,7 +60,6 @@ html[data-theme="light"] .aurora-theme {
   --ink-strong:  27  21  48;
   color-scheme: light;
 }
-.text-strong { color: rgb(var(--ink-strong)); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* =====================================================================
@@ -430,3 +407,21 @@ html[data-theme="light"] .aurora-theme {
     scroll-behavior: auto !important;
   }
 }
+
+/* =====================================================================
+   TEMA CLARO (Aurora) — ajustes do que não vem da escala de variáveis
+   ===================================================================== */
+html[data-theme="light"] input[type="date"],
+html[data-theme="light"] input[type="datetime-local"],
+html[data-theme="light"] input[type="time"],
+html[data-theme="light"] input[type="month"],
+html[data-theme="light"] input[type="week"] { color-scheme: light; }
+html[data-theme="light"] .card { box-shadow: 0 1px 2px rgb(60 30 140 / 0.06), 0 10px 30px -20px rgb(60 30 140 / 0.25); }
+html[data-theme="light"] .card-interactive:hover,
+html[data-theme="light"] .card-glow:hover { box-shadow: 0 1px 2px rgb(60 30 140 / 0.08), 0 16px 40px -18px rgb(123 77 255 / 0.3); }
+html[data-theme="light"] .glass {
+  background: rgb(255 255 255 / 0.72);
+  border-color: rgb(255 255 255 / 0.9);
+  box-shadow: 0 24px 60px -24px rgb(60 30 140 / 0.3), 0 8px 24px -14px rgb(60 30 140 / 0.15);
+}
+html[data-theme="light"] .glass-soft { background: rgb(255 255 255 / 0.6); border-color: rgb(var(--d-700) / 0.8); }

@@ -10,7 +10,7 @@
         <Transition name="sh-pop" appear>
           <div v-if="helpOpen" class="glass border-gradient relative w-full max-w-lg overflow-hidden rounded-2xl shadow-card-float" role="dialog" aria-modal="true">
             <div class="flex items-center justify-between border-b border-dark-700/70 px-5 py-4">
-              <h2 class="flex items-center gap-2 text-base font-semibold text-white">
+              <h2 class="flex items-center gap-2 text-base font-semibold text-strong">
                 <svg class="h-5 w-5 text-accent-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>
                 Atalhos de teclado
               </h2>

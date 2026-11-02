@@ -3,7 +3,7 @@
     <!-- ALTERAR SENHA -->
     <div class="card space-y-4">
       <div>
-        <h2 class="text-base font-semibold text-white">Alterar senha</h2>
+        <h2 class="text-base font-semibold text-strong">Alterar senha</h2>
         <p class="text-xs text-dark-500 mt-0.5">Ao alterar, as demais sessões serão desconectadas.</p>
       </div>
       <form @submit.prevent="changePassword" class="space-y-3" novalidate>
@@ -31,7 +31,7 @@
     <!-- ALTERAR E-MAIL -->
     <div class="card space-y-4">
       <div>
-        <h2 class="text-base font-semibold text-white">Alterar e-mail</h2>
+        <h2 class="text-base font-semibold text-strong">Alterar e-mail</h2>
         <p class="text-xs text-dark-500 mt-0.5">E-mail atual: <span class="text-dark-300">{{ auth.user?.email }}</span></p>
       </div>
 
@@ -52,7 +52,7 @@
       </form>
 
       <form v-else @submit.prevent="confirmEmailChange" class="space-y-4" novalidate>
-        <p class="text-sm text-dark-300">Enviamos um código para <span class="font-medium text-white">{{ mail.email }}</span>.</p>
+        <p class="text-sm text-dark-300">Enviamos um código para <span class="font-medium text-strong">{{ mail.email }}</span>.</p>
         <CodeInput v-model="mail.code" :disabled="mailLoading" @complete="confirmEmailChange" />
         <p v-if="mailError" class="text-sm text-red-400 bg-red-400/10 border border-red-400/20 rounded-lg px-3 py-2 text-center">{{ mailError }}</p>
         <div class="flex gap-2">
@@ -69,7 +69,7 @@
     <div class="card space-y-4">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-base font-semibold text-white">Sessões ativas</h2>
+          <h2 class="text-base font-semibold text-strong">Sessões ativas</h2>
           <p class="text-xs text-dark-500 mt-0.5">Dispositivos com acesso à sua conta.</p>
         </div>
         <button
@@ -107,7 +107,7 @@
     <!-- MEUS DADOS (LGPD) -->
     <div class="card space-y-4">
       <div>
-        <h2 class="text-base font-semibold text-white">Meus dados e privacidade</h2>
+        <h2 class="text-base font-semibold text-strong">Meus dados e privacidade</h2>
         <p class="text-xs text-dark-500 mt-0.5">Baixe uma cópia dos seus dados pessoais em formato legível por máquina (LGPD).</p>
       </div>
       <button :disabled="exporting" class="btn-secondary justify-center w-full" @click="exportData">

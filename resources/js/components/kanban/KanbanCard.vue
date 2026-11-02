@@ -47,7 +47,7 @@
 
     <!-- Title row -->
     <div class="flex items-start justify-between gap-2 mb-2">
-      <h4 @click="$emit('click')" class="text-sm font-medium text-dark-100 group-hover:text-white transition-colors leading-tight flex-1 cursor-pointer">
+      <h4 @click="$emit('click')" class="text-sm font-medium text-dark-100 group-hover:text-strong transition-colors leading-tight flex-1 cursor-pointer">
         {{ task.title }}
       </h4>
       <div class="flex items-center gap-1 flex-shrink-0">

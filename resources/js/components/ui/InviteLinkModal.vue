@@ -7,8 +7,8 @@
       <div class="bg-dark-800 rounded-2xl border border-dark-700 w-full max-w-md shadow-2xl">
         <!-- Header -->
         <div class="flex items-center justify-between p-6 border-b border-dark-700">
-          <h2 class="text-lg font-semibold text-white">Gerar link de convite</h2>
-          <button aria-label="Fechar" @click="$emit('close')" class="p-1.5 rounded-lg hover:bg-dark-700 text-dark-400 hover:text-white transition-colors">
+          <h2 class="text-lg font-semibold text-strong">Gerar link de convite</h2>
+          <button aria-label="Fechar" @click="$emit('close')" class="p-1.5 rounded-lg hover:bg-dark-700 text-dark-400 hover:text-strong transition-colors">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>

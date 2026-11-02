@@ -3,7 +3,7 @@
     <!-- Header -->
     <div class="flex items-start justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-white">{{ dashboard.project.name }}</h1>
+        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">{{ dashboard.project.name }}</h1>
         <p v-if="dashboard.project.description" class="text-dark-400 text-sm mt-1">{{ dashboard.project.description }}</p>
       </div>
       <RiskBadge :level="dashboard.risk_level" />
@@ -37,7 +37,7 @@
       <StatCard label="Atrasadas" :value="dashboard.tasks_overdue" icon="warning" color="red" />
       <div class="card">
         <p class="text-xs text-dark-400 mb-1">Progresso</p>
-        <p class="text-2xl font-bold text-white">{{ dashboard.project.progress }}%</p>
+        <p class="text-2xl font-bold text-strong">{{ dashboard.project.progress }}%</p>
         <div class="h-1.5 bg-dark-700 rounded-full overflow-hidden mt-2">
           <div class="h-full bg-accent-500 rounded-full transition-all duration-700"
             :style="{ width: dashboard.project.progress + '%' }" />
@@ -48,7 +48,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <!-- Tasks by status donut -->
       <div class="card">
-        <h3 class="text-sm font-semibold text-white mb-4">Tarefas por Status</h3>
+        <h3 class="text-sm font-semibold text-strong mb-4">Tarefas por Status</h3>
         <apexchart v-if="dashboard.tasks_total > 0" type="donut" height="220" :options="donutOptions" :series="donutSeries" />
         <div v-else class="flex flex-col items-center justify-center gap-2 text-dark-500" style="height: 220px">
           <svg class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
@@ -61,7 +61,7 @@
 
       <!-- Weekly burndown -->
       <div class="card">
-        <h3 class="text-sm font-semibold text-white mb-4">Conclusões da Semana</h3>
+        <h3 class="text-sm font-semibold text-strong mb-4">Conclusões da Semana</h3>
         <apexchart v-if="hasWeeklyCompletions" type="bar" height="220" :options="barOptions" :series="barSeries" />
         <div v-else class="flex flex-col items-center justify-center gap-2 text-dark-500" style="height: 220px">
           <svg class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
@@ -75,7 +75,7 @@
 
     <!-- Timeline -->
     <div class="card">
-      <h3 class="text-sm font-semibold text-white mb-4">Timeline do Projeto</h3>
+      <h3 class="text-sm font-semibold text-strong mb-4">Timeline do Projeto</h3>
       <div class="space-y-3">
         <TimelineItem
           v-for="item in timelineItems" :key="item.label"
@@ -90,7 +90,7 @@
     <!-- Members + Activity -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div class="card">
-        <h3 class="text-sm font-semibold text-white mb-4">Membros do Projeto</h3>
+        <h3 class="text-sm font-semibold text-strong mb-4">Membros do Projeto</h3>
         <div class="space-y-3">
           <MemberRow v-for="s in dashboard.member_stats" :key="s.user.id" :stat="s"
             :is-leader="dashboard.project.owner?.id === s.user.id" />
@@ -98,7 +98,7 @@
       </div>
 
       <div class="card">
-        <h3 class="text-sm font-semibold text-white mb-4">Atividade Recente</h3>
+        <h3 class="text-sm font-semibold text-strong mb-4">Atividade Recente</h3>
         <div class="space-y-3">
           <div v-for="log in dashboard.recent_activity" :key="log.id" class="flex items-start gap-2.5">
             <UserAvatar :user="log.user" class="w-6 h-6 rounded-full bg-dark-700 text-xs font-semibold text-dark-300 flex-shrink-0 mt-0.5" />
@@ -137,7 +137,7 @@
           d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
       </svg>
     </div>
-    <p class="text-white font-medium mb-1">Não foi possível carregar o projeto</p>
+    <p class="text-strong font-medium mb-1">Não foi possível carregar o projeto</p>
     <p class="text-dark-500 text-sm mb-6">Verifique se o servidor está rodando e tente novamente.</p>
     <button @click="refresh" class="btn-primary">Tentar novamente</button>
   </div>
@@ -156,6 +156,10 @@ import TimelineItem from '@/components/ui/TimelineItem.vue'
 import ProjectModal from '@/components/ui/ProjectModal.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import { useTimeAgo } from '@/composables/useTimeAgo'
+import { useTheme } from '@/composables/useTheme'
+
+// Gráficos acompanham o tema (claro/noturno)
+const { isDark } = useTheme()
 
 const route = useRoute()
 const router = useRouter()
@@ -216,12 +220,12 @@ const donutSeries = computed(() => {
 })
 const donutOptions = computed(() => ({
   chart: { background: 'transparent', toolbar: { show: false } },
-  theme: { mode: 'dark' },
+  theme: { mode: isDark.value ? 'dark' : 'light' },
   labels: Object.keys(dashboard.value?.tasks_by_status ?? {}).map(k => statusLabels[k] ?? k),
   colors: statusColors,
   legend: { position: 'bottom', labels: { colors: '#94a3b8' } },
   plotOptions: { pie: { donut: { size: '65%' } } },
-  tooltip: { theme: 'dark' },
+  tooltip: { theme: isDark.value ? 'dark' : 'light' },
   dataLabels: { enabled: false },
 }))
 
@@ -235,7 +239,7 @@ const barSeries = computed(() => [{
 }])
 const barOptions = computed(() => ({
   chart: { background: 'transparent', toolbar: { show: false } },
-  theme: { mode: 'dark' },
+  theme: { mode: isDark.value ? 'dark' : 'light' },
   colors: [chartAccent()],
   xaxis: {
     categories: dashboard.value?.weekly_completions.map((d: WeeklyEntry) =>
@@ -245,10 +249,10 @@ const barOptions = computed(() => ({
     axisBorder: { show: false }, axisTicks: { show: false },
   },
   yaxis: { labels: { style: { colors: '#64748b', fontSize: '11px' } } },
-  grid: { borderColor: '#1e293b' },
+  grid: { borderColor: isDark.value ? '#2a2540' : '#e6e0f5' },
   plotOptions: { bar: { borderRadius: 4 } },
   dataLabels: { enabled: false },
-  tooltip: { theme: 'dark' },
+  tooltip: { theme: isDark.value ? 'dark' : 'light' },
 }))
 
 const timelineItems = computed(() => {

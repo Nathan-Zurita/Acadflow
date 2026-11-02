@@ -27,6 +27,8 @@ export default {
           900: 'rgb(var(--d-900) / <alpha-value>)',
           950: 'rgb(var(--d-950) / <alpha-value>)',
         },
+        // Texto de título/destaque: branco no noturno, tinta escura no claro.
+        strong: 'rgb(var(--ink-strong) / <alpha-value>)',
         // Per-theme accent: buttons, active nav, focus rings, links.
         // Each theme defines --accent-300..700 in app.css.
         accent: {
