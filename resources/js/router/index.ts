@@ -182,4 +182,33 @@ router.beforeEach(async (to) => {
   }
 })
 
+/*
+ * Versão nova no ar: as telas são baixadas sob demanda, e os arquivos da versão
+ * anterior somem a cada deploy. Quem estava com a aba aberta pede um arquivo
+ * que não existe mais e a tela ficava em branco. Nesse caso, recarrega direto
+ * no destino (uma vez só por minuto, para nunca entrar em laço).
+ */
+const RELOAD_KEY = 'acadflow:chunk-reload'
+function reloadForNewVersion(path?: string): boolean {
+  try {
+    const last = Number(sessionStorage.getItem(RELOAD_KEY) || 0)
+    if (Date.now() - last < 60_000) return false
+    sessionStorage.setItem(RELOAD_KEY, String(Date.now()))
+  } catch { /* sem sessionStorage: recarrega mesmo assim */ }
+  if (path) location.assign(path)
+  else location.reload()
+  return true
+}
+const isChunkError = (e: unknown) =>
+  /dynamically imported module|Importing a module script failed|error loading dynamically|Failed to fetch/i.test(String((e as Error)?.message ?? e))
+
+router.onError((err, to) => {
+  if (isChunkError(err)) reloadForNewVersion(to.fullPath)
+})
+// Vite também avisa quando um pré-carregamento falha. O roteador (acima) sabe o
+// destino e cuida das telas; isto cobre o resto (ex.: a esfera 3D), um instante depois.
+window.addEventListener('vite:preloadError', () => {
+  setTimeout(() => reloadForNewVersion(), 400)
+})
+
 export default router
