@@ -9,7 +9,7 @@
               <span class="absolute -inset-2 rounded-full bg-accent-500/20 blur-xl animate-glow-pulse" aria-hidden="true" />
               <svg class="relative h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18v-2a4 4 0 0 1 4-4h4"/><circle cx="16" cy="16" r="6"/><path d="M16 14v2l1 1"/><circle cx="9" cy="7" r="4"/></svg>
             </div>
-            <h1 class="text-[1.5rem] font-semibold tracking-tight text-white">Recuperar senha</h1>
+            <h1 class="text-[1.5rem] font-extrabold tracking-tight font-display text-strong">Recuperar senha</h1>
             <p class="mt-1.5 text-sm text-dark-400">Informe seu e-mail para receber um código de recuperação.</p>
           </div>
 
@@ -48,7 +48,7 @@
             <span class="absolute -inset-2 rounded-full bg-emerald-500/20 blur-xl" aria-hidden="true" />
             <svg class="relative h-8 w-8 check-draw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
           </div>
-          <h1 class="text-[1.4rem] font-semibold tracking-tight text-white">Verifique seu e-mail</h1>
+          <h1 class="text-[1.4rem] font-extrabold tracking-tight font-display text-strong">Verifique seu e-mail</h1>
           <p class="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-dark-400">
             Se <span class="font-medium text-dark-200">{{ email }}</span> estiver cadastrado, você receberá um código de recuperação em instantes.
           </p>

@@ -86,7 +86,7 @@ function spawnRipple(e: PointerEvent) {
   font-size: 0.9rem;
   font-weight: 600;
   color: #fff;
-  background: linear-gradient(180deg, rgb(var(--accent-500)), rgb(var(--accent-600)));
+  background: linear-gradient(135deg, rgb(var(--accent-500)), #ff5fa2);
   box-shadow:
     0 8px 24px -8px rgb(var(--accent-600) / 0.6),
     inset 0 1px 0 0 rgb(255 255 255 / 0.2);

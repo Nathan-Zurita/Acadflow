@@ -57,8 +57,9 @@ const router = createRouter({
       component: () => import('@/Pages/legal/PrivacyPage.vue'),
     },
     {
+      // Visitante na raiz vê a página inicial; logado vê o app (ver HomePage).
       path: '/',
-      component: () => import('@/layouts/AppLayout.vue'),
+      component: () => import('@/Pages/HomePage.vue'),
       meta: { auth: true },
       children: [
         {
@@ -144,8 +145,8 @@ router.beforeEach(async (to) => {
     await auth.fetchMe()
   }
 
-  // Rotas protegidas exigem sessão.
-  if (to.meta.auth && !auth.isAuthenticated) {
+  // Rotas protegidas exigem sessão (a raiz é pública: mostra a página inicial).
+  if (to.meta.auth && !auth.isAuthenticated && to.name !== 'dashboard') {
     const query = to.fullPath !== '/' ? { redirect: to.fullPath } : {}
     return { path: '/login', query }
   }

@@ -41,6 +41,8 @@ export default {
         // Geist é a fonte principal (premium). Inter/system permanecem como fallback.
         sans: ['Geist', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+        // Títulos da identidade Aurora (mesma fonte da página inicial).
+        display: ['"Bricolage Grotesque"', 'Geist', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       // Easings modernos (spring/ease refinados) reutilizáveis em todo o app.
       transitionTimingFunction: {

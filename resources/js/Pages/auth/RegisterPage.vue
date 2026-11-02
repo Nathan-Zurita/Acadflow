@@ -3,7 +3,7 @@
     <div class="animate-scale-in">
       <!-- Cabeçalho -->
       <header class="mb-4">
-        <h1 class="text-[1.6rem] font-semibold tracking-tight text-white">Crie sua conta</h1>
+        <h1 class="text-[1.6rem] font-extrabold tracking-tight font-display text-strong">Crie sua conta</h1>
         <p class="mt-1 text-sm text-dark-400">Comece a organizar sua vida acadêmica</p>
       </header>
 

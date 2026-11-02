@@ -57,7 +57,9 @@ class SecurityHeaders
             "object-src 'none'",
             "frame-ancestors 'none'",
             "form-action 'self'",
-            "script-src 'self'",
+            // Hash do script inline do app.blade.php que aplica o tema antes de pintar
+            // (se o script mudar, recalcule: base64 do SHA-256 do conteúdo exato).
+            "script-src 'self' 'sha256-94Zed7n3ALfY5okGF86advHPcJUmV//5K4glNkYG4Ak='",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' https://fonts.gstatic.com data:",
             "img-src 'self' data: blob: https:",

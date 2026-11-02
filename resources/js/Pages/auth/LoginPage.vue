@@ -3,7 +3,7 @@
     <div class="animate-scale-in">
       <!-- Cabeçalho -->
       <header class="mb-6">
-        <h1 class="text-[1.6rem] font-semibold tracking-tight text-white">Bem-vindo de volta</h1>
+        <h1 class="text-[1.6rem] font-extrabold tracking-tight font-display text-strong">Bem-vindo de volta</h1>
         <p class="mt-1 text-sm text-dark-400">Entre para continuar no AcadFlow</p>
       </header>
 

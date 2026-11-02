@@ -31,12 +31,12 @@ withDefaults(defineProps<{ href?: string }>(), { href: '/api/auth/google/redirec
   color: rgb(var(--d-100));
   background: rgb(var(--d-800) / 0.6);
   backdrop-filter: blur(8px);
-  border: 1px solid rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(var(--d-700) / 0.9);
   transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s, border-color 0.2s;
 }
 .google-btn:hover {
   background: rgb(var(--d-700) / 0.7);
-  border-color: rgb(255 255 255 / 0.14);
+  border-color: rgb(var(--accent-500) / 0.45);
 }
 .google-btn:active { transform: scale(0.98); }
 

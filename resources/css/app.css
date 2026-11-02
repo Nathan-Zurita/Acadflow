@@ -1,5 +1,5 @@
 /* Geist é a tipografia principal (premium); Inter permanece como fallback já em cache. */
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Inter:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -33,7 +33,57 @@
   --accent-500:  99 102 241;
   --accent-600:  79  70 229;
   --accent-700:  67  56 202;
+  --ink-strong: 255 255 255;
 }
+
+/* Identidade Aurora (roxo-violeta + rosa, a mesma da página inicial).
+   Vale dentro de .aurora-theme: no escuro, uma noite arroxeada; com
+   html[data-theme="light"], a escala "dark-*" se inverte e vira o tema claro,
+   então as classes bg-dark-N e text-dark-N se adaptam sozinhas. Para títulos,
+   use .text-strong no lugar de text-white. */
+.aurora-theme {
+  --d-50:  248 246 255;
+  --d-100: 238 234 255;
+  --d-200: 222 217 242;
+  --d-300: 200 194 226;
+  --d-400: 163 157 196;
+  --d-500: 120 114 152;
+  --d-600:  82  76 112;
+  --d-700:  50  45  78;
+  --d-750:  38  34  62;
+  --d-800:  28  25  48;
+  --d-900:  19  17  34;
+  --d-950:  11  10  20;
+  --accent-300: 196 181 255;
+  --accent-400: 165 139 255;
+  --accent-500: 123  77 255;
+  --accent-600: 106  60 230;
+  --accent-700:  88  44 200;
+  --ink-strong: 255 255 255;
+}
+html[data-theme="light"] .aurora-theme {
+  --d-50:   27  21  48;
+  --d-100:  35  29  60;
+  --d-200:  58  50  88;
+  --d-300:  78  70 108;
+  --d-400:  95  88 120;
+  --d-500: 128 120 156;
+  --d-600: 170 162 198;
+  --d-700: 220 213 240;
+  --d-750: 232 227 248;
+  --d-800: 243 239 253;
+  --d-900: 255 255 255;
+  --d-950: 251 248 255;
+  --accent-300: 106  60 230;
+  --accent-400: 123  77 255;
+  --accent-500: 123  77 255;
+  --accent-600: 106  60 230;
+  --accent-700:  88  44 200;
+  --ink-strong:  27  21  48;
+  color-scheme: light;
+}
+.text-strong { color: rgb(var(--ink-strong)); }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* =====================================================================
    BASE
