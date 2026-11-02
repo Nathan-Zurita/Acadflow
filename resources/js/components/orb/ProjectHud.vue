@@ -3,6 +3,8 @@
     ref="root" :to="to" class="project-hud" :class="{ 'hud-bump': bump, 'hud-alert': overdue > 0, 'hud-small': small }"
     :title="`${progress}% do projeto concluído — abrir a visão geral`"
   >
+    <!-- Mascote do grupo, sentado em cima da esfera -->
+    <div class="hud-mascot"><MascotBuddy ref="buddy" :mood="mood" /></div>
     <LivingOrbView ref="orb" class="hud-orb" :fraction="fraction" :count="1100" :urgency="urgency" :late="late" :countdown="countdown" />
     <span class="hud-caption">
       <strong>{{ progress }}%</strong> concluído
@@ -14,6 +16,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import MascotBuddy from './MascotBuddy.vue'
+import type { MascotMood } from './mascot'
 import LivingOrbView from './LivingOrbView.vue'
 import { flyParticles } from './flight'
 
@@ -26,10 +30,13 @@ const props = withDefaults(defineProps<{
   done: number; total: number; overdue: number; to: string
   /** Reta final da entrega (ver useDeadline) */
   urgency?: number; late?: boolean; countdown?: number | null; deadlineLabel?: string
-}>(), { urgency: 0, late: false, countdown: null, deadlineLabel: '' })
+  /** Humor do mascote (estado do grupo) */
+  mood?: MascotMood
+}>(), { urgency: 0, late: false, countdown: null, deadlineLabel: '', mood: 'neutral' })
 
 const root = ref<{ $el: HTMLElement } | null>(null)
 const orb = ref<InstanceType<typeof LivingOrbView> | null>(null)
+const buddy = ref<InstanceType<typeof MascotBuddy> | null>(null)
 const bump = ref(false)
 const small = innerWidth < 640
 const progress = computed(() => (props.total ? Math.round(props.done / props.total * 100) : 0))
@@ -43,13 +50,14 @@ function absorb(from: DOMRect, colors: string[]) {
   const to = { x: r.left + r.width / 2, y: r.top + r.width / 2 }
   flyParticles(from, to, colors, () => {
     orb.value?.pulse()
+    buddy.value?.cheer()
     bump.value = false
     requestAnimationFrame(() => { bump.value = true })
     setTimeout(() => { bump.value = false }, 650)
   })
 }
 
-defineExpose({ absorb })
+defineExpose({ absorb, surprise: (text?: string) => buddy.value?.surprise(text) })
 </script>
 
 <style scoped>
@@ -63,6 +71,8 @@ defineExpose({ absorb })
   transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s;
 }
 .project-hud:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 24px 60px -18px rgb(123 77 255 / 0.55); }
+.hud-mascot { position: absolute; left: 50%; bottom: calc(100% - 1.4rem); width: 8rem; height: 8rem; transform: translateX(-50%); z-index: 2; }
+.hud-small .hud-mascot { width: 5.5rem; height: 5.5rem; bottom: calc(100% - 1rem); }
 .hud-orb { width: 100%; height: 8rem; }
 .hud-caption { font-size: 12px; color: rgb(var(--d-300)); text-align: center; line-height: 1.3; }
 .hud-caption strong { color: rgb(var(--ink-strong)); font-weight: 800; }

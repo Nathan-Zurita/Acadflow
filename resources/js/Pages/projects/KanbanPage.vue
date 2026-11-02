@@ -151,7 +151,7 @@
     <!-- Mini-esfera do projeto: recebe as partículas das tarefas concluídas -->
     <ProjectHud
       ref="hudRef" :done="doneCount" :total="store.tasks.length" :overdue="overdueCount"
-      :urgency="urgency" :late="dlPhase === 'late'" :countdown="hudCountdown" :deadline-label="dlPhase === 'none' || dlPhase === 'calm' || dlPhase === 'done' ? '' : dlLabel"
+      :urgency="urgency" :mood="mascotMood" :late="dlPhase === 'late'" :countdown="hudCountdown" :deadline-label="dlPhase === 'none' || dlPhase === 'calm' || dlPhase === 'done' ? '' : dlLabel"
       :to="`/projects/${projectId}`"
     />
   </div>
@@ -170,6 +170,7 @@ import { useRealtime } from '@/composables/useRealtime'
 import { confetti } from '@/components/orb/confetti'
 import ProjectHud from '@/components/orb/ProjectHud.vue'
 import RouletteModal from '@/components/tasks/RouletteModal.vue'
+import type { MascotMood } from '@/components/orb/mascot'
 import DeadlineCountdown from '@/components/orb/DeadlineCountdown.vue'
 import { useDeadline } from '@/composables/useDeadline'
 import { useDeadlineMood } from '@/composables/useDeadlineMood'
@@ -613,6 +614,16 @@ const hudRef = ref<InstanceType<typeof ProjectHud> | null>(null)
 const doneCount = computed(() => store.tasks.filter(t => t.status === 'done').length)
 const overdueCount = computed(() => store.tasks.filter(t => t.status !== 'done' && t.is_overdue).length)
 
+// Humor do mascote: feliz (algo concluído nas últimas 24h) > preocupado (atrasadas) > com sono (nada mexe há 3 dias)
+const mascotMood = computed<MascotMood>(() => {
+  const now = Date.now(), DAY = 86_400_000
+  if (store.tasks.some(t => t.status === 'done' && now - new Date(t.updated_at).getTime() < DAY)) return 'happy'
+  if (overdueCount.value > 0) return 'worried'
+  const lastTouch = Math.max(0, ...store.tasks.map(t => new Date(t.updated_at).getTime()))
+  if (store.tasks.length && now - lastTouch > 3 * DAY) return 'sleepy'
+  return 'neutral'
+})
+
 // Tarefa concluída: o cartão brilha e vira partículas que voam até a esfera
 function celebrate(taskId?: number) {
   const el = taskId != null ? boardRef.value?.querySelector<HTMLElement>(`[data-task-id="${taskId}"]`) : null
@@ -638,6 +649,7 @@ async function onAiCreated() {
   await store.fetchTasks(projectId)
   await nextTick()
   flyCardsIn(store.tasks.filter(t => !before.has(t.id)).map(t => t.id))
+  hudRef.value?.surprise()
 }
 
 // Tarefas novas da IA: cada cartão voa do centro da tela até o seu lugar
