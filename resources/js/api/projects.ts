@@ -249,3 +249,25 @@ export interface TowerData {
 export const towerApi = {
   get: () => api.get<TowerData>('/tower'),
 }
+
+/** Votação de ideias do projeto (bolhas 3D). */
+export interface PollIdeaData { id: number; text: string; author: string | null; votes: number; mine: boolean; can_delete: boolean }
+export interface PollData {
+  id: number
+  title: string
+  creator: string | null
+  closed_at: string | null
+  winner_id: number | null
+  can_manage: boolean
+  votes_left: number
+  ideas: PollIdeaData[]
+}
+export const pollsApi = {
+  list: (projectId: number) => api.get<PollData[]>(`/projects/${projectId}/polls`),
+  create: (projectId: number, title: string) => api.post<PollData>(`/projects/${projectId}/polls`, { title }),
+  addIdea: (projectId: number, pollId: number, text: string) => api.post<PollData>(`/projects/${projectId}/polls/${pollId}/ideas`, { text }),
+  removeIdea: (projectId: number, pollId: number, ideaId: number) => api.delete<PollData>(`/projects/${projectId}/polls/${pollId}/ideas/${ideaId}`),
+  vote: (projectId: number, pollId: number, ideaId: number) => api.post<PollData>(`/projects/${projectId}/polls/${pollId}/ideas/${ideaId}/vote`),
+  close: (projectId: number, pollId: number) => api.post<PollData>(`/projects/${projectId}/polls/${pollId}/close`),
+  remove: (projectId: number, pollId: number) => api.delete(`/projects/${projectId}/polls/${pollId}`),
+}

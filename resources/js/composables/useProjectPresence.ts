@@ -30,6 +30,8 @@ const THROTTLE = 120 // ms entre envios do cursor (o Pusher aceita até 10 por s
 
 /** Giro da roleta: quem assiste recebe o começo e a força e vê o mesmo giro. */
 export interface RouletteWhisper { by: number; byName: string; taskId: number; taskTitle: string; ids: number[]; th0: number; w0: number }
+/** Votação mudou (ideia, voto, encerramento): quem está na tela recarrega e a bolha pula. */
+export interface PollWhisper { by: number; pollId: number; ideaId: number | null }
 
 export function useProjectPresence(projectId: number) {
   const auth = useAuthStore()
@@ -42,6 +44,7 @@ export function useProjectPresence(projectId: number) {
   const name = `project-presence.${projectId}`
 
   const rouletteHandlers: ((p: RouletteWhisper) => void)[] = []
+  const pollHandlers: ((p: PollWhisper) => void)[] = []
 
   type Whisper = Partial<RemoteCursor> & { id: number }
   const upsert = (e: Whisper) => {
@@ -68,6 +71,7 @@ export function useProjectPresence(projectId: number) {
         .listenForWhisper('cursor', upsert)
         .listenForWhisper('drag', upsert)
         .listenForWhisper('roulette', (p: RouletteWhisper) => { if (p?.by !== meId) rouletteHandlers.forEach(h => h(p)) })
+        .listenForWhisper('poll', (p: PollWhisper) => { if (p?.by !== meId) pollHandlers.forEach(h => h(p)) })
       channel.error?.(() => { /* sem permissão ou servidor fora: segue sem presença */ })
     } catch { channel = null }
   }
@@ -110,5 +114,12 @@ export function useProjectPresence(projectId: number) {
   }
   function onRoulette(cb: (p: RouletteWhisper) => void) { rouletteHandlers.push(cb) }
 
-  return { available: !!channel, meId, members, others, cursors, sendCursor, sendDrag, sendRoulette, onRoulette }
+  /** Avisa que a votação mudou (os outros recarregam). */
+  function sendPoll(pollId: number, ideaId: number | null = null) {
+    if (!channel || !others.value.length) return
+    channel.whisper('poll', { by: meId, pollId, ideaId })
+  }
+  function onPoll(cb: (p: PollWhisper) => void) { pollHandlers.push(cb) }
+
+  return { available: !!channel, meId, members, others, cursors, sendCursor, sendDrag, sendRoulette, onRoulette, sendPoll, onPoll }
 }

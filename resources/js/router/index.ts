@@ -134,6 +134,11 @@ const router = createRouter({
           component: () => import('@/Pages/projects/NotesPage.vue'),
         },
         {
+          path: 'projects/:id/ideias',
+          name: 'project-ideas',
+          component: () => import('@/Pages/projects/IdeasPage.vue'),
+        },
+        {
           path: 'projects/:id/raio-x',
           name: 'project-xray',
           component: () => import('@/Pages/projects/XrayPage.vue'),

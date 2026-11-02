@@ -1,0 +1,302 @@
+<template>
+  <div class="space-y-5">
+    <!-- Cabeçalho -->
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Ideias do grupo</h1>
+        <p class="text-sm text-dark-400">Joguem ideias, cada um tem 3 votos, e a bolha mais cheia vence.</p>
+      </div>
+      <form class="flex w-full gap-2 sm:w-auto" @submit.prevent="createPoll">
+        <input v-model="newTitle" class="input sm:w-72" maxlength="120" placeholder="Nova votação: tema, título, nome do grupo…" aria-label="Título da nova votação">
+        <button type="submit" class="btn-primary shrink-0" :disabled="newTitle.trim().length < 3 || busy">Criar</button>
+      </form>
+    </div>
+
+    <!-- Votações (abertas primeiro) -->
+    <div v-if="polls.length" class="flex flex-wrap gap-1.5">
+      <button
+        v-for="p in sortedPolls" :key="p.id" type="button" class="ip-tab" :class="{ on: p.id === activeId, closed: p.closed_at }"
+        @click="activeId = p.id"
+      >
+        <span class="ip-tab-dot" />{{ p.title }}
+        <span class="ip-tab-n">{{ p.closed_at ? 'encerrada' : `${p.ideas.length} ideia${p.ideas.length === 1 ? '' : 's'}` }}</span>
+      </button>
+    </div>
+
+    <!-- Nenhuma votação ainda -->
+    <div v-if="loaded && !polls.length" class="card">
+      <EmptyState title="Nenhuma votação ainda" description="Crie uma votação lá em cima (tema do seminário, título do trabalho, nome do grupo) e chame a galera para jogar ideias." />
+    </div>
+
+    <!-- Palco das bolhas -->
+    <section v-if="active" class="ip-stage card !p-0">
+      <div class="flex flex-wrap items-start justify-between gap-3 p-5 sm:p-6">
+        <div class="min-w-0">
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent-400">{{ active.closed_at ? 'Votação encerrada' : 'Votação aberta' }}</p>
+          <h2 class="mt-1 font-display text-2xl font-extrabold leading-tight text-strong">{{ active.title }}</h2>
+          <p v-if="active.creator" class="mt-0.5 text-xs text-dark-500">criada por {{ active.creator.split(' ')[0] }}</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <!-- Votos que ainda tenho -->
+          <div v-if="!active.closed_at" class="ip-votes" :title="`Você tem ${active.votes_left} de 3 votos`">
+            <span v-for="n in 3" :key="n" class="ip-vote" :class="{ used: n > active.votes_left }" />
+            <span class="text-xs text-dark-400">{{ active.votes_left }} voto{{ active.votes_left === 1 ? '' : 's' }}</span>
+          </div>
+          <button v-if="active.can_manage && !active.closed_at && active.ideas.length" type="button" class="btn-secondary" :disabled="busy" @click="closePoll">Encerrar</button>
+          <button v-if="active.can_manage" type="button" class="ip-trash" title="Apagar votação" aria-label="Apagar votação" :disabled="busy" @click="removePoll">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Vencedora -->
+      <div v-if="winner" class="ip-winner">
+        <span class="ip-crown">
+          <svg viewBox="0 0 24 24"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5L3 8z" /></svg>
+        </span>
+        <div class="min-w-0">
+          <p class="text-xs font-semibold uppercase tracking-wider text-amber-300">Ideia vencedora</p>
+          <p class="truncate font-display text-lg font-extrabold text-strong">{{ winner.text }}</p>
+        </div>
+        <span class="ml-auto shrink-0 text-sm font-bold text-strong">{{ winner.votes }} voto{{ winner.votes === 1 ? '' : 's' }}</span>
+      </div>
+
+      <div ref="stageEl" class="ip-canvas h-[420px] sm:h-[480px]">
+        <!-- Texto de cada bolha (HTML por cima do 3D, nítido) -->
+        <div
+          v-for="i in active.ideas" :key="i.id" :ref="el => { labelEls[i.id] = el as HTMLElement | null }"
+          class="ip-label" :class="{ mine: i.mine }"
+        >
+          <span class="ip-label-text">{{ i.text }}</span>
+          <span class="ip-label-votes">{{ i.votes }} voto{{ i.votes === 1 ? '' : 's' }}<template v-if="i.mine"> · seu</template></span>
+        </div>
+        <p v-if="!active.ideas.length" class="ip-empty">Nenhuma ideia ainda. Jogue a primeira aí embaixo.</p>
+        <p v-if="hoverIdea" class="ip-hint">
+          {{ active.closed_at ? `${hoverIdea.author ? hoverIdea.author.split(' ')[0] + ' teve essa ideia' : ''}` : hoverIdea.mine ? 'Clique para tirar seu voto' : active.votes_left ? 'Clique para votar' : 'Seus 3 votos já foram, tire um para votar aqui' }}
+        </p>
+      </div>
+
+      <!-- Mandar ideia -->
+      <form v-if="!active.closed_at" class="flex gap-2 border-t border-dark-700/70 p-4 sm:p-5" @submit.prevent="addIdea">
+        <input v-model="newIdea" class="input" maxlength="120" placeholder="Jogue uma ideia e aperte Enter…" aria-label="Nova ideia">
+        <button type="submit" class="btn-primary shrink-0" :disabled="!newIdea.trim() || busy">Jogar</button>
+      </form>
+      <!-- Minhas ideias (para apagar) -->
+      <div v-if="!active.closed_at && mineDeletable.length" class="flex flex-wrap gap-1.5 px-4 pb-4 sm:px-5">
+        <span class="text-xs text-dark-500">Apagar:</span>
+        <button v-for="i in mineDeletable" :key="i.id" type="button" class="ip-del" :disabled="busy" @click="removeIdea(i.id)">{{ i.text }} ✕</button>
+      </div>
+    </section>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { pollsApi, type PollData } from '@/api/projects'
+import { Bubbles, bubbleColor, type BubbleLabel } from '@/components/orb/bubbles'
+import { confetti } from '@/components/orb/confetti'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import { useProjectPresence } from '@/composables/useProjectPresence'
+import { useToast } from '@/composables/useToast'
+
+/**
+ * Votação de ideias do projeto: cada ideia é uma bolha 3D que cresce com os
+ * votos. Mudanças dos colegas chegam ao vivo (aviso no canal do projeto).
+ */
+const route = useRoute()
+const toast = useToast()
+const projectId = Number(route.params.id)
+const presence = useProjectPresence(projectId)
+
+const polls = ref<PollData[]>([])
+const loaded = ref(false)
+const activeId = ref<number | null>(null)
+const busy = ref(false)
+const newTitle = ref('')
+const newIdea = ref('')
+const hovered = ref<number | null>(null)
+
+const sortedPolls = computed(() => [...polls.value].sort((a, b) => Number(!!a.closed_at) - Number(!!b.closed_at)))
+const active = computed(() => polls.value.find(p => p.id === activeId.value) ?? null)
+const winner = computed(() => (active.value?.closed_at ? active.value.ideas.find(i => i.id === active.value!.winner_id) ?? null : null))
+const hoverIdea = computed(() => active.value?.ideas.find(i => i.id === hovered.value) ?? null)
+const mineDeletable = computed(() => active.value?.ideas.filter(i => i.can_delete) ?? [])
+
+/* ── 3D ─────────────────────────────────────────────────────────── */
+const stageEl = ref<HTMLElement | null>(null)
+const bubbles = shallowRef<Bubbles | null>(null)
+const labelEls: Record<number, HTMLElement | null> = {}
+
+function place(labels: BubbleLabel[]) {
+  for (const l of labels) {
+    const el = labelEls[l.id]
+    if (!el) continue
+    const size = Math.max(40, l.r * 1.55)
+    el.style.width = `${size}px`
+    el.style.fontSize = `${Math.max(10.5, Math.min(17, l.r * 0.2))}px`
+    el.style.transform = `translate(${l.x}px, ${l.y}px) translate(-50%, -50%)`
+    el.style.opacity = String(l.a)
+  }
+}
+
+function syncBubbles() {
+  const p = active.value
+  if (!bubbles.value || !p) return
+  bubbles.value.set(p.ideas.map((i, n) => ({ id: i.id, votes: i.votes, mine: i.mine, color: bubbleColor(n) })), p.closed_at ? p.winner_id : null)
+}
+
+function mountBubbles() {
+  bubbles.value?.destroy(); bubbles.value = null
+  if (!stageEl.value) return
+  try {
+    bubbles.value = new Bubbles(stageEl.value, { onFrame: place, onPick: vote, onHover: id => { hovered.value = id } })
+    syncBubbles()
+  } catch { /* sem WebGL: os textos ficam, sem as bolhas */ }
+}
+
+watch(activeId, async () => { await nextTick(); mountBubbles() })
+watch(() => active.value && JSON.stringify(active.value.ideas.map(i => [i.id, i.votes, i.mine])) + active.value.winner_id, syncBubbles)
+
+/* ── Dados ──────────────────────────────────────────────────────── */
+function upsert(p: PollData) {
+  const i = polls.value.findIndex(x => x.id === p.id)
+  if (i >= 0) polls.value[i] = p
+  else polls.value.unshift(p)
+}
+
+async function load() {
+  try {
+    polls.value = (await pollsApi.list(projectId)).data
+    if (!activeId.value || !polls.value.some(p => p.id === activeId.value)) activeId.value = sortedPolls.value[0]?.id ?? null
+  } catch {
+    toast.error('Não foi possível carregar as votações.')
+  } finally {
+    loaded.value = true
+  }
+}
+
+const errMsg = (e: unknown, fallback: string) => (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? fallback
+
+async function run<T>(fn: () => Promise<T>, fallback: string): Promise<T | null> {
+  busy.value = true
+  try { return await fn() } catch (e) { toast.error(errMsg(e, fallback)); return null } finally { busy.value = false }
+}
+
+async function createPoll() {
+  const title = newTitle.value.trim()
+  if (title.length < 3) return
+  const res = await run(() => pollsApi.create(projectId, title), 'Não foi possível criar a votação.')
+  if (!res) return
+  newTitle.value = ''
+  upsert(res.data); activeId.value = res.data.id
+  presence.sendPoll(res.data.id)
+}
+
+async function addIdea() {
+  const p = active.value, text = newIdea.value.trim()
+  if (!p || !text) return
+  const res = await run(() => pollsApi.addIdea(projectId, p.id, text), 'Não foi possível mandar a ideia.')
+  if (!res) return
+  newIdea.value = ''
+  upsert(res.data)
+  presence.sendPoll(p.id)
+}
+
+async function vote(ideaId: number) {
+  const p = active.value
+  if (!p || p.closed_at || busy.value) return
+  const idea = p.ideas.find(i => i.id === ideaId)
+  if (idea && !idea.mine && p.votes_left <= 0) { toast.info('Seus 3 votos já foram. Tire um voto para votar aqui.'); return }
+  const res = await run(() => pollsApi.vote(projectId, p.id, ideaId), 'Não foi possível votar agora.')
+  if (!res) return
+  upsert(res.data)
+  bubbles.value?.pulse(ideaId)
+  presence.sendPoll(p.id, ideaId)
+}
+
+async function removeIdea(ideaId: number) {
+  const p = active.value
+  if (!p) return
+  const res = await run(() => pollsApi.removeIdea(projectId, p.id, ideaId), 'Não foi possível apagar a ideia.')
+  if (res) { upsert(res.data); presence.sendPoll(p.id) }
+}
+
+async function closePoll() {
+  const p = active.value
+  if (!p) return
+  const res = await run(() => pollsApi.close(projectId, p.id), 'Não foi possível encerrar agora.')
+  if (!res) return
+  upsert(res.data)
+  celebrate()
+  presence.sendPoll(p.id)
+}
+
+async function removePoll() {
+  const p = active.value
+  if (!p || !confirm(`Apagar a votação "${p.title}"?`)) return
+  const ok = await run(() => pollsApi.remove(projectId, p.id), 'Não foi possível apagar a votação.')
+  if (ok === null) return
+  polls.value = polls.value.filter(x => x.id !== p.id)
+  activeId.value = sortedPolls.value[0]?.id ?? null
+  presence.sendPoll(p.id)
+}
+
+function celebrate() {
+  const r = stageEl.value?.getBoundingClientRect()
+  if (!r) return
+  ;[0.25, 0.5, 0.75].forEach((x, i) => setTimeout(() => confetti(r.left + r.width * x, r.top + r.height * 0.4, 80), 300 + i * 180))
+}
+
+// Ao vivo: um colega mexeu na votação → recarrega e faz a bolha pular
+presence.onPoll(async ({ pollId, ideaId }) => {
+  const wasOpen = polls.value.find(p => p.id === pollId)?.closed_at === null
+  await load()
+  if (ideaId && pollId === activeId.value) bubbles.value?.pulse(ideaId)
+  const now = polls.value.find(p => p.id === pollId)
+  if (wasOpen && now?.closed_at && pollId === activeId.value) celebrate()
+})
+
+onMounted(load)
+onBeforeUnmount(() => bubbles.value?.destroy())
+</script>
+
+<style scoped>
+.ip-tab {
+  display: inline-flex; align-items: center; gap: 0.45rem; max-width: 100%; padding: 0.4rem 0.8rem; border-radius: 999px;
+  font-size: 13px; font-weight: 600; color: rgb(var(--d-300)); background: rgb(var(--d-800) / 0.7); border: 1px solid rgb(var(--d-700));
+  transition: all 0.2s;
+}
+.ip-tab:hover { color: rgb(var(--ink-strong)); }
+.ip-tab.on { color: rgb(var(--ink-strong)); border-color: rgb(123 77 255 / 0.6); background: rgb(123 77 255 / 0.16); }
+.ip-tab-dot { width: 7px; height: 7px; border-radius: 999px; background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+.ip-tab.closed .ip-tab-dot { background: rgb(var(--d-500)); box-shadow: none; }
+.ip-tab-n { font-size: 11px; font-weight: 500; color: rgb(var(--d-500)); }
+.ip-stage { overflow: hidden; background: radial-gradient(100% 80% at 50% 60%, rgb(123 77 255 / 0.16), transparent 65%), rgb(var(--d-800)); }
+.ip-canvas { position: relative; overflow: hidden; touch-action: none; }
+.ip-canvas :deep(.bubbles-canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ip-label {
+  position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 0.15rem;
+  text-align: center; color: #fff; text-shadow: 0 1px 6px rgb(0 0 0 / 0.55); will-change: transform; transition: opacity 0.25s;
+}
+.ip-label-text { font-weight: 800; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ip-label-votes { font-size: 0.72em; font-weight: 700; opacity: 0.85; }
+.ip-label.mine .ip-label-votes { color: #fde68a; opacity: 1; }
+.ip-empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 2rem; text-align: center; font-size: 14px; color: rgb(var(--d-400)); }
+.ip-hint { position: absolute; left: 50%; bottom: 0.9rem; z-index: 3; transform: translateX(-50%); padding: 0.35rem 0.8rem; border-radius: 999px; font-size: 12px; font-weight: 600; color: rgb(var(--ink-strong)); background: rgb(var(--d-900) / 0.85); border: 1px solid rgb(var(--d-700)); pointer-events: none; white-space: nowrap; }
+.ip-votes { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.35rem 0.6rem; border-radius: 999px; background: rgb(var(--d-900) / 0.6); border: 1px solid rgb(var(--d-700)); }
+.ip-vote { width: 10px; height: 10px; border-radius: 999px; background: linear-gradient(135deg, #7b4dff, #ff5fa2); box-shadow: 0 0 8px rgb(255 95 162 / 0.6); transition: all 0.3s; }
+.ip-vote.used { background: rgb(var(--d-700)); box-shadow: none; }
+.ip-trash { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 0.7rem; color: rgb(var(--d-400)); border: 1px solid rgb(var(--d-700)); }
+.ip-trash:hover { color: #f87171; border-color: rgb(239 68 68 / 0.5); }
+.ip-trash svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ip-winner {
+  margin: 0 1.25rem 0.5rem; display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 1rem; border-radius: 1rem;
+  background: linear-gradient(135deg, rgb(245 158 11 / 0.2), rgb(255 95 162 / 0.14)); border: 1px solid rgb(245 158 11 / 0.35);
+}
+.ip-crown { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 0.8rem; flex: 0 0 auto; background: linear-gradient(135deg, #ffcf6b, #f59e0b); box-shadow: 0 8px 20px -8px #f59e0b; }
+.ip-crown svg { width: 20px; height: 20px; fill: #fff; }
+.ip-del { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 11.5px; color: rgb(var(--d-400)); border: 1px solid rgb(var(--d-700)); }
+.ip-del:hover { color: #f87171; border-color: rgb(239 68 68 / 0.5); }
+:global(html[data-theme="light"] .ip-stage) { background: radial-gradient(100% 80% at 50% 60%, rgb(123 77 255 / 0.12), transparent 65%), #fff; }
+</style>

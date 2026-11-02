@@ -73,6 +73,15 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
         Route::delete('{project}/members/{userId}', [ProjectController::class, 'removeMember'])->name('members.destroy');
         Route::delete('{project}/leave', [ProjectController::class, 'leave'])->name('leave');
 
+        // Votação de ideias (bolhas 3D)
+        Route::get('{project}/polls', [\App\Http\Controllers\Api\PollController::class, 'index'])->name('polls.index');
+        Route::post('{project}/polls', [\App\Http\Controllers\Api\PollController::class, 'store'])->name('polls.store');
+        Route::post('{project}/polls/{poll}/ideas', [\App\Http\Controllers\Api\PollController::class, 'addIdea'])->name('polls.ideas.store');
+        Route::delete('{project}/polls/{poll}/ideas/{idea}', [\App\Http\Controllers\Api\PollController::class, 'destroyIdea'])->name('polls.ideas.destroy');
+        Route::post('{project}/polls/{poll}/ideas/{idea}/vote', [\App\Http\Controllers\Api\PollController::class, 'vote'])->name('polls.ideas.vote');
+        Route::post('{project}/polls/{poll}/close', [\App\Http\Controllers\Api\PollController::class, 'close'])->name('polls.close');
+        Route::delete('{project}/polls/{poll}', [\App\Http\Controllers\Api\PollController::class, 'destroy'])->name('polls.destroy');
+
         // Colunas do Kanban (configuráveis por projeto)
         Route::get('{project}/columns', [ProjectColumnController::class, 'index'])->name('columns.index');
         Route::post('{project}/columns', [ProjectColumnController::class, 'store'])->name('columns.store');
