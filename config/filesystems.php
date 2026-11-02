@@ -73,6 +73,10 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            // Provedores compatíveis com S3 (Supabase, R2…) nem sempre aceitam os
+            // checksums CRC32 que o SDK envia por padrão desde a 3.337.
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
             'throw' => false,
             'report' => false,
         ],

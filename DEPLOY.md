@@ -1,6 +1,6 @@
 # 🚀 Deploy do AcadFlow no Laravel Cloud — do zero (passo a passo)
 
-> 💡 Quer hospedar **de graça**? Veja [DEPLOY-GRATIS.md](DEPLOY-GRATIS.md) (Render + Aiven + R2 + cron-job.org).
+> 💡 Quer hospedar **de graça**? Veja [DEPLOY-GRATIS.md](DEPLOY-GRATIS.md) (Render + Aiven + Supabase + cron-job.org).
 
 Guia completo para recriar o projeto no Laravel Cloud com **tudo configurado
 corretamente**, na ordem certa. Siga de cima para baixo.
@@ -67,7 +67,7 @@ Apaga junto os recursos (banco/bucket antigos) para não pagar/confundir.
 É isto que faz as fotos de perfil/anexos **persistirem** entre deploys.
 
 > ⚠️ **Importante:** no Laravel Cloud você **NÃO** usa o disco `s3` nem variáveis
-> `AWS_*`. O Laravel Cloud provisiona um Object Storage (Cloudflare R2) e o liga
+> `AWS_*`. O Laravel Cloud provisiona um Object Storage (Supabase Storage) e o liga
 > **automaticamente no disco `public`** através da variável `LARAVEL_CLOUD_DISK_CONFIG`
 > (ele mesmo injeta essa variável). O disco `public` deixa de ser local e passa a
 > ser o R2 persistente — sem você configurar nada de credencial.
