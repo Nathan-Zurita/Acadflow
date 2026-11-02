@@ -20,6 +20,14 @@
           {{ pendingApprovals }} aguardando aprovação
         </div>
 
+        <button v-if="isLeader && store.tasks.length" type="button" @click="openRoulette(null)"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-dark-800/70 hover:bg-dark-700/70 text-dark-200 border border-dark-700 transition-colors"
+          title="Sortear quem pega uma tarefa">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" /><path d="M12 3v9l6.4 6.4M12 12 5.6 18.4M12 12H3" />
+          </svg>
+          Roleta
+        </button>
         <button @click="showAi = true"
           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-accent-600/15 hover:bg-accent-600/25 text-accent-300 border border-accent-500/30 transition-colors">
           Gerar tarefas com IA
@@ -111,6 +119,21 @@
       :columns="columns"
       @close="closeModal"
       @saved="onTaskSaved"
+      @roulette="t => { closeModal(); openRoulette(t.id) }"
+    />
+
+    <!-- Roleta 3D: o líder gira; quem está online assiste ao vivo -->
+    <RouletteModal
+      v-if="rouletteOpen || rouletteWatch"
+      :key="rouletteWatch ? `w-${rouletteWatch.th0}` : 'spin'"
+      :project-id="projectId"
+      :members="currentProject?.members ?? []"
+      :tasks="store.tasks"
+      :initial-task-id="rouletteTaskId"
+      :watch="rouletteWatch"
+      :online-count="presence.others.value.length"
+      :broadcast="presence.sendRoulette"
+      @close="rouletteOpen = false; rouletteWatch = null"
     />
 
     <AiPlanModal
@@ -144,12 +167,13 @@ import { useConfirm } from '@/composables/useConfirm'
 import { useRealtime } from '@/composables/useRealtime'
 import { confetti } from '@/components/orb/confetti'
 import ProjectHud from '@/components/orb/ProjectHud.vue'
+import RouletteModal from '@/components/tasks/RouletteModal.vue'
 import DeadlineCountdown from '@/components/orb/DeadlineCountdown.vue'
 import { useDeadline } from '@/composables/useDeadline'
 import { useDeadlineMood } from '@/composables/useDeadlineMood'
 import OnlineAvatars from '@/components/presence/OnlineAvatars.vue'
 import LiveCursors from '@/components/presence/LiveCursors.vue'
-import { useProjectPresence } from '@/composables/useProjectPresence'
+import { useProjectPresence, type RouletteWhisper } from '@/composables/useProjectPresence'
 import { checkAchievements } from '@/components/achievements/achievements'
 import { tasksApi, columnsApi } from '@/api/projects'
 import type { Task, TaskStatus, KanbanColumnDef } from '@/types'
@@ -411,6 +435,20 @@ function tiltLoop() {
 
 /* ── Presença ao vivo: meu cursor e o cartão que estou arrastando ── */
 const presence = useProjectPresence(projectId)
+
+// Roleta: o líder abre pelo cabeçalho ou pela tarefa; o giro de um colega abre aqui para assistir
+const rouletteOpen = ref(false)
+const rouletteTaskId = ref<number | null>(null)
+const rouletteWatch = ref<RouletteWhisper | null>(null)
+function openRoulette(taskId: number | null) {
+  rouletteTaskId.value = taskId
+  rouletteWatch.value = null
+  rouletteOpen.value = true
+}
+presence.onRoulette(p => {
+  if (rouletteOpen.value) return // já estou com a minha roleta aberta
+  rouletteWatch.value = p
+})
 function shareCursor(e: PointerEvent) {
   if (e.pointerType === 'touch') return
   const col = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-col-status]')

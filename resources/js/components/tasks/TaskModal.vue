@@ -93,10 +93,23 @@
 
             <!-- ── Alocação de membros ─────────────────────── -->
             <div v-if="projectMembers.length">
-              <label class="label">
-                Membros alocados
-                <span v-if="!isLeader" class="ml-1.5 text-xs text-dark-600 font-normal normal-case">(somente o líder pode alterar)</span>
-              </label>
+              <div class="flex items-center justify-between gap-2">
+                <label class="label">
+                  Membros alocados
+                  <span v-if="!isLeader" class="ml-1.5 text-xs text-dark-600 font-normal normal-case">(somente o líder pode alterar)</span>
+                </label>
+                <!-- Ninguém quer? Sorteia na roleta 3D -->
+                <button
+                  v-if="isLeader && props.task && props.task.status !== 'done' && projectMembers.length > 1"
+                  type="button" class="mb-1.5 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-accent-300 hover:bg-accent-500/10"
+                  @click="emit('roulette', props.task)"
+                >
+                  <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9" /><path d="M12 3v9l6.4 6.4M12 12 5.6 18.4M12 12H3" />
+                  </svg>
+                  Sortear na roleta
+                </button>
+              </div>
 
               <!-- Selected chips -->
               <div v-if="selectedIds.length" class="flex flex-wrap gap-2 mb-2">
@@ -521,7 +534,7 @@ const defaultColumns: KanbanColumnDef[] = [
   { status: 'done',        label: 'Concluída',    color: 'text-emerald-400' },
 ]
 const statusOptions = computed<KanbanColumnDef[]>(() => props.columns?.length ? props.columns : defaultColumns)
-const emit = defineEmits(['close', 'saved'])
+const emit = defineEmits<{ close: []; saved: []; roulette: [task: Task] }>()
 
 const store         = useTasksStore()
 const projectsStore = useProjectsStore()

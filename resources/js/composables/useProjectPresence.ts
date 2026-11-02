@@ -28,6 +28,9 @@ export const presenceColor = (id: number) => COLORS[id % COLORS.length]
 
 const THROTTLE = 120 // ms entre envios do cursor (o Pusher aceita até 10 por segundo)
 
+/** Giro da roleta: quem assiste recebe o começo e a força e vê o mesmo giro. */
+export interface RouletteWhisper { by: number; byName: string; taskId: number; taskTitle: string; ids: number[]; th0: number; w0: number }
+
 export function useProjectPresence(projectId: number) {
   const auth = useAuthStore()
   const meId = auth.user?.id ?? 0
@@ -37,6 +40,8 @@ export function useProjectPresence(projectId: number) {
   const cursors = ref<Record<number, RemoteCursor>>({})
   const others = computed(() => members.value.filter(m => m.id !== meId))
   const name = `project-presence.${projectId}`
+
+  const rouletteHandlers: ((p: RouletteWhisper) => void)[] = []
 
   type Whisper = Partial<RemoteCursor> & { id: number }
   const upsert = (e: Whisper) => {
@@ -62,6 +67,7 @@ export function useProjectPresence(projectId: number) {
         })
         .listenForWhisper('cursor', upsert)
         .listenForWhisper('drag', upsert)
+        .listenForWhisper('roulette', (p: RouletteWhisper) => { if (p?.by !== meId) rouletteHandlers.forEach(h => h(p)) })
       channel.error?.(() => { /* sem permissão ou servidor fora: segue sem presença */ })
     } catch { channel = null }
   }
@@ -97,5 +103,12 @@ export function useProjectPresence(projectId: number) {
     if (echo) echo.leave(name)
   })
 
-  return { available: !!channel, meId, members, others, cursors, sendCursor, sendDrag }
+  /** Conta para quem está online que a roleta começou a girar. */
+  function sendRoulette(p: Omit<RouletteWhisper, 'by' | 'byName'>) {
+    if (!channel || !others.value.length) return
+    channel.whisper('roulette', { ...p, by: meId, byName: meName })
+  }
+  function onRoulette(cb: (p: RouletteWhisper) => void) { rouletteHandlers.push(cb) }
+
+  return { available: !!channel, meId, members, others, cursors, sendCursor, sendDrag, sendRoulette, onRoulette }
 }
