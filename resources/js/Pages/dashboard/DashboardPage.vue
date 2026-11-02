@@ -23,6 +23,10 @@
               Novo Projeto
             </RouterLink>
             <RouterLink to="/my-tasks" class="btn-secondary text-sm">Minhas tarefas</RouterLink>
+            <RouterLink to="/retrospectiva" class="wrapped-cta text-sm">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z" /><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z" /></svg>
+              Retrospectiva do semestre
+            </RouterLink>
           </div>
         </div>
         <UniverseView
@@ -338,4 +342,20 @@ const { timeAgo } = useTimeAgo()
 .hero-blob-2 { width: 340px; height: 340px; left: 30%; bottom: -200px; background: #ff5fa2; opacity: 0.2; }
 :global(html[data-theme="light"] .dash-hero) { background: rgb(255 255 255 / 0.62); border-color: rgb(255 255 255 / 0.9); box-shadow: 0 30px 60px -34px rgb(60 30 140 / 0.35); }
 :global(html[data-theme="light"] .dash-hero .hero-blob) { opacity: 0.22; }
+</style>
+
+<style scoped>
+/* Botão da retrospectiva: borda em degradê que gira devagar */
+.wrapped-cta {
+  position: relative; display: inline-flex; align-items: center; gap: 0.45rem;
+  padding: 0.5rem 0.95rem; border-radius: 0.6rem; font-weight: 600; color: rgb(var(--ink-strong));
+  background: linear-gradient(rgb(var(--d-900)), rgb(var(--d-900))) padding-box,
+              conic-gradient(from var(--wr-ang, 0deg), #7b4dff, #ff5fa2, #ffb547, #3ec7ff, #7b4dff) border-box;
+  border: 1.5px solid transparent; animation: wr-spin 5s linear infinite;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.wrapped-cta:hover { transform: translateY(-2px); }
+@property --wr-ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes wr-spin { to { --wr-ang: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .wrapped-cta { animation: none; } }
 </style>

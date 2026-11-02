@@ -74,6 +74,26 @@ export const dashboardApi = {
   global:   () => api.get('/dashboard'),
   myTasks:  () => api.get('/my-tasks'),
   users:    (q: string) => api.get('/users/search', { params: { q } }),
+  wrapped:  () => api.get<WrappedData>('/wrapped'),
+}
+
+/** Retrospectiva do semestre (AcadFlow Wrapped). */
+export interface WrappedData {
+  period: { label: string; start: string; end: string }
+  name: string
+  done: number
+  team_done: number
+  per_week: number
+  weekdays: number[]
+  best_day: string | null
+  streak: number
+  projects: number
+  projects_completed: number
+  top_project: { id: number; name: string; progress: number; tasks: number } | null
+  top_colleague: { name: string; avatar: string | null; done: number } | null
+  comments: number
+  meetings: number
+  persona: { key: string; title: string; text: string }
 }
 
 export interface GlobalSearchResults {

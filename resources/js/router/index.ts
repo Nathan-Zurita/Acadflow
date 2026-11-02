@@ -57,6 +57,13 @@ const router = createRouter({
       component: () => import('@/Pages/legal/PrivacyPage.vue'),
     },
     {
+      // Retrospectiva do semestre em tela cheia (fora do layout do app)
+      path: '/retrospectiva',
+      name: 'wrapped',
+      component: () => import('@/Pages/WrappedPage.vue'),
+      meta: { auth: true },
+    },
+    {
       // Visitante na raiz vê a página inicial; logado vê o app (ver HomePage).
       path: '/',
       component: () => import('@/Pages/HomePage.vue'),

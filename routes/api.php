@@ -50,6 +50,7 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
     Route::post('subscriptions/cancel', [SubscriptionController::class, 'cancel'])->name('subscriptions.cancel');
 
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
+    Route::get('wrapped', \App\Http\Controllers\Api\WrappedController::class)->name('wrapped');
     Route::get('my-tasks', [DashboardController::class, 'myTasks'])->name('dashboard.my-tasks');
     Route::get('calendar', [DashboardController::class, 'calendar'])->name('calendar.index');
     Route::get('users/search', [DashboardController::class, 'searchUsers'])->name('users.search');
