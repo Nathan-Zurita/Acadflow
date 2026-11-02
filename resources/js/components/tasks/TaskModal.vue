@@ -477,6 +477,7 @@
               v-if="props.task"
               :project-id="props.projectId"
               :task-id="props.task.id"
+              :task-title="props.task.title"
             />
             <div v-else class="p-6 text-center text-dark-500 text-sm">
               Salve a tarefa primeiro para usar o Pomodoro Timer.

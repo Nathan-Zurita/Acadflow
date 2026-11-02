@@ -169,6 +169,8 @@
 
     <!-- Medalha 3D em tela cheia quando uma conquista é desbloqueada -->
     <MedalUnlock />
+    <!-- Modo foco imersivo (Pomodoro em tela cheia) -->
+    <FocusMode />
   </div>
 </template>
 
@@ -180,6 +182,7 @@ import { useProjectsStore } from '@/stores/projects'
 import ThemeToggle from '@/components/ui/ThemeToggle.vue'
 import StreakFlame from '@/components/achievements/StreakFlame.vue'
 import MedalUnlock from '@/components/achievements/MedalUnlock.vue'
+import FocusMode from '@/components/tasks/FocusMode.vue'
 import { achievementsState, checkAchievements } from '@/components/achievements/achievements'
 import { useToast } from '@/composables/useToast'
 import { useNotificationsStore } from '@/stores/notifications'

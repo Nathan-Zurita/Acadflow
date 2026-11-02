@@ -87,6 +87,14 @@
       </div>
     </div>
 
+    <!-- Modo foco imersivo (tela cheia, mesmo relógio) -->
+    <div class="flex justify-center">
+      <button type="button" class="focus-cta" @click="openFocus">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+        Entrar no modo foco
+      </button>
+    </div>
+
     <!-- Sound toggle -->
     <div class="flex items-center justify-center gap-2">
       <button @click="soundEnabled = !soundEnabled"
@@ -107,41 +115,25 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onUnmounted, watch } from 'vue'
-import { timeApi } from '@/api/projects'
+import { computed, onMounted } from 'vue'
+import { POMODORO, usePomodoro } from '@/composables/usePomodoro'
 
 const props = defineProps<{
   projectId: number
   taskId: number
+  taskTitle?: string
 }>()
 
-// Durations in seconds
-const WORK_DURATION       = 25 * 60
-const SHORT_BREAK         = 5  * 60
-const LONG_BREAK          = 15 * 60
-const SESSIONS_BEFORE_LONG = 4
+// O relógio é compartilhado com o modo foco em tela cheia (usePomodoro)
+const pomo = usePomodoro()
+const { state, progress, display, toggle, skip, reset, openFocus } = pomo
+onMounted(() => pomo.bind(props.projectId, props.taskId, props.taskTitle ?? ''))
 
-type Phase = 'work' | 'short-break' | 'long-break'
-
-const phase           = ref<Phase>('work')
-const remaining       = ref(WORK_DURATION)
-const running         = ref(false)
-const completedCycles = ref(0)
-const soundEnabled    = ref(true)
-let ticker: ReturnType<typeof setInterval> | null = null
-
-const progress = computed(() => {
-  const total = phase.value === 'work'
-    ? WORK_DURATION
-    : phase.value === 'short-break' ? SHORT_BREAK : LONG_BREAK
-  return 1 - remaining.value / total
-})
-
-const display = computed(() => {
-  const m = Math.floor(remaining.value / 60).toString().padStart(2, '0')
-  const s = (remaining.value % 60).toString().padStart(2, '0')
-  return `${m}:${s}`
-})
+const WORK_DURATION = POMODORO.work
+const phase = computed(() => state.phase)
+const running = computed(() => state.running)
+const completedCycles = computed(() => state.completedCycles)
+const soundEnabled = computed({ get: () => state.soundEnabled, set: v => { state.soundEnabled = v } })
 
 const phaseLabel = computed(() => ({
   'work':        'Em foco',
@@ -155,92 +147,18 @@ const phaseStyle = computed(() => ({
   'long-break':  { badge: 'bg-green-500/15 text-green-400', text: 'text-green-400', stroke: '#4ade80', button: 'bg-green-500 hover:bg-green-400' },
 }[phase.value]))
 
-function toggle() {
-  running.value ? pause() : start()
-}
-
-function start() {
-  running.value = true
-  ticker = setInterval(tick, 1000)
-}
-
-function pause() {
-  running.value = false
-  if (ticker) { clearInterval(ticker); ticker = null }
-}
-
-async function tick() {
-  remaining.value--
-  if (remaining.value <= 0) {
-    await onPhaseEnd()
-  }
-}
-
-async function onPhaseEnd() {
-  pause()
-  playSound()
-
-  if (phase.value === 'work') {
-    completedCycles.value++
-    // Log worked time to the task
-    try {
-      await timeApi.log(props.projectId, props.taskId, WORK_DURATION)
-    } catch {}
-
-    if (completedCycles.value % SESSIONS_BEFORE_LONG === 0) {
-      nextPhase('long-break')
-    } else {
-      nextPhase('short-break')
-    }
-  } else {
-    nextPhase('work')
-  }
-}
-
-function nextPhase(p: Phase) {
-  phase.value = p
-  remaining.value = p === 'work' ? WORK_DURATION : p === 'short-break' ? SHORT_BREAK : LONG_BREAK
-}
-
-function skip() {
-  pause()
-  if (phase.value === 'work') {
-    // Skip without logging time
-    if (completedCycles.value % SESSIONS_BEFORE_LONG === SESSIONS_BEFORE_LONG - 1) {
-      nextPhase('long-break')
-    } else {
-      nextPhase('short-break')
-    }
-  } else {
-    nextPhase('work')
-  }
-}
-
-function reset() {
-  pause()
-  phase.value = 'work'
-  remaining.value = WORK_DURATION
-}
-
-function playSound() {
-  if (!soundEnabled.value) return
-  try {
-    const ctx = new AudioContext()
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.connect(gain)
-    gain.connect(ctx.destination)
-    osc.frequency.value = phase.value === 'work' ? 440 : 528
-    gain.gain.setValueAtTime(0.3, ctx.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8)
-    osc.start()
-    osc.stop(ctx.currentTime + 0.8)
-  } catch {}
-}
-
 function formatMin(seconds: number) {
   return Math.floor(seconds / 60)
 }
-
-onUnmounted(() => { if (ticker) clearInterval(ticker) })
 </script>
+
+<style scoped>
+.focus-cta {
+  display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.1rem; border-radius: 0.75rem;
+  font-size: 0.85rem; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, rgb(var(--accent-500)), #ff5fa2);
+  box-shadow: 0 10px 26px -10px rgb(123 77 255 / 0.7);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.focus-cta:hover { transform: translateY(-2px); }
+</style>
