@@ -1,13 +1,39 @@
 ﻿<template>
   <div class="space-y-6 stagger-in" v-if="dashboard">
-    <!-- Header -->
-    <div class="flex items-start justify-between gap-3">
-      <div>
-        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">{{ dashboard.project.name }}</h1>
-        <p v-if="dashboard.project.description" class="text-dark-400 text-sm mt-1">{{ dashboard.project.description }}</p>
+    <!-- Hero: o projeto como esfera viva (organizada pelo progresso) -->
+    <section class="proj-hero relative overflow-hidden rounded-3xl border border-dark-700/70 bg-dark-900/60 backdrop-blur-xl">
+      <span class="hero-blob hero-blob-1" aria-hidden="true" />
+      <div class="relative grid items-center lg:grid-cols-[1fr_1.05fr]">
+        <div class="relative z-10 p-6 sm:p-8">
+          <div class="flex flex-wrap items-center gap-2">
+            <RiskBadge :level="dashboard.risk_level" />
+            <span v-if="dashboard.project.deadline" class="text-xs text-dark-400">Entrega em {{ formatDeadline(dashboard.project.deadline) }}</span>
+          </div>
+          <h1 class="mt-3 font-display text-3xl font-extrabold leading-[1.05] tracking-tight text-strong sm:text-4xl">{{ dashboard.project.name }}</h1>
+          <p v-if="dashboard.project.description" class="mt-2 max-w-lg text-sm leading-relaxed text-dark-400 line-clamp-3">{{ dashboard.project.description }}</p>
+          <div class="mt-5 flex items-end gap-3">
+            <span class="font-display text-5xl font-extrabold tabular-nums tracking-tight text-strong">{{ dashboard.project.progress }}%</span>
+            <span class="pb-2 text-sm leading-tight text-dark-400">do projeto<br>concluído</span>
+          </div>
+          <!-- Formas: a esfera vira a visão escolhida e o botão leva até ela -->
+          <div class="mt-5 inline-flex flex-wrap gap-1 rounded-2xl border border-dark-700 bg-dark-900/60 p-1">
+            <button
+              v-for="s in SHAPES" :key="s.key" type="button"
+              class="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium transition-colors"
+              :class="shape === s.key ? 'bg-dark-100 text-dark-950' : 'text-dark-400 hover:text-strong'"
+              :aria-pressed="shape === s.key" @click="shape = s.key"
+            >
+              <span class="h-4 w-4" v-html="s.icon" />{{ s.label }}
+            </button>
+          </div>
+          <p class="mt-2 text-sm text-dark-400">
+            {{ currentShape.cap }}
+            <RouterLink v-if="currentShape.to" :to="currentShape.to" class="font-semibold text-accent-400 hover:text-accent-300">{{ currentShape.cta }} →</RouterLink>
+          </p>
+        </div>
+        <LivingOrbView class="h-[300px] sm:h-[360px]" :fraction="projectFraction" :shape="shape" :chips="projectChips" :count="2800" />
       </div>
-      <RiskBadge :level="dashboard.risk_level" />
-    </div>
+    </section>
 
     <!-- Quick nav + Editar -->
     <div class="flex gap-1 flex-wrap">
@@ -157,6 +183,9 @@ import ProjectModal from '@/components/ui/ProjectModal.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import { useTimeAgo } from '@/composables/useTimeAgo'
 import { useTheme } from '@/composables/useTheme'
+import LivingOrbView, { type OrbChip } from '@/components/orb/LivingOrbView.vue'
+import { ORB_ICONS } from '@/components/orb/orbIcons'
+import type { OrbShape } from '@/components/orb/livingOrb'
 
 // Gráficos acompanham o tema (claro/noturno)
 const { isDark } = useTheme()
@@ -175,6 +204,38 @@ function chartAccent(): string {
 }
 
 const dashboard = computed(() => store.currentDashboard)
+
+/* ── Hero: esfera do projeto ─────────────────────────────────── */
+const shape = ref<OrbShape>('sphere')
+const SHAPES = computed(() => [
+  { key: 'sphere' as OrbShape, icon: ORB_ICONS.globe, label: 'Plano', cap: 'Cada ponto é uma tarefa; o que está concluído já está no lugar.' },
+  { key: 'kanban' as OrbShape, icon: ORB_ICONS.kanban, label: 'Kanban', cap: 'As colunas do quadro do grupo.', cta: 'Abrir o Kanban', to: `/projects/${projectId}/kanban` },
+  { key: 'calendar' as OrbShape, icon: ORB_ICONS.calendar, label: 'Calendário', cap: 'Prazos e reuniões do mês.', cta: 'Abrir o calendário', to: '/calendar' },
+  { key: 'team' as OrbShape, icon: ORB_ICONS.users, label: 'Equipe', cap: 'O projeto no centro e o grupo em órbita.', cta: 'Ver os membros', to: `/projects/${projectId}/members` },
+])
+const currentShape = computed(() => SHAPES.value.find(s => s.key === shape.value)!)
+const projectFraction = computed(() => {
+  const d = dashboard.value
+  if (!d?.tasks_total) return 0
+  // Sempre com um núcleo de esfera (30%) para a forma ser reconhecível
+  return 0.3 + 0.7 * Math.min(1, d.tasks_done / d.tasks_total)
+})
+const projectChips = computed<OrbChip[]>(() => {
+  const d = dashboard.value
+  if (!d) return []
+  const n = (v: number, one: string, many: string) => `${v} ${v === 1 ? one : many}`
+  return [
+    { icon: ORB_ICONS.check, color: '#16a34a', strong: `${d.tasks_done} de ${d.tasks_total}`, rest: ' concluídas' },
+    d.tasks_overdue
+      ? { icon: ORB_ICONS.alert, color: '#ef4444', strong: n(d.tasks_overdue, 'atrasada', 'atrasadas') }
+      : { icon: ORB_ICONS.check, color: '#0ea5e9', strong: 'Nada', rest: ' atrasado' },
+    { icon: ORB_ICONS.users, color: '#ff5fa2', strong: n(d.member_stats?.length ?? 0, 'membro', 'membros') },
+    ...(d.project.deadline ? [{ icon: ORB_ICONS.calendar, color: '#7b4dff', strong: 'Entrega', rest: ` em ${formatDeadline(d.project.deadline)}` }] : []),
+  ]
+})
+function formatDeadline(date: string) {
+  return new Date(date.slice(0, 10) + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
+}
 
 const isLeader = computed(() => {
   const project = store.currentProject
@@ -277,3 +338,10 @@ function actionLabel(action: string) {
 
 const { timeAgo } = useTimeAgo()
 </script>
+
+<style scoped>
+.hero-blob { position: absolute; border-radius: 9999px; filter: blur(70px); pointer-events: none; opacity: 0.32; }
+.hero-blob-1 { width: 440px; height: 440px; right: -100px; top: -140px; background: rgb(var(--accent-500)); }
+:global(html[data-theme="light"] .proj-hero) { background: rgb(255 255 255 / 0.62); border-color: rgb(255 255 255 / 0.9); box-shadow: 0 30px 60px -34px rgb(60 30 140 / 0.35); }
+:global(html[data-theme="light"] .proj-hero .hero-blob) { opacity: 0.2; }
+</style>

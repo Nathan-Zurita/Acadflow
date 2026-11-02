@@ -128,6 +128,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import { useRealtime } from '@/composables/useRealtime'
+import { confetti } from '@/components/orb/confetti'
 import { tasksApi, columnsApi } from '@/api/projects'
 import type { Task, TaskStatus, KanbanColumnDef } from '@/types'
 import KanbanColumn from '@/components/kanban/KanbanColumn.vue'
@@ -418,6 +419,7 @@ function scheduleBoardPersist() {
 }
 
 function persistBoard() {
+  let celebrated = 0
   const updates: Array<{ id: number; status: TaskStatus; position: number }> = []
   // Com filtro ativo o board só tem as tarefas visíveis: as ocultas entram
   // depois delas, na ordem atual, para as posições não colidirem.
@@ -427,11 +429,13 @@ function persistBoard() {
       .filter(t => t.status === col.status && !visibleIds.has(t.id))
       .sort((a, b) => a.position - b.position)
     ;[...board[col.status], ...hidden].forEach((task, index) => {
+      if (col.status === 'done' && task.status !== 'done') celebrated++
       task.status = col.status
       task.position = index
       updates.push({ id: task.id, status: col.status, position: index })
     })
   }
+  if (celebrated) celebrate()
   if (updates.length) {
     tasksApi.reorder(projectId, updates).catch(() => toast.error('Erro ao salvar a ordem.'))
   }
@@ -441,8 +445,10 @@ async function handleStatusChange(task: Task, status: TaskStatus) {
   const st = store.tasks.find(t => t.id === task.id)
   if (!st) return
   const newPos = store.tasks.filter(t => t.status === status && t.id !== task.id).length
+  const finished = status === 'done' && st.status !== 'done'
   st.status = status
   st.position = newPos
+  if (finished) celebrate()
   try {
     await tasksApi.reorder(projectId, [{ id: task.id, status, position: newPos }])
   } catch {
@@ -487,6 +493,21 @@ function closeModal() {
 async function onTaskSaved() {
   closeModal()
   if (!realtime.enabled) await store.fetchTasks(projectId)
+}
+
+/* ── Comemoração ao concluir ─────────────────────────────────────
+   Confete onde a pessoa soltou o cartão; com tudo concluído, uma festa maior. */
+const lastPointer = { x: innerWidth / 2, y: innerHeight / 3 }
+const trackPointer = (e: PointerEvent) => { lastPointer.x = e.clientX; lastPointer.y = e.clientY }
+onMounted(() => addEventListener('pointermove', trackPointer, { passive: true }))
+onUnmounted(() => removeEventListener('pointermove', trackPointer))
+function celebrate() {
+  confetti(lastPointer.x, lastPointer.y)
+  const all = store.tasks
+  if (all.length > 1 && all.every(t => t.status === 'done')) {
+    setTimeout(() => confetti(innerWidth / 2, innerHeight / 3, 180), 250)
+    toast.success('Todas as tarefas concluídas. Projeto fechado com chave de ouro!')
+  }
 }
 
 async function onAiCreated() {

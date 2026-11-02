@@ -16,6 +16,16 @@
           </button>
         </div>
 
+        <!-- Esfera: caos enquanto a IA lê o enunciado, Kanban quando o plano chega -->
+        <div ref="orbBox" class="relative h-32 flex-shrink-0 overflow-hidden border-b border-dark-700 sm:h-40">
+          <LivingOrbView
+            ref="orbRef" class="h-full w-full" :count="2200"
+            :fraction="generating ? 0 : step === 'preview' ? 1 : 0.45"
+            :shape="step === 'preview' ? 'kanban' : 'sphere'"
+          />
+          <p class="pointer-events-none absolute bottom-2.5 left-4 z-10 text-xs font-medium text-dark-300">{{ orbCaption }}</p>
+        </div>
+
         <!-- ── Etapa 1: entrada ───────────────────────────── -->
         <div v-if="step === 'input'" class="p-6 space-y-4 overflow-y-auto">
           <p class="text-sm text-dark-400">
@@ -140,6 +150,8 @@ import { storeToRefs } from 'pinia'
 import { useProjectsStore } from '@/stores/projects'
 import { useToast } from '@/composables/useToast'
 import { aiApi, type AiPlanTask } from '@/api/projects'
+import LivingOrbView from '@/components/orb/LivingOrbView.vue'
+import { confetti } from '@/components/orb/confetti'
 
 const props = defineProps<{ projectId: number }>()
 const emit = defineEmits(['close', 'created'])
@@ -149,6 +161,16 @@ const { currentProject } = storeToRefs(projectsStore)
 const toast = useToast()
 
 const members = computed(() => currentProject.value?.members ?? [])
+
+const orbRef = ref<InstanceType<typeof LivingOrbView> | null>(null)
+const orbBox = ref<HTMLElement | null>(null)
+const orbCaption = computed(() => generating.value
+  ? 'A IA está lendo o enunciado…'
+  : step.value === 'preview' ? 'Do caos ao plano: revise e crie as tarefas.' : 'Cole o enunciado e veja o caos virar plano.')
+function burst(amount = 90) {
+  const r = orbBox.value?.getBoundingClientRect()
+  confetti(r ? r.left + r.width / 2 : innerWidth / 2, r ? r.top + r.height / 2 : innerHeight / 3, amount)
+}
 
 interface EditableTask {
   title: string
@@ -194,6 +216,8 @@ async function generate() {
       subtasksText: (t.subtasks ?? []).join('\n'),
     }))
     step.value = 'preview'
+    orbRef.value?.pulse()
+    burst()
   } catch (e: any) {
     error.value = e.response?.data?.message ?? 'Erro ao gerar o plano.'
   } finally {
@@ -219,6 +243,7 @@ async function apply() {
 
     await aiApi.applyPlan(props.projectId, payload)
     toast.success(`${payload.length} tarefa${payload.length !== 1 ? 's' : ''} criada${payload.length !== 1 ? 's' : ''} com sucesso!`)
+    burst(150)
     emit('created')
     emit('close')
   } catch (e: any) {

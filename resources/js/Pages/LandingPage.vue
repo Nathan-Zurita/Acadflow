@@ -125,10 +125,10 @@ import { useTheme } from '@/composables/useTheme'
 import AiPlanDemo from '@/components/landing/AiPlanDemo.vue'
 import DemoKanban from '@/components/landing/DemoKanban.vue'
 import HeroChecklist from '@/components/landing/HeroChecklist.vue'
-import { confetti } from '@/components/landing/confetti'
+import { confetti } from '@/components/orb/confetti'
 import { PEOPLE, newId, startTasks, type DemoCol, type DemoPlan } from '@/components/landing/demoData'
 import { icon, type LandingIcon } from '@/components/landing/icons'
-import { LivingOrb, type OrbShape, type SatPoint } from '@/components/landing/livingOrb'
+import { LivingOrb, type OrbShape, type SatPoint } from '@/components/orb/livingOrb'
 
 const WORDS = ['Seu', 'trabalho', 'da', 'faculdade', 'sai', 'do', 'caos', 'e', 'vira']
 const SHAPES: { key: OrbShape; icon: LandingIcon; label: string; cap: string }[] = [

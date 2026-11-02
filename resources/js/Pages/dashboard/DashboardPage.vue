@@ -1,18 +1,39 @@
 ﻿<template>
   <div class="space-y-6 stagger-in">
-    <!-- Header -->
-    <div class="flex items-center justify-between gap-3">
-      <div class="min-w-0">
-        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Olá, <span class="text-gradient">{{ auth.user?.display_name || auth.user?.name?.split(' ')[0] }}</span>!</h1>
-        <p class="text-dark-400 text-sm mt-0.5">Aqui está um resumo dos seus projetos.</p>
+    <!-- Hero: saudação + esfera organizada pelo progresso real -->
+    <section class="dash-hero relative overflow-hidden rounded-3xl border border-dark-700/70 bg-dark-900/60 backdrop-blur-xl">
+      <span class="hero-blob hero-blob-1" aria-hidden="true" />
+      <span class="hero-blob hero-blob-2" aria-hidden="true" />
+      <div class="relative grid items-center lg:grid-cols-[1fr_1.1fr]">
+        <div class="relative z-10 p-6 sm:p-8">
+          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-accent-400">{{ greetingPeriod }}</p>
+          <h1 class="mt-2 font-display text-3xl font-extrabold leading-[1.05] tracking-tight text-strong sm:text-4xl">
+            Olá, <span class="text-gradient">{{ firstName }}</span>!
+          </h1>
+          <p class="mt-3 max-w-md text-[15px] leading-relaxed text-dark-400">{{ heroMessage }}</p>
+          <div class="mt-5 flex items-end gap-3">
+            <span class="font-display text-5xl font-extrabold tabular-nums tracking-tight text-strong">{{ rateShown }}%</span>
+            <span class="pb-2 text-sm leading-tight text-dark-400">das suas tarefas<br>concluídas</span>
+          </div>
+          <div class="mt-6 flex flex-wrap gap-2">
+            <RouterLink :to="{ path: '/projects', query: { new: '1' } }" class="btn-primary text-sm whitespace-nowrap">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+              </svg>
+              Novo Projeto
+            </RouterLink>
+            <RouterLink to="/my-tasks" class="btn-secondary text-sm">Minhas tarefas</RouterLink>
+            <button type="button" class="btn-secondary text-sm" :aria-pressed="chaos" @click="toggleChaos">
+              {{ chaos ? 'Organizar' : 'Ver o caos' }}
+            </button>
+          </div>
+        </div>
+        <LivingOrbView
+          ref="orbRef" class="h-[300px] sm:h-[360px] lg:h-[400px]"
+          :fraction="orbFraction" :chips="orbChips" :count="3000"
+        />
       </div>
-      <RouterLink :to="{ path: '/projects', query: { new: '1' } }" class="btn-primary text-sm flex-shrink-0 whitespace-nowrap">
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-        </svg>
-        Novo Projeto
-      </RouterLink>
-    </div>
+    </section>
 
     <!-- Stats skeleton -->
     <div v-if="loading" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -163,6 +184,8 @@ import Skeleton from '@/components/ui/Skeleton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useTimeAgo } from '@/composables/useTimeAgo'
 import { useTheme } from '@/composables/useTheme'
+import LivingOrbView, { type OrbChip } from '@/components/orb/LivingOrbView.vue'
+import { ORB_ICONS } from '@/components/orb/orbIcons'
 
 // Gráficos acompanham o tema (claro/noturno)
 const { isDark } = useTheme()
@@ -238,6 +261,63 @@ function urgencyDot(task: any) {
   return 'bg-emerald-500'
 }
 
+/* ── Hero: saudação, mensagem do dia e esfera do progresso ─────────── */
+const firstName = computed(() => auth.user?.display_name || auth.user?.name?.split(' ')[0] || '')
+const greetingPeriod = computed(() => {
+  const h = new Date().getHours()
+  return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'
+})
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+const heroMessage = computed(() => {
+  const st = data.value?.stats
+  if (!st) return 'Montando o seu resumo…'
+  if (!st.total_tasks) return 'Seu semestre ainda está no caos. Crie um projeto e deixe a IA montar o primeiro plano.'
+  if (st.overdue_tasks) return `Você tem ${plural(st.overdue_tasks, 'tarefa atrasada', 'tarefas atrasadas')}. Dá para colocar em dia.`
+  const next = data.value.upcoming?.[0]
+  if (next) return `${plural(data.value.upcoming.length, 'entrega', 'entregas')} nos próximos 7 dias. A próxima é "${next.title}".`
+  return 'Tudo em dia. Cada tarefa concluída organiza mais um pedaço da esfera.'
+})
+const rate = computed(() => Math.round(data.value?.stats?.completion_rate ?? 0))
+// Esfera: concluídas viram ordem; sem tarefa nenhuma, fica no caos
+const orbFraction = computed(() => {
+  const st = data.value?.stats
+  if (!st?.total_tasks) return 0
+  // Sempre com um núcleo de esfera (30%) para a forma ser reconhecível
+  return 0.3 + 0.7 * Math.min(1, st.done_tasks / st.total_tasks)
+})
+const orbChips = computed<OrbChip[]>(() => {
+  const st = data.value?.stats
+  if (!st) return []
+  const next = data.value.upcoming?.[0]
+  return [
+    { icon: ORB_ICONS.check, color: '#16a34a', strong: plural(st.done_tasks, 'concluída', 'concluídas') },
+    next
+      ? { icon: ORB_ICONS.clock, color: '#7b4dff', strong: dueDateLabel(next), rest: ` · ${next.title}` }
+      : { icon: ORB_ICONS.clock, color: '#7b4dff', strong: 'Sem entregas', rest: ' nesta semana' },
+    st.overdue_tasks
+      ? { icon: ORB_ICONS.alert, color: '#ef4444', strong: plural(st.overdue_tasks, 'atrasada', 'atrasadas') }
+      : { icon: ORB_ICONS.check, color: '#0ea5e9', strong: 'Nada', rest: ' atrasado' },
+    { icon: ORB_ICONS.folder, color: '#ff5fa2', strong: plural(st.total_projects, 'projeto', 'projetos') },
+  ]
+})
+// Porcentagem que conta até o valor real
+const rateShown = ref(0)
+watch(rate, (to) => {
+  const from = rateShown.value, t0 = performance.now()
+  const step = (t: number) => {
+    const k = Math.min(1, (t - t0) / 900)
+    rateShown.value = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)))
+    if (k < 1) requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+})
+const orbRef = ref<InstanceType<typeof LivingOrbView> | null>(null)
+const chaos = ref(false)
+function toggleChaos() {
+  chaos.value = !chaos.value
+  orbRef.value?.chaos(chaos.value)
+}
+
 function dueDateLabel(task: any) {
   if (task.is_overdue) return 'Atrasada'
   const diff = (new Date(task.due_date + 'T23:59:59').getTime() - Date.now()) / 86400000
@@ -269,3 +349,12 @@ function actionLabel(action: string) {
 
 const { timeAgo } = useTimeAgo()
 </script>
+
+<style scoped>
+/* Manchas de cor atrás do hero (mesma aurora da página inicial) */
+.hero-blob { position: absolute; border-radius: 9999px; filter: blur(70px); pointer-events: none; opacity: 0.35; }
+.hero-blob-1 { width: 420px; height: 420px; right: -80px; top: -120px; background: rgb(var(--accent-500)); }
+.hero-blob-2 { width: 340px; height: 340px; left: 30%; bottom: -200px; background: #ff5fa2; opacity: 0.2; }
+:global(html[data-theme="light"] .dash-hero) { background: rgb(255 255 255 / 0.62); border-color: rgb(255 255 255 / 0.9); box-shadow: 0 30px 60px -34px rgb(60 30 140 / 0.35); }
+:global(html[data-theme="light"] .dash-hero .hero-blob) { opacity: 0.22; }
+</style>
