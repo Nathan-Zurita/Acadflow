@@ -4,14 +4,15 @@
     <button
       v-for="p in projects.slice(0, 8)" :key="p.id" :ref="el => { labelEls[p.id] = el as HTMLElement | null }"
       type="button" class="uv-label" :class="{ 'uv-hot': hovered === p.id }"
-      :aria-label="`Abrir o projeto ${p.name}`" @click="select(p.id)"
+      :aria-label="pick ? p.name : `Abrir o projeto ${p.name}`" @click="select(p.id)"
+      @pointerenter="emit('hover', p.id)" @pointerleave="emit('hover', null)"
     >
       <span class="uv-dot" :style="{ background: riskColor(p) }" />
       <span class="uv-name">{{ p.name }}</span>
       <span class="uv-pct">{{ p.progress }}%</span>
     </button>
     <div ref="sunEl" class="uv-sun">
-      <strong>{{ Math.round(overall * 100) }}%</strong> do semestre concluído
+      <strong>{{ Math.round(overall * 100) }}%</strong> {{ sunLabel }}
     </div>
     <p v-if="hint" class="uv-hint">{{ hint }}</p>
 
@@ -50,13 +51,17 @@ import { warpTransition } from './warp'
  * Universo do semestre no painel. Ao clicar num planeta, a câmera voa até ele
  * e uma explosão de partículas toma a tela inteira; com a tela escura, roda
  * open(id) (quem usa decide para onde navegar) e a página nova é revelada.
+ * Com `pick`, o clique só seleciona o planeta (sem voo nem navegação).
  */
 const props = withDefaults(defineProps<{
   projects: UniverseProject[]
   overall: number
   hint?: string
-  open: (id: number) => unknown
-}>(), { hint: '' })
+  sunLabel?: string
+  open?: (id: number) => unknown
+  pick?: (id: number) => void
+}>(), { hint: '', sunLabel: 'do semestre concluído' })
+const emit = defineEmits<{ hover: [id: number | null] }>()
 
 const host = ref<HTMLElement | null>(null)
 const sunEl = ref<HTMLElement | null>(null)
@@ -90,14 +95,15 @@ function place(labels: UniverseLabel[], sun: { x: number; y: number }) {
 }
 
 async function select(id: number) {
-  if (busy) return
+  if (props.pick) { props.pick(id); return }
+  if (busy || !props.open) return
   busy = true
   const r = host.value?.getBoundingClientRect()
   const at = uni.value?.planetScreen(id)
   const x = r && at ? r.left + at.x : innerWidth / 2
   const y = r && at ? r.top + at.y : innerHeight / 2
   void uni.value?.flyTo(id) // a câmera mergulha no planeta enquanto a tela escurece
-  await warpTransition({ x, y, colors: uni.value?.planetColors(id), navigate: () => props.open(id) })
+  await warpTransition({ x, y, colors: uni.value?.planetColors(id), navigate: () => props.open!(id) })
   busy = false
 }
 
@@ -107,7 +113,7 @@ onMounted(() => {
     uni.value = new Universe(host.value, props.projects, props.overall, {
       dark: isDark.value,
       onFrame: place,
-      onHover: id => { hovered.value = id },
+      onHover: id => { hovered.value = id; emit('hover', id) },
       onSelect: select,
     })
   } catch {

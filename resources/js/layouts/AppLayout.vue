@@ -64,6 +64,7 @@
             <NavItem v-if="isLeaderOfCurrentProject" :to="`/projects/${currentProject.id}`" icon="chart" label="Visão Geral" :exact="true" />
             <NavItem :to="`/projects/${currentProject.id}/kanban`" icon="kanban" label="Kanban" />
             <NavItem :to="`/projects/${currentProject.id}/members`" icon="users" label="Membros" />
+            <NavItem :to="`/projects/${currentProject.id}/raio-x`" icon="sparkles" label="Raio-X do grupo" />
             <NavItem :to="`/projects/${currentProject.id}/files`" icon="paperclip" label="Arquivos" />
             <NavItem :to="`/projects/${currentProject.id}/meetings`" icon="calendar" label="Reuniões" />
             <NavItem :to="`/projects/${currentProject.id}/notes`" icon="notes" label="Notas" />

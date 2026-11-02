@@ -8,6 +8,12 @@
         <p class="text-dark-400 text-sm">{{ stats.length }} membro{{ stats.length !== 1 ? 's' : '' }}</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
+        <RouterLink :to="`/projects/${projectId}/raio-x`" class="btn-secondary">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.8 4.6L18.4 9.4 13.8 11.2 12 16l-1.8-4.8L5.6 9.4 10.2 7.6 12 3z" />
+          </svg>
+          Raio-X do grupo
+        </RouterLink>
         <template v-if="canManage">
           <button v-if="currentProject?.is_owner" @click="showLinkModal = true"
             class="inline-flex items-center gap-2 px-4 py-2 bg-accent-600/15 hover:bg-accent-600/25 text-accent-400 text-sm font-medium rounded-lg border border-accent-600/25 transition-all duration-150">

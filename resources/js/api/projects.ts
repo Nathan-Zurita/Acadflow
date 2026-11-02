@@ -9,6 +9,7 @@ export const projectsApi = {
   delete: (id: number) => api.delete(`/projects/${id}`),
   dashboard: (id: number) => api.get<ProjectDashboard>(`/projects/${id}/dashboard`),
   members: (id: number) => api.get<MemberStats[]>(`/projects/${id}/members`),
+  xray: (id: number) => api.get<GroupXray>(`/projects/${id}/xray`),
   addMember: (id: number, userId: number, role?: string) => api.post(`/projects/${id}/members`, { user_id: userId, role }),
   removeMember: (id: number, userId: number) => api.delete(`/projects/${id}/members/${userId}`),
   leave: (id: number) => api.delete(`/projects/${id}/leave`),
@@ -212,4 +213,28 @@ export const webhooksApi = {
   update: (projectId: number, id: number, data: Partial<ProjectWebhook>) => api.put<ProjectWebhook>(`/projects/${projectId}/webhooks/${id}`, data),
   delete: (projectId: number, id: number) => api.delete(`/projects/${projectId}/webhooks/${id}`),
   test:   (projectId: number, id: number) => api.post<{ success: boolean; message: string }>(`/projects/${projectId}/webhooks/${id}/test`),
+}
+
+/** Raio-X do grupo: a fatia de cada membro no trabalho do projeto. */
+export interface XrayMember {
+  id: number
+  name: string
+  avatar: string | null
+  share: number
+  done: number
+  on_time: number
+  dated_done: number
+  overdue: number
+  focus_minutes: number
+  comments: number
+  files: number
+  created: number
+  persona: { key: string; title: string; desc: string }
+}
+export interface GroupXray {
+  project: { id: number; name: string; progress: number }
+  balance: number
+  has_activity: boolean
+  totals: { done: number; tasks: number; focus_minutes: number; comments: number }
+  members: XrayMember[]
 }

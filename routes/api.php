@@ -66,6 +66,7 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
         Route::put('{project}', [ProjectController::class, 'update'])->name('update');
         Route::delete('{project}', [ProjectController::class, 'destroy'])->name('destroy');
         Route::get('{project}/dashboard', [ProjectController::class, 'dashboard'])->name('dashboard');
+        Route::get('{project}/xray', \App\Http\Controllers\Api\GroupXrayController::class)->name('xray');
         Route::get('{project}/members', [ProjectController::class, 'members'])->name('members.index');
         Route::post('{project}/members', [ProjectController::class, 'addMember'])->name('members.store');
         Route::delete('{project}/members/{userId}', [ProjectController::class, 'removeMember'])->name('members.destroy');
