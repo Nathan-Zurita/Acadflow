@@ -29,6 +29,9 @@ services:
         value: stderr
       - key: LOG_LEVEL
         value: warning
+      # Contas com acesso de admin (plano Ultra liberado), separadas por vírgula
+      - key: ADMIN_EMAILS
+        value: nathanzurita8@gmail.com
 
       # Banco (Aiven MySQL free, acadflow-db) — CA pública versionada em docker/
       - key: DB_CONNECTION

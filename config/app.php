@@ -129,4 +129,14 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    | E-mails com acesso de administrador (plano Ultra liberado, sem cobrança),
+    | separados por vírgula. Só valem para contas com o e-mail confirmado, então
+    | ninguém vira admin só por se cadastrar com um desses endereços.
+    */
+    'admin_emails' => array_values(array_filter(array_map(
+        fn ($e) => strtolower(trim($e)),
+        explode(',', (string) env('ADMIN_EMAILS', ''))
+    ))),
+
 ];

@@ -53,10 +53,19 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
-    /** Admin "supremo": acesso total e gratuito, sem passar por cobrança. */
+    /**
+     * Admin "supremo": acesso total e gratuito, sem passar por cobrança.
+     * Vale para role=admin ou para e-mail listado em ADMIN_EMAILS (desde que
+     * confirmado), assim o dono já entra como admin ao se cadastrar.
+     */
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        if ($this->role === 'admin') {
+            return true;
+        }
+
+        return $this->email_verified_at !== null
+            && in_array(strtolower((string) $this->email), config('app.admin_emails', []), true);
     }
 
     /**

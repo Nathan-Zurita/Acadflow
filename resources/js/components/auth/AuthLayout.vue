@@ -21,8 +21,8 @@
 
         <!-- Meio: headline + features -->
         <div class="max-w-md">
-          <h2 class="animate-rise font-display text-[2.7rem] font-extrabold leading-[1.0] tracking-tight text-strong" style="animation-delay: 120ms">
-            O TCC sai do caos e vira <span class="hl">plano.</span>
+          <h2 class="animate-rise font-display text-[2.35rem] font-extrabold leading-[1.02] tracking-tight text-strong" style="animation-delay: 120ms">
+            Seu trabalho da faculdade sai do caos e vira <span class="hl">plano.</span>
           </h2>
           <p class="animate-rise mt-4 text-[15px] leading-relaxed text-dark-400" style="animation-delay: 200ms">
             Kanban, calendário, reuniões e uma IA que transforma o enunciado em tarefas.

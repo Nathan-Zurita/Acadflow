@@ -17,12 +17,12 @@ export const newId = () => ++seq
 
 export function startTasks(): DemoTask[] {
   return ([
-    ['Fichamento dos 12 artigos', 'Alta', 0, 'todo'],
-    ['Questionário com 40 famílias', 'Urgente', 2, 'todo'],
+    ['Ler os 4 textos da disciplina', 'Alta', 0, 'todo'],
+    ['Entrevistar 10 usuários de ônibus', 'Urgente', 2, 'todo'],
     ['Slides da apresentação', 'Baixa', 3, 'todo'],
-    ['Escrever a introdução', 'Alta', 1, 'doing'],
-    ['Revisão ABNT', 'Média', 0, 'doing'],
-    ['Definir tema e pergunta', 'Alta', 2, 'done'],
+    ['Roteiro da fala de cada um', 'Alta', 1, 'doing'],
+    ['Referências em ABNT', 'Média', 0, 'doing'],
+    ['Definir o recorte do tema', 'Alta', 2, 'done'],
   ] as const).map(([t, tag, who, col]) => ({ id: newId(), t, tag, who, col }))
 }
 

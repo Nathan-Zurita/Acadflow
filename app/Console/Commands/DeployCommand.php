@@ -15,6 +15,9 @@ class DeployCommand extends Command
         // 1) Aplica as migrations pendentes.
         $this->step('Migrations', fn () => $this->call('migrate', ['--force' => true]));
 
+        // 1b) Garante o acesso de admin dos e-mails de ADMIN_EMAILS.
+        $this->step('Admins', fn () => $this->call('app:admin'));
+
         // 2) Cria o link público do storage — é isso que faz as fotos de perfil
         //    (e demais uploads) aparecerem. O link some a cada deploy, por isso
         //    precisa ser recriado sempre. --force recria mesmo se já existir.

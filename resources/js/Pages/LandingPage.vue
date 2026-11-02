@@ -130,7 +130,7 @@ import { PEOPLE, newId, startTasks, type DemoCol, type DemoPlan } from '@/compon
 import { icon, type LandingIcon } from '@/components/landing/icons'
 import { LivingOrb, type OrbShape, type SatPoint } from '@/components/landing/livingOrb'
 
-const WORDS = ['O', 'TCC', 'sai', 'do', 'caos', 'e', 'vira']
+const WORDS = ['Seu', 'trabalho', 'da', 'faculdade', 'sai', 'do', 'caos', 'e', 'vira']
 const SHAPES: { key: OrbShape; icon: LandingIcon; label: string; cap: string }[] = [
   { key: 'sphere', icon: 'globe', label: 'Plano', cap: 'O plano do grupo: cada ponto é uma tarefa no lugar certo.' },
   { key: 'kanban', icon: 'kanban', label: 'Kanban', cap: 'As partículas viram as colunas: a fazer, em andamento e concluída.' },
@@ -221,7 +221,7 @@ function placeChips(pts: SatPoint[]) {
 
 /* ── Gerador de IA + Kanban ──────────────────────────────── */
 const tasks = ref(startTasks())
-const kbTitle = ref('TCC · Energia Solar no Nordeste')
+const kbTitle = ref('Seminário de Sociologia · Mobilidade urbana')
 const busy = ref(false)
 let alive = true
 
