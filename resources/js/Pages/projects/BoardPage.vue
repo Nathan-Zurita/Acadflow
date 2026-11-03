@@ -620,7 +620,11 @@ function eraseWholeAlong(cx: number, cy: number) {
     if (!canEdit(it)) { lockedWarn(it); continue }
     const backup = clone(it)
     erasedNow.push(backup)
-    removeRaw(it.id).catch(() => { upsert(backup); erasedNow = erasedNow.filter(b => b.id !== backup.id); toast.error('Não foi possível apagar.') })
+    removeRaw(it.id).catch((err: any) => {
+      erasedNow = erasedNow.filter(b => b.id !== backup.id)
+      if (err?.response?.status === 404) return // já não existia: fica apagado mesmo
+      upsert(backup); toast.error('Não foi possível apagar.')
+    })
   }
 }
 
@@ -694,8 +698,10 @@ async function finishErase() {
         const list = pieces.slice(k, k + 40).map(points => ({ type: 'stroke' as BoardType, data: { points, color: it.data.color, width: it.data.width } }))
         made.push(...(await createMany(list)).map(n => n.id))
       }
-    } catch {
-      toast.error('Não foi possível apagar esse pedaço.')
+    } catch (err: any) {
+      // Já tinha sido apagado (por outra pessoa ou outra aba): só tira da tela
+      if (err?.response?.status === 404) { removeLocal(id); before.splice(before.findIndex(b => b.id === id), 1) }
+      else toast.error('Não foi possível apagar esse pedaço.')
     } finally {
       delete cutting[id]
     }
