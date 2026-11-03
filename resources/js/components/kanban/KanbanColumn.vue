@@ -1,11 +1,11 @@
 <template>
-  <div class="flex-shrink-0 w-72 flex flex-col" :data-col-status="column.status">
+  <div class="kb-col flex-shrink-0 w-72 flex flex-col" :data-col-status="column.status">
     <!-- Column header -->
     <div class="flex items-center justify-between mb-3 px-1">
       <div class="flex items-center gap-2">
         <span class="w-2 h-2 rounded-full" :class="dotColor" />
         <h3 class="text-sm font-semibold text-dark-200">{{ column.label }}</h3>
-        <span class="text-xs text-dark-500 bg-dark-700 px-1.5 py-0.5 rounded-full">{{ tasks.length }}</span>
+        <span class="kb-count">{{ tasks.length }}</span>
         <!-- pending approval badge -->
         <span
           v-if="pendingCount > 0"
@@ -41,7 +41,7 @@
       :delay="80"
       :delayOnTouchOnly="true"
       :touchStartThreshold="5"
-      class="flex-1 bg-dark-900/50 border border-dark-700/60 rounded-xl p-2 space-y-2 transition-colors min-h-[80px]"
+      class="kb-tray flex-1 rounded-xl p-2 space-y-2 transition-colors min-h-[80px]"
       @change="$emit('reorder')"
       @start="$emit('drag-start', $event)"
       @end="$emit('drag-end', $event)"

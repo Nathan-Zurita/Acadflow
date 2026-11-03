@@ -521,6 +521,33 @@ function onDragEnd(evt?: { item: HTMLElement }) {
   window.removeEventListener('dragover', readPointer, CAP)
 }
 
+// ── Tela curva: cada coluna gira um pouco conforme a distância do centro ──
+let curveRaf = 0
+function curveBoard() {
+  if (curveRaf) return
+  curveRaf = requestAnimationFrame(() => {
+    curveRaf = 0
+    const board = boardRef.value
+    if (!board) return
+    const r = board.getBoundingClientRect(), mid = r.left + r.width / 2
+    for (const col of board.querySelectorAll<HTMLElement>('.kb-col')) {
+      const c = col.getBoundingClientRect()
+      // Posição sem o giro (offsetLeft), para a curva não "tremer" com a própria transformação
+      const center = r.left + col.offsetLeft - board.scrollLeft + c.width / 2
+      const d = Math.max(-1, Math.min(1, (center - mid) / (r.width / 2)))
+      col.style.setProperty('--ry', `${(-d * 9).toFixed(2)}deg`)
+      col.style.setProperty('--tz', `${(-Math.abs(d) * 26).toFixed(1)}px`)
+    }
+  })
+}
+watch(() => columns.value.length, () => nextTick(curveBoard))
+onMounted(() => {
+  boardRef.value?.addEventListener('scroll', curveBoard, { passive: true })
+  addEventListener('resize', curveBoard)
+  nextTick(curveBoard)
+})
+onUnmounted(() => { removeEventListener('resize', curveBoard); cancelAnimationFrame(curveRaf) })
+
 onMounted(async () => {
   store.fetchTasks(projectId)
   loadColumns()
