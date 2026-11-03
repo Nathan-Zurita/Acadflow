@@ -8,6 +8,8 @@ export interface User {
   email: string
   role: 'admin' | 'leader' | 'member'
   avatar: string | null
+  /** Mascote 3D escolhido (null = bolinha) */
+  mascot?: string | null
   plan?: PlanKey
   plan_status?: string | null
   plan_expires_at?: string | null

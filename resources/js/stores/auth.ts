@@ -71,6 +71,12 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = u
   }
 
+  async function updateMascot(mascot: string) {
+    const { data } = await authApi.updateMascot(mascot)
+    user.value = data.user
+    return data.user
+  }
+
   async function updateProfile(formData: FormData) {
     const { data } = await authApi.updateProfile(formData)
     user.value = data.user
@@ -80,6 +86,6 @@ export const useAuthStore = defineStore('auth', () => {
   return {
     user, loading, ready,
     isAuthenticated, isVerified,
-    login, register, logout, fetchMe, setUser, updateProfile,
+    login, register, logout, fetchMe, setUser, updateProfile, updateMascot,
   }
 })

@@ -22,6 +22,7 @@ class AuthUserResource extends JsonResource
             'email'           => $this->email,
             'role'            => $this->role,
             'avatar'          => $this->avatar,
+            'mascot'          => $this->mascot,
             'plan'            => $this->effectivePlan(),
             'plan_status'     => $this->plan_status,
             'plan_expires_at' => $this->plan_expires_at,

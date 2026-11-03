@@ -16,12 +16,16 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
+    /** Mascotes 3D que a pessoa pode escolher (o primeiro é o padrão). */
+    public const MASCOTS = ['bolinha', 'dino', 'gatinho', 'robo', 'pinguim', 'coruja', 'fantasma', 'polvo', 'sapo', 'cogumelo'];
+
     protected $fillable = [
         'name',
         'display_name',
         'email',
         'password',
         'avatar',
+        'mascot',
         'role',
         'google_id',
         'plan',

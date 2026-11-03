@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Api\Auth;
 use App\Http\Controllers\Api\Auth\Concerns\RespondsWithUser;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ProfileUpdateRequest;
+use App\Models\User;
 use App\Services\AvatarService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
@@ -35,5 +37,14 @@ class ProfileController extends Controller
         $user->update($data);
 
         return $this->userResponse($user->fresh());
+    }
+
+    /** Escolhe o mascote 3D que aparece no Kanban. */
+    public function mascot(Request $request): JsonResponse
+    {
+        $data = $request->validate(['mascot' => ['required', 'string', Rule::in(User::MASCOTS)]]);
+        $request->user()->update(['mascot' => $data['mascot']]);
+
+        return $this->userResponse($request->user()->fresh());
     }
 }

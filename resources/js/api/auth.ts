@@ -31,6 +31,7 @@ export const authApi = {
   logout: () => api.post('/auth/logout'),
   me: () => api.get<AuthUserResponse>('/auth/me'),
   updateProfile: (data: FormData) => api.post<AuthUserResponse>('/auth/profile', data),
+  updateMascot: (mascot: string) => api.put<AuthUserResponse>('/auth/mascot', { mascot }),
 
   // Verificação de e-mail por código
   verifyEmail: (code: string) => api.post<AuthUserResponse>('/auth/email/verify', { code }),

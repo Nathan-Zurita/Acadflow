@@ -3,7 +3,7 @@
     ref="root" :to="to" class="project-hud" :class="{ 'hud-bump': bump, 'hud-alert': overdue > 0, 'hud-small': small }"
     :title="`${progress}% do projeto concluído — abrir a visão geral`"
   >
-    <!-- Mascote do grupo, sentado em cima da esfera -->
+    <!-- Mascote do grupo, em pé ao lado da esfera -->
     <div class="hud-mascot"><MascotBuddy ref="buddy" :mood="mood" /></div>
     <LivingOrbView ref="orb" class="hud-orb" :fraction="fraction" :count="1100" :urgency="urgency" :late="late" :countdown="countdown" />
     <span class="hud-caption">
@@ -71,8 +71,9 @@ defineExpose({ absorb, surprise: (text?: string) => buddy.value?.surprise(text) 
   transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s;
 }
 .project-hud:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 24px 60px -18px rgb(123 77 255 / 0.55); }
-.hud-mascot { position: absolute; left: 50%; bottom: calc(100% - 1.4rem); width: 8rem; height: 8rem; transform: translateX(-50%); z-index: 2; }
-.hud-small .hud-mascot { width: 5.5rem; height: 5.5rem; bottom: calc(100% - 1rem); }
+/* Mascote em pé no "chão", à esquerda da esfera */
+.hud-mascot { position: absolute; right: calc(100% + 0.25rem); bottom: -0.6rem; width: 8.5rem; height: 8.5rem; z-index: 2; }
+.hud-small .hud-mascot { width: 5.5rem; height: 5.5rem; bottom: -0.4rem; }
 .hud-orb { width: 100%; height: 8rem; }
 .hud-caption { font-size: 12px; color: rgb(var(--d-300)); text-align: center; line-height: 1.3; }
 .hud-caption strong { color: rgb(var(--ink-strong)); font-weight: 800; }

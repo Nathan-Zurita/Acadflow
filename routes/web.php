@@ -49,6 +49,7 @@ Route::prefix('api/auth')->name('auth.')->group(function () {
         // Exigem e-mail verificado.
         Route::middleware('verified')->group(function () {
             Route::post('profile', [ProfileController::class, 'update'])->name('profile');
+            Route::put('mascot', [ProfileController::class, 'mascot'])->name('mascot');
             Route::put('password', [PasswordController::class, 'update'])->name('password.update');
 
             Route::post('email/change', [EmailChangeController::class, 'request'])
