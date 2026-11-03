@@ -189,7 +189,6 @@
         Quadro em branco. Escolha uma ferramenta lá em cima e clique no quadro, ou comece por um <strong>Modelo</strong>.
         <span>Todo mundo do grupo vê ao vivo.</span>
       </p>
-      <p v-else-if="tool !== 'move' && tool !== 'pen'" class="bd-hint">{{ tool === 'eraser' ? ERASERS.find(m => m.k === eraserMode)?.t : TOOL_HINT[tool] }}</p>
       <OnlineAvatars :members="presence.members.value" :me-id="presence.meId" class="bd-online" />
     </div>
   </div>
@@ -227,12 +226,6 @@ const TOOLS: { k: Tool; l: string; key: string; icon: string }[] = [
   { k: 'pen', l: 'Caneta', key: 'P', icon: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>' },
   { k: 'eraser', l: 'Borracha', key: 'E', icon: '<path d="M8 20h12"/><path d="M5 15l9-9 5 5-8 8H8z"/>' },
 ]
-const TOOL_HINT: Record<Tool, string> = {
-  move: '', note: 'Clique no quadro para colar um post-it', shape: 'Clique no quadro para criar a forma',
-  text: 'Clique no quadro para escrever', list: 'Clique no quadro para criar uma lista',
-  arrow: 'Arraste de um item até outro: a seta gruda nos dois', section: 'Clique no quadro para criar uma seção (fica atrás de tudo)',
-  pen: '', eraser: 'Passe por cima do que quer apagar',
-}
 type EraserMode = 'whole' | 'part'
 const ERASERS: { k: EraserMode; l: string; t: string; icon: string }[] = [
   { k: 'whole', l: 'Inteira', t: 'Passe por cima: o que você tocar some inteiro', icon: '<path d="M8 20h12"/><path d="M5 15l9-9 5 5-8 8H8z"/><path d="m10 10 5 5"/>' },
@@ -1095,7 +1088,6 @@ onBeforeUnmount(() => { commitEditing(); removeEventListener('keydown', onKey); 
 .bd-empty { position: absolute; left: 50%; top: 50%; translate: -50% -50%; max-width: 28rem; text-align: center; font-size: 14px; color: rgb(var(--d-400)); pointer-events: none; }
 .bd-empty strong { color: rgb(var(--ink-strong)); }
 .bd-empty span { display: block; margin-top: 0.3rem; font-size: 12px; color: rgb(var(--d-500)); }
-.bd-hint { position: absolute; left: 50%; bottom: 0.9rem; translate: -50% 0; z-index: 5; padding: 0.35rem 0.8rem; border-radius: 999px; font-size: 12px; font-weight: 600; color: rgb(var(--ink-strong)); background: rgb(var(--d-900) / 0.85); border: 1px solid rgb(var(--d-700)); pointer-events: none; white-space: nowrap; }
 .bd-online { position: absolute; right: 0.9rem; bottom: 0.9rem; z-index: 5; }
 :global(html[data-theme="light"] .bd-stage) { background-color: #fbfaff; }
 </style>
