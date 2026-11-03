@@ -62,4 +62,11 @@ return [
         'enable_callback' => env('ASAAS_ENABLE_CALLBACK', false),
     ],
 
+    // Estatísticas de uso anônimas (sem cookies). Em produção usa o site do AcadFlow
+    // no GoatCounter; em desenvolvimento e testes fica desligado, a menos que
+    // GOATCOUNTER_URL seja definida (vazia também desliga).
+    'goatcounter' => [
+        'url' => env('GOATCOUNTER_URL', env('APP_ENV') === 'production' ? 'https://acadflow-nz.goatcounter.com/count' : null),
+    ],
+
 ];

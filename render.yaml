@@ -25,6 +25,9 @@ services:
         sync: false
       - key: APP_LOCALE
         value: pt_BR
+      # Estatísticas de uso anônimas (GoatCounter, sem cookies)
+      - key: GOATCOUNTER_URL
+        value: https://acadflow-nz.goatcounter.com/count
       - key: LOG_CHANNEL
         value: stderr
       - key: LOG_LEVEL

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { trackPageview } from '@/analytics'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -195,6 +196,11 @@ router.beforeEach(async (to) => {
   if (to.name === 'verify-email' && auth.isVerified) {
     return '/'
   }
+})
+
+// Estatística de uso (GoatCounter): conta a tela final, depois de redirects e guards.
+router.afterEach((to, _from, failure) => {
+  if (!failure) trackPageview(to)
 })
 
 /*

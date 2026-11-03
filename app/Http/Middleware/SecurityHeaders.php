@@ -58,15 +58,23 @@ class SecurityHeaders
             $connect[] = 'https://sockjs-'.$cluster.'.pusher.com';
         }
 
+        // GoatCounter (estatísticas anônimas): o script vem do CDN dele e a contagem
+        // vai para o subdomínio configurado. Só entra na política quando está ligado.
+        $scripts = ['\'self\'', '\'sha256-94Zed7n3ALfY5okGF86advHPcJUmV//5K4glNkYG4Ak=\''];
+        if (($gc = config('services.goatcounter.url')) && ($gcHost = parse_url($gc, PHP_URL_HOST))) {
+            $scripts[] = 'https://gc.zgo.at';
+            $connect[] = 'https://'.$gcHost;
+        }
+
         $directives = [
             "default-src 'self'",
             "base-uri 'self'",
             "object-src 'none'",
             "frame-ancestors 'none'",
             "form-action 'self'",
-            // Hash do script inline do app.blade.php que aplica o tema antes de pintar
+            // O hash é do script inline do app.blade.php que aplica o tema antes de pintar
             // (se o script mudar, recalcule: base64 do SHA-256 do conteúdo exato).
-            "script-src 'self' 'sha256-94Zed7n3ALfY5okGF86advHPcJUmV//5K4glNkYG4Ak='",
+            'script-src '.implode(' ', $scripts),
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' https://fonts.gstatic.com data:",
             "img-src 'self' data: blob: https:",

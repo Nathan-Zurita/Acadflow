@@ -1,5 +1,5 @@
 <template>
-  <LegalDocument title="Política de Privacidade" updated-at="6 de julho de 2026">
+  <LegalDocument title="Política de Privacidade" updated-at="3 de novembro de 2026">
     <p>
       Esta Política descreve como o <strong>AcadFlow</strong> coleta, utiliza, armazena e protege
       os seus dados pessoais, em conformidade com a <strong>Lei Geral de Proteção de Dados
@@ -12,6 +12,10 @@
       <li><strong>Uso:</strong> projetos, tarefas, arquivos, notas e demais conteúdos que você cria;</li>
       <li><strong>Técnicos:</strong> endereço IP, dispositivo, navegador e registros de acesso, para segurança;</li>
       <li><strong>Login social:</strong> caso use o Google, recebemos nome e e-mail autorizados por você.</li>
+      <li><strong>Estatísticas de uso:</strong> contamos de forma anônima quais telas são acessadas
+        (por exemplo, "Kanban"), o tipo de navegador e o site de origem, usando o GoatCounter. Não
+        usamos cookies para isso, não registramos seu nome, e-mail ou o conteúdo dos seus projetos, e
+        não é possível identificar você a partir dessas estatísticas.</li>
     </ul>
 
     <h2>2. Como usamos os dados</h2>
@@ -33,7 +37,7 @@
     <h2>4. Compartilhamento</h2>
     <p>
       Não vendemos seus dados. Podemos compartilhá-los apenas com fornecedores essenciais à
-      operação (hospedagem, envio de e-mails, processamento de pagamentos), que atuam sob
+      operação (hospedagem, envio de e-mails, processamento de pagamentos, estatísticas de uso anônimas), que atuam sob
       obrigações de confidencialidade e segurança.
     </p>
 

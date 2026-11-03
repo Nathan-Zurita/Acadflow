@@ -28,6 +28,10 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ $og['title'] }}">
     <meta name="twitter:description" content="{{ $og['description'] }}">
+    {{-- Estatísticas anônimas (GoatCounter): só liga quando GOATCOUNTER_URL está definida --}}
+    @if ($goatcounter = config('services.goatcounter.url'))
+    <meta name="goatcounter" content="{{ $goatcounter }}">
+    @endif
     {{-- Tema (claro/noturno) aplicado antes de pintar, para não piscar --}}
     <script>try { var t = localStorage.getItem('acadflow-theme'); document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
