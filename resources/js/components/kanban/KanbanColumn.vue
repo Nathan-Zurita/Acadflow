@@ -21,11 +21,10 @@
     </div>
 
     <!-- Lista da coluna. O arraste é do próprio Kanban (KanbanPage): enquanto se
-         arrasta, os cartões ficam parados e uma linha mostra onde o cartão vai
-         cair; ao soltar, a coluna se acomoda numa animação só (TransitionGroup). -->
+         arrasta, os cartões ficam parados e a KanbanPage põe aqui a linha que mostra
+         onde o cartão vai cair; ao soltar, a coluna se acomoda numa animação só. -->
     <div
       class="kanban-list relative flex-1 bg-dark-900/50 border border-dark-700/60 rounded-xl p-2 transition-colors min-h-[80px]"
-      :class="{ 'kanban-list-over': dropY !== null }"
     >
       <TransitionGroup name="kc" tag="div" class="space-y-2">
         <KanbanCard
@@ -46,8 +45,6 @@
         />
       </TransitionGroup>
       <p v-if="!tasks.length" class="kanban-empty">Solte uma tarefa aqui</p>
-      <!-- Onde o cartão arrastado vai cair -->
-      <div v-if="dropY !== null" class="kanban-drop-line" :style="{ top: `${dropY}px` }" />
     </div>
   </div>
 </template>
@@ -66,8 +63,6 @@ const props = defineProps<{
   isLeader: boolean
   /** Cartão sendo arrastado (fica apagado no lugar). */
   draggingId?: number | null
-  /** Altura (px, dentro da lista) da linha que mostra onde ele vai cair; null = não é esta coluna. */
-  dropY?: number | null
 }>()
 
 defineEmits<{

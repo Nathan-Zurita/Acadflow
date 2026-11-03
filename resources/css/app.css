@@ -399,7 +399,10 @@ html[data-theme="light"] {
 .kanban-list [data-task-id] { transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.25s, opacity 0.2s, border-color 0.15s; }
 .kanban-list [data-task-id]:hover { transform: translateY(-2px) rotate(-0.4deg); box-shadow: 0 14px 26px -14px rgb(0 0 0 / 0.55); }
 /* A cópia que segue o ponteiro: firme, levemente inclinada, com sombra longa */
-.kanban-ghost-card { cursor: grabbing !important; box-shadow: 0 30px 50px -20px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(var(--accent-500) / 0.35) !important; }
+/* Sem nenhuma transição: a cópia vai exatamente onde o ponteiro está, na hora
+   (a "transition-all" herdada do cartão fazia ela perseguir o mouse com atraso) */
+.kanban-ghost-card, .kanban-ghost-card * { transition: none !important; animation: none !important; }
+.kanban-ghost-card { will-change: transform; cursor: grabbing !important; box-shadow: 0 30px 50px -20px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(var(--accent-500) / 0.35) !important; }
 html[data-theme="light"] .kanban-ghost-card { box-shadow: 0 30px 50px -20px rgb(60 30 140 / 0.55), 0 0 0 1px rgb(var(--accent-500) / 0.3) !important; }
 .kanban-list-over { border-color: rgb(var(--accent-500) / 0.45) !important; background: rgb(var(--accent-600) / 0.06) !important; }
 .kanban-drop-line {

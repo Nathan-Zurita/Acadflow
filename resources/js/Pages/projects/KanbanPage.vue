@@ -106,7 +106,6 @@
         @status-change="handleStatusChange"
         @approval-change="handleApprovalChange"
         :dragging-id="drag?.task.id ?? null"
-        :drop-y="drag?.active && dropCol === col.status ? dropY : null"
         @card-down="onCardDown"
       />
     </div>
@@ -397,10 +396,19 @@ function syntheticMove() {
    segurar um instante pega o cartão (antes disso, mexer o dedo rola a tela). */
 interface CardDrag { task: Task; active: boolean; ox: number; oy: number; ghost: HTMLElement | null; from: TaskStatus }
 const drag = ref<CardDrag | null>(null)
-const dropCol = ref<TaskStatus | null>(null)
-const dropBefore = ref<number | null>(null)
-const dropY = ref(0)
+// A vaga é acompanhada fora do Vue (linha e destaque mexidos direto no DOM):
+// mudar estado reativo a cada movimento redesenhava o Kanban inteiro e pesava.
+let dropCol: TaskStatus | null = null
+let dropBefore: number | null = null
+let dropList: HTMLElement | null = null
+let dropLine: HTMLElement | null = null
 let suppressClick = false
+
+function clearDrop() {
+  dropList?.classList.remove('kanban-list-over')
+  dropLine?.remove()
+  dropCol = null; dropBefore = null; dropList = null; dropLine = null
+}
 
 function moveGhost(x: number, y: number) {
   const d = drag.value
@@ -413,19 +421,24 @@ function trackDrop(x: number, y: number) {
   if (!d?.active) return
   const hit = document.elementFromPoint(x, y) as HTMLElement | null
   const colEl = hit?.closest<HTMLElement>('[data-col-status]')
-  if (!colEl || !boardRef.value?.contains(colEl)) { dropCol.value = null; return }
+  if (!colEl || !boardRef.value?.contains(colEl)) { clearDrop(); return }
   const list = colEl.querySelector<HTMLElement>('.kanban-list')!
   const cards = [...list.querySelectorAll<HTMLElement>('[data-task-id]')].filter(el => Number(el.dataset.taskId) !== d.task.id)
   const after = cards.find(el => { const b = el.getBoundingClientRect(); return y < b.top + b.height / 2 })
   const lr = list.getBoundingClientRect()
-  const status = colEl.dataset.colStatus as TaskStatus
-  const before = after ? Number(after.dataset.taskId) : null
   const top = after ? after.getBoundingClientRect().top - lr.top - 5
     : cards.length ? cards[cards.length - 1].getBoundingClientRect().bottom - lr.top + 3 : 6
-  // Só mexe no estado (e no desenho) quando a vaga muda
-  if (dropCol.value !== status) dropCol.value = status
-  if (dropBefore.value !== before) dropBefore.value = before
-  if (Math.abs(dropY.value - top) > 0.5) dropY.value = top
+  dropCol = colEl.dataset.colStatus as TaskStatus
+  dropBefore = after ? Number(after.dataset.taskId) : null
+  // Linha e destaque: mexidos direto, só quando a coluna muda (e a linha só sobe/desce)
+  if (dropList !== list) {
+    dropList?.classList.remove('kanban-list-over')
+    list.classList.add('kanban-list-over')
+    dropList = list
+    if (!dropLine) { dropLine = document.createElement('div'); dropLine.className = 'kanban-drop-line' }
+    list.appendChild(dropLine)
+  }
+  dropLine!.style.top = `${top}px`
 }
 
 function beginDrag(card: HTMLElement, task: Task, x: number, y: number) {
@@ -497,9 +510,9 @@ function swallowClick(e: MouseEvent) {
 async function finishDrag(drop: boolean) {
   const d = drag.value
   if (!d) return
-  const target = drop && d.active ? dropCol.value : null
-  const before = dropBefore.value
-  dropCol.value = null
+  const target = drop && d.active ? dropCol : null
+  const before = dropBefore
+  clearDrop()
   if (target) {
     // Move no espelho do quadro e salva (status e posição de todas as colunas)
     for (const col of columns.value) {
