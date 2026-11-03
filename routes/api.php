@@ -73,9 +73,10 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
         Route::delete('{project}/members/{userId}', [ProjectController::class, 'removeMember'])->name('members.destroy');
         Route::delete('{project}/leave', [ProjectController::class, 'leave'])->name('leave');
 
-        // Mural (post-its e traços)
+        // Mural (post-its, formas, setas, listas, seções e traços)
         Route::get('{project}/board', [\App\Http\Controllers\Api\BoardController::class, 'index'])->name('board.index');
         Route::post('{project}/board', [\App\Http\Controllers\Api\BoardController::class, 'store'])->name('board.store');
+        Route::post('{project}/board/batch', [\App\Http\Controllers\Api\BoardController::class, 'batch'])->name('board.batch');
         Route::delete('{project}/board', [\App\Http\Controllers\Api\BoardController::class, 'clear'])->name('board.clear');
         Route::patch('{project}/board/{boardItem}', [\App\Http\Controllers\Api\BoardController::class, 'update'])->name('board.update');
         Route::delete('{project}/board/{boardItem}', [\App\Http\Controllers\Api\BoardController::class, 'destroy'])->name('board.destroy');

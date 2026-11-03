@@ -7,12 +7,13 @@ use App\Models\BoardItem;
 use App\Models\Project;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 /**
- * Mural do projeto: qualquer membro cria, move, edita e apaga post-its e traços
- * (é um quadro de todos). Só o líder limpa o mural inteiro. As mudanças vão ao
- * vivo direto entre os navegadores; aqui elas ficam salvas.
+ * Mural do projeto: todos os membros veem tudo e criam à vontade, mas cada um
+ * só move, edita e apaga o que criou; o líder mexe em tudo e limpa o mural.
+ * As mudanças vão ao vivo direto entre os navegadores; aqui elas ficam salvas.
  */
 class BoardController extends Controller
 {
@@ -29,17 +30,52 @@ class BoardController extends Controller
     {
         $this->authorize('view', $project);
         abort_if($project->boardItems()->count() >= self::MAX_ITEMS, 422, 'O mural está cheio. Apague alguns itens para continuar.');
-        $type = $request->validate(['type' => ['required', Rule::in(['note', 'stroke'])]])['type'];
-        $data = $this->validData($request, $type);
+        $type = $request->validate(['type' => ['required', Rule::in(BoardItem::TYPES)]])['type'];
+        $data = $this->validData((array) $request->input('data'), $type);
 
         $item = $project->boardItems()->create([
             'user_id' => $request->user()->id,
             'type' => $type,
             'data' => $data,
-            'z' => (int) $project->boardItems()->max('z') + 1,
+            'z' => $this->zFor($project, $type),
         ]);
 
         return response()->json($this->payload($item->load('author:id,name,display_name')), 201);
+    }
+
+    /** Vários itens de uma vez (modelos prontos, duplicar). Devolve na mesma ordem. */
+    public function batch(Request $request, Project $project): JsonResponse
+    {
+        $this->authorize('view', $project);
+        $list = $request->validate([
+            'items' => ['required', 'array', 'min:1', 'max:40'],
+            'items.*.type' => ['required', Rule::in(BoardItem::TYPES)],
+            'items.*.data' => ['required', 'array'],
+        ])['items'];
+        abort_if($project->boardItems()->count() + count($list) > self::MAX_ITEMS, 422, 'O mural está cheio. Apague alguns itens para continuar.');
+
+        $valid = array_map(fn ($it) => [$it['type'], $this->validData($it['data'], $it['type'])], $list);
+        $created = [];
+        foreach ($valid as [$type, $data]) {
+            $created[] = $project->boardItems()->create([
+                'user_id' => $request->user()->id, 'type' => $type, 'data' => $data, 'z' => $this->zFor($project, $type),
+            ])->load('author:id,name,display_name');
+        }
+
+        return response()->json(array_map(fn ($i) => $this->payload($i), $created), 201);
+    }
+
+    /** Cada um mexe só no que criou; o líder (ou dono) mexe em tudo. */
+    private function ensureCanEdit(Request $request, Project $project, BoardItem $item): void
+    {
+        $user = $request->user();
+        abort_unless($item->user_id === $user->id || $user->can('update', $project), 403, 'Só quem criou (ou o líder) pode mexer nesse item.');
+    }
+
+    /** Seções ficam atrás de tudo; o resto entra por cima. */
+    private function zFor(Project $project, string $type): int
+    {
+        return $type === 'section' ? 0 : (int) $project->boardItems()->max('z') + 1;
     }
 
     /** Move / edita (os campos mandados substituem os antigos) e traz para a frente se pedido. */
@@ -47,9 +83,10 @@ class BoardController extends Controller
     {
         $this->authorize('view', $project);
         abort_unless($boardItem->project_id === $project->id, 404);
-        $data = $this->validData($request, $boardItem->type, partial: true);
+        $this->ensureCanEdit($request, $project, $boardItem);
+        $data = $this->validData((array) $request->input('data'), $boardItem->type, partial: true);
         $boardItem->data = array_merge($boardItem->data, $data);
-        if ($request->boolean('front')) $boardItem->z = (int) $project->boardItems()->max('z') + 1;
+        if ($request->boolean('front') && $boardItem->type !== 'section') $boardItem->z = (int) $project->boardItems()->max('z') + 1;
         $boardItem->save();
 
         return response()->json($this->payload($boardItem->load('author:id,name,display_name')));
@@ -59,6 +96,7 @@ class BoardController extends Controller
     {
         $this->authorize('view', $project);
         abort_unless($boardItem->project_id === $project->id, 404);
+        $this->ensureCanEdit($request, $project, $boardItem);
         $boardItem->delete();
 
         return response()->json(['ok' => true]);
@@ -73,26 +111,46 @@ class BoardController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function validData(Request $request, string $type, bool $partial = false): array
+    /**
+     * Regras de cada tipo. Na edição (partial) só valida o que veio.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function validData(array $data, string $type, bool $partial = false): array
     {
         $req = $partial ? 'sometimes' : 'required';
-        $rules = $type === 'note'
-            ? [
-                'data.x' => [$req, 'numeric', 'between:-100000,100000'],
-                'data.y' => [$req, 'numeric', 'between:-100000,100000'],
-                'data.w' => [$req, 'numeric', 'between:80,600'],
-                'data.h' => [$req, 'numeric', 'between:60,600'],
-                'data.color' => [$req, Rule::in(BoardItem::COLORS)],
-                'data.text' => ['sometimes', 'nullable', 'string', 'max:500'],
-            ]
-            : [
-                'data.points' => [$req, 'array', 'min:4', 'max:4000'],
-                'data.points.*' => ['numeric', 'between:-100000,100000'],
-                'data.color' => [$req, Rule::in(BoardItem::COLORS)],
-                'data.width' => [$req, 'numeric', 'between:1,24'],
-            ];
-        $valid = $request->validate($rules)['data'] ?? [];
+        $coord = [$req, 'numeric', 'between:-100000,100000'];
+        $box = fn (int $minW, int $maxW, int $minH, int $maxH) => [
+            'x' => $coord, 'y' => $coord,
+            'w' => [$req, 'numeric', "between:$minW,$maxW"], 'h' => [$req, 'numeric', "between:$minH,$maxH"],
+            'color' => [$req, Rule::in(BoardItem::COLORS)],
+        ];
+        $task = ['task' => ['sometimes', 'nullable', 'integer']];
+
+        $rules = match ($type) {
+            'note' => $box(80, 600, 60, 600) + ['text' => ['sometimes', 'nullable', 'string', 'max:500']] + $task,
+            'shape' => $box(40, 900, 40, 900) + ['kind' => [$req, Rule::in(['rect', 'ellipse', 'diamond'])], 'text' => ['sometimes', 'nullable', 'string', 'max:300']],
+            'text' => $box(60, 1600, 20, 900) + ['text' => ['sometimes', 'nullable', 'string', 'max:500'], 'size' => [$req, Rule::in(['s', 'm', 'l', 'xl'])]],
+            'list' => $box(160, 600, 100, 900) + $task + [
+                'title' => ['sometimes', 'nullable', 'string', 'max:120'],
+                'items' => ['sometimes', 'array', 'max:20'], 'items.*.t' => ['nullable', 'string', 'max:120'], 'items.*.d' => ['boolean'],
+            ],
+            'section' => $box(200, 4000, 150, 4000) + ['title' => ['sometimes', 'nullable', 'string', 'max:80']],
+            'arrow' => [
+                'x1' => $coord, 'y1' => $coord, 'x2' => $coord, 'y2' => $coord,
+                'from' => ['sometimes', 'nullable', 'integer'], 'to' => ['sometimes', 'nullable', 'integer'],
+                'color' => [$req, Rule::in(BoardItem::COLORS)],
+                'style' => [$req, Rule::in(['straight', 'curve'])], 'head' => [$req, Rule::in(['end', 'both', 'none'])],
+            ],
+            default => [ // stroke
+                'points' => [$req, 'array', 'min:4', 'max:4000'], 'points.*' => ['numeric', 'between:-100000,100000'],
+                'color' => [$req, Rule::in(BoardItem::COLORS)], 'width' => [$req, 'numeric', 'between:1,24'],
+            ],
+        };
+        $valid = Validator::make($data, $rules)->validate();
         if (isset($valid['points'])) $valid['points'] = array_map(fn ($v) => round((float) $v, 1), $valid['points']);
+        if (isset($valid['items'])) $valid['items'] = array_values(array_map(fn ($i) => ['t' => (string) ($i['t'] ?? ''), 'd' => (bool) ($i['d'] ?? false)], $valid['items']));
 
         return $valid;
     }

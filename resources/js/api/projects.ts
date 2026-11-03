@@ -274,21 +274,38 @@ export const pollsApi = {
   remove: (projectId: number, pollId: number) => api.delete(`/projects/${projectId}/polls/${pollId}`),
 }
 
-/** Mural do projeto: post-its e traços de caneta. */
+/** Mural do projeto: post-its, formas, texto, listas, seções, setas e traços. */
 export type BoardColor = 'yellow' | 'pink' | 'blue' | 'green' | 'purple' | 'white' | 'black' | 'red'
-export interface BoardNote { x: number; y: number; w: number; h: number; color: BoardColor; text?: string | null }
-export interface BoardStroke { points: number[]; color: BoardColor; width: number }
+export type BoardType = 'note' | 'stroke' | 'shape' | 'text' | 'list' | 'section' | 'arrow'
+export interface BoardData {
+  // caixas (post-it, forma, texto, lista, seção)
+  x: number; y: number; w: number; h: number
+  color: BoardColor
+  text?: string | null
+  title?: string | null
+  kind?: 'rect' | 'ellipse' | 'diamond'
+  size?: 's' | 'm' | 'l' | 'xl'
+  items?: { t: string; d: boolean }[]
+  task?: number | null
+  // traço
+  points: number[]; width: number
+  // seta
+  x1: number; y1: number; x2: number; y2: number
+  from?: number | null; to?: number | null
+  style?: 'straight' | 'curve'; head?: 'end' | 'both' | 'none'
+}
 export interface BoardItemData {
   id: number
-  type: 'note' | 'stroke'
-  data: BoardNote & BoardStroke
+  type: BoardType
+  data: BoardData
   z: number
   author: { id: number; name: string } | null
 }
 export const boardApi = {
   list: (projectId: number) => api.get<BoardItemData[]>(`/projects/${projectId}/board`),
-  create: (projectId: number, type: 'note' | 'stroke', data: Partial<BoardNote & BoardStroke>) => api.post<BoardItemData>(`/projects/${projectId}/board`, { type, data }),
-  update: (projectId: number, id: number, data: Partial<BoardNote>, front = false) => api.patch<BoardItemData>(`/projects/${projectId}/board/${id}`, { data, front }),
+  create: (projectId: number, type: BoardType, data: Partial<BoardData>) => api.post<BoardItemData>(`/projects/${projectId}/board`, { type, data }),
+  batch: (projectId: number, items: { type: BoardType; data: Partial<BoardData> }[]) => api.post<BoardItemData[]>(`/projects/${projectId}/board/batch`, { items }),
+  update: (projectId: number, id: number, data: Partial<BoardData>, front = false) => api.patch<BoardItemData>(`/projects/${projectId}/board/${id}`, { data, front }),
   remove: (projectId: number, id: number) => api.delete(`/projects/${projectId}/board/${id}`),
   clear: (projectId: number) => api.delete(`/projects/${projectId}/board`),
 }

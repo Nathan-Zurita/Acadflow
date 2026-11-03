@@ -10,6 +10,8 @@ class BoardItem extends Model
 {
     public const COLORS = ['yellow', 'pink', 'blue', 'green', 'purple', 'white', 'black', 'red'];
 
+    public const TYPES = ['note', 'stroke', 'shape', 'text', 'list', 'section', 'arrow'];
+
     protected $fillable = ['project_id', 'user_id', 'type', 'data', 'z'];
 
     protected $casts = ['data' => 'array'];
