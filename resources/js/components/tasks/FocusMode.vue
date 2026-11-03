@@ -1,13 +1,25 @@
 <template>
   <Teleport to="body">
     <Transition name="fm">
-      <div v-if="state.focusOpen" class="fm" :class="state.phase" role="dialog" aria-modal="true" aria-label="Modo foco">
+      <div v-if="state.focusOpen" class="fm" :class="[state.phase, { hg: view === 'hourglass' }]" role="dialog" aria-modal="true" aria-label="Modo foco">
         <div class="fm-bg" aria-hidden="true"><i /><i /><i /></div>
         <div class="fm-flash" :class="{ on: flash }" aria-hidden="true" />
 
         <!-- Esfera que respira; no foco ela sai do caos conforme o tempo passa -->
-        <div class="fm-orb-wrap" :style="{ animationDuration: breathMs + 'ms' }">
+        <div v-if="view === 'orb'" class="fm-orb-wrap" :style="{ animationDuration: breathMs + 'ms' }">
           <LivingOrbView ref="orb" class="fm-orb" :fraction="orbFraction" :count="3800" />
+        </div>
+        <!-- Ou a ampulheta: a areia escorre durante o foco e ela vira na pausa -->
+        <HourglassView
+          v-else class="fm-hourglass" :progress="progress" :running="state.running" :phase="state.phase"
+          title="Arraste para os lados para girar; para cima ou para baixo para virar e recomeçar"
+          @flip="flipRestart"
+        />
+
+        <!-- Escolher o que fica na tela -->
+        <div class="fm-view" role="group" aria-label="Visual do modo foco">
+          <button type="button" :class="{ on: view === 'hourglass' }" @click="setView('hourglass')">Ampulheta</button>
+          <button type="button" :class="{ on: view === 'orb' }" @click="setView('orb')">Esfera</button>
         </div>
 
         <div class="fm-ui">
@@ -44,6 +56,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import LivingOrbView from '@/components/orb/LivingOrbView.vue'
+import HourglassView from '@/components/orb/HourglassView.vue'
 import { confetti } from '@/components/orb/confetti'
 import { usePomodoro } from '@/composables/usePomodoro'
 
@@ -67,6 +80,17 @@ let breathStart = 0
 function exit() {
   closeFocus()
 }
+
+// Ampulheta ou esfera (cada um escolhe; fica lembrado neste navegador)
+const VIEW_KEY = 'acadflow:focus-view'
+const readView = (): 'hourglass' | 'orb' => { try { return localStorage.getItem(VIEW_KEY) === 'orb' ? 'orb' : 'hourglass' } catch { return 'hourglass' } }
+const view = ref<'hourglass' | 'orb'>(readView())
+function setView(v: 'hourglass' | 'orb') {
+  view.value = v
+  try { localStorage.setItem(VIEW_KEY, v) } catch { /* sem armazenamento: só nesta vez */ }
+}
+/** Virou a ampulheta com o mouse: recomeça o foco do zero e já começa a contar. */
+function flipRestart() { reset(); if (!state.running) toggle() }
 
 const onKey = (e: KeyboardEvent) => {
   if (!state.focusOpen) return
@@ -128,6 +152,18 @@ onBeforeUnmount(() => {
 .fm-orb-wrap { position: absolute; inset: 0; display: grid; place-items: center; animation: fm-breathe 8s ease-in-out infinite; }
 .fm-orb { width: min(92vmin, 900px) !important; height: min(92vmin, 900px) !important; opacity: 0.85; }
 @keyframes fm-breathe { 0%, 100% { transform: scale(0.92); } 50% { transform: scale(1.06); } }
+
+/* Com a ampulheta: ela à esquerda e o relógio à direita (no celular, um embaixo do outro) */
+.fm-bg { position: absolute; inset: 0; pointer-events: none; }
+.fm.hg { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; justify-items: center; padding: 0 4vw; }
+.fm-hourglass { position: relative; z-index: 2; width: min(42vw, 460px); height: min(84vh, 760px); }
+@media (max-width: 767px) {
+  .fm.hg { grid-template-columns: 1fr; grid-template-rows: 46vh auto; align-content: center; }
+  .fm-hourglass { width: 70vw; height: 46vh; }
+}
+.fm-view { position: absolute; z-index: 3; top: max(16px, env(safe-area-inset-top)); left: 16px; display: flex; padding: 3px; border-radius: 12px; background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.16); backdrop-filter: blur(10px); }
+.fm-view button { padding: 6px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 700; color: rgb(255 255 255 / 0.7); }
+.fm-view button.on { color: #fff; background: rgb(255 255 255 / 0.16); }
 
 .fm-ui { position: relative; z-index: 2; display: grid; justify-items: center; gap: 10px; text-align: center; pointer-events: none; }
 .fm-ui button { pointer-events: auto; }

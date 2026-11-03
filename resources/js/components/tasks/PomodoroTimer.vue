@@ -19,28 +19,16 @@
       </span>
     </div>
 
-    <!-- Timer circle -->
-    <div class="flex justify-center">
-      <div class="relative w-44 h-44">
-        <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
-          <!-- Background ring -->
-          <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor"
-            class="text-dark-700" stroke-width="6" />
-          <!-- Progress ring -->
-          <circle cx="50" cy="50" r="45" fill="none"
-            :stroke="phaseStyle.stroke"
-            stroke-width="6"
-            stroke-linecap="round"
-            :stroke-dasharray="`${2 * Math.PI * 45}`"
-            :stroke-dashoffset="`${2 * Math.PI * 45 * (1 - progress)}`"
-            class="transition-all duration-1000"
-          />
-        </svg>
-        <!-- Time display -->
-        <div class="absolute inset-0 flex flex-col items-center justify-center">
-          <span class="text-4xl font-bold tabular-nums" :class="phaseStyle.text">{{ display }}</span>
-          <!-- <span class="text-xs text-dark-500 mt-1">{{ remaining }} seg restantes</span> -->
-        </div>
+    <!-- Ampulheta 3D e o tempo -->
+    <div class="flex items-center justify-center gap-5">
+      <HourglassView
+        class="h-56 w-40 shrink-0" :progress="progress" :running="running" :phase="phase"
+        title="Arraste para os lados para girar; para cima ou para baixo para virar e recomeçar"
+        @flip="flipRestart"
+      />
+      <div class="text-center">
+        <span class="block text-4xl font-bold tabular-nums" :class="phaseStyle.text">{{ display }}</span>
+        <span class="mt-1 block text-xs text-dark-500">vire a ampulheta<br>para recomeçar</span>
       </div>
     </div>
 
@@ -117,6 +105,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { POMODORO, usePomodoro } from '@/composables/usePomodoro'
+import HourglassView from '@/components/orb/HourglassView.vue'
 
 const props = defineProps<{
   projectId: number
@@ -146,6 +135,9 @@ const phaseStyle = computed(() => ({
   'short-break': { badge: 'bg-teal-500/15 text-teal-400',  text: 'text-teal-400',  stroke: '#2dd4bf', button: 'bg-teal-500 hover:bg-teal-400' },
   'long-break':  { badge: 'bg-green-500/15 text-green-400', text: 'text-green-400', stroke: '#4ade80', button: 'bg-green-500 hover:bg-green-400' },
 }[phase.value]))
+
+/** Virou a ampulheta com o mouse: recomeça o foco do zero e já começa a contar. */
+function flipRestart() { reset(); toggle() }
 
 function formatMin(seconds: number) {
   return Math.floor(seconds / 60)
