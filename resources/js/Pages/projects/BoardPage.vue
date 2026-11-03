@@ -13,6 +13,14 @@
           <svg viewBox="0 0 24 24" v-html="s.icon" />
         </button>
       </template>
+      <!-- Tipo de borracha -->
+      <template v-if="tool === 'eraser'">
+        <span class="bd-sep" />
+        <button v-for="m in ERASERS" :key="m.k" type="button" class="bd-tool" :class="{ on: eraserMode === m.k }" :title="m.t" :aria-pressed="eraserMode === m.k" @click="eraserMode = m.k">
+          <svg viewBox="0 0 24 24" v-html="m.icon" />
+          <span>{{ m.l }}</span>
+        </button>
+      </template>
       <span class="bd-sep" />
       <button
         v-for="c in COLOR_KEYS" :key="c" type="button" class="bd-color" :class="{ on: color === c }"
@@ -48,7 +56,7 @@
       <div class="bd-world" :style="{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }">
         <!-- Seções (atrás de tudo) -->
         <div
-          v-for="s in sections" :key="s.id" class="bd-section" :class="{ sel: selected === s.id, locked: !canEdit(s) }"
+          v-for="s in sections" :key="s.id" class="bd-section" :class="{ sel: selected === s.id, locked: !canEdit(s), 'erase-hint': eraseHover === s.id }"
           :style="{ ...boxStyle(s), '--c': INK[s.data.color] }"
         >
           <div class="bd-section-head" :data-id="s.id" data-grab>
@@ -66,12 +74,15 @@
             </marker>
           </defs>
           <template v-for="s in strokes" :key="s.id">
-            <path :d="pathOf(s.data.points)" :stroke="INK[s.data.color]" :stroke-width="s.data.width" class="bd-path" :class="{ sel: selected === s.id }" />
-            <path :d="pathOf(s.data.points)" class="bd-hit" :stroke-width="Math.max(14, s.data.width + 10)" :data-id="s.id" />
+            <!-- Enquanto a borracha parcial corta, o traço aparece já em pedaços -->
+            <template v-for="(pts, k) in cutting[s.id] ?? [s.data.points]" :key="k">
+              <path :d="pathOf(pts)" :stroke="INK[s.data.color]" :stroke-width="s.data.width" class="bd-path" :class="{ sel: selected === s.id, 'erase-hint': eraseHover === s.id }" />
+              <path :d="pathOf(pts)" class="bd-hit" :stroke-width="Math.max(14, s.data.width + 10)" :data-id="s.id" />
+            </template>
           </template>
           <template v-for="a in arrows" :key="a.id">
             <path
-              :d="arrowPath(a)" :stroke="INK[a.data.color]" class="bd-path bd-arrow" :class="{ sel: selected === a.id }"
+              :d="arrowPath(a)" :stroke="INK[a.data.color]" class="bd-path bd-arrow" :class="{ sel: selected === a.id, 'erase-hint': eraseHover === a.id }"
               :marker-end="a.data.head !== 'none' ? `url(#ah-${a.data.color})` : undefined"
               :marker-start="a.data.head === 'both' ? `url(#ah-${a.data.color})` : undefined"
             />
@@ -84,7 +95,7 @@
 
         <!-- Caixas: post-its, formas, textos e listas -->
         <div
-          v-for="b in boxes" :key="b.id" class="bd-box" :class="[`t-${b.type}`, `c-${b.data.color}`, { sel: selected === b.id, dragging: drag?.main === b.id, linkable: tool === 'arrow', editing: editing === b.id, locked: !canEdit(b) }]"
+          v-for="b in boxes" :key="b.id" class="bd-box" :class="[`t-${b.type}`, `c-${b.data.color}`, { sel: selected === b.id, dragging: drag?.main === b.id, linkable: tool === 'arrow', editing: editing === b.id, locked: !canEdit(b), 'erase-hint': eraseHover === b.id }]"
           :style="boxStyle(b)" :data-id="b.id" data-grab
         >
           <!-- Post-it -->
@@ -136,6 +147,12 @@
         </div>
       </div>
 
+      <!-- Ponta da borracha -->
+      <span
+        v-if="tool === 'eraser' && eraserPos" class="bd-eraser" :class="eraserMode"
+        :style="{ left: `${eraserPos.x}px`, top: `${eraserPos.y}px`, width: `${eraserMode === 'part' ? ERASER_R * 2 : 16}px`, height: `${eraserMode === 'part' ? ERASER_R * 2 : 16}px` }"
+      />
+
       <!-- Ações do item selecionado -->
       <div v-if="selItem && !drag && !resizing && editing !== selItem.id" class="bd-actions" :style="actionsStyle" @pointerdown.stop>
         <!-- Item de outra pessoa: só mostra de quem é e deixa duplicar -->
@@ -174,7 +191,7 @@
         Quadro em branco. Escolha uma ferramenta lá em cima e clique no quadro, ou comece por um <strong>Modelo</strong>.
         <span>Todo mundo do grupo vê ao vivo.</span>
       </p>
-      <p v-else-if="tool !== 'move'" class="bd-hint">{{ TOOL_HINT[tool] }}</p>
+      <p v-else-if="tool !== 'move'" class="bd-hint">{{ tool === 'eraser' ? ERASERS.find(m => m.k === eraserMode)?.t : TOOL_HINT[tool] }}</p>
       <OnlineAvatars :members="presence.members.value" :me-id="presence.meId" class="bd-online" />
     </div>
   </div>
@@ -218,6 +235,13 @@ const TOOL_HINT: Record<Tool, string> = {
   arrow: 'Arraste de um item até outro: a seta gruda nos dois', section: 'Clique no quadro para criar uma seção (fica atrás de tudo)',
   pen: 'Desenhe à vontade', eraser: 'Passe por cima do que quer apagar',
 }
+type EraserMode = 'whole' | 'part'
+const ERASERS: { k: EraserMode; l: string; t: string; icon: string }[] = [
+  { k: 'whole', l: 'Inteira', t: 'Passe por cima: o que você tocar some inteiro', icon: '<path d="M8 20h12"/><path d="M5 15l9-9 5 5-8 8H8z"/><path d="m10 10 5 5"/>' },
+  { k: 'part', l: 'Só o pedaço', t: 'Passe por cima dos desenhos da caneta: apaga só o pedaço que você tocar', icon: '<path d="M3 12c2-4 4-4 6 0"/><path d="M15 12c2 4 4 4 6 0"/><circle cx="12" cy="12" r="2.2"/>' },
+]
+/** Raio da borracha parcial, em pixels de tela. */
+const ERASER_R = 11
 const SHAPES: { k: 'rect' | 'ellipse' | 'diamond'; l: string; icon: string }[] = [
   { k: 'rect', l: 'Retângulo', icon: '<rect x="4" y="6" width="16" height="12" rx="2"/>' },
   { k: 'ellipse', l: 'Círculo', icon: '<ellipse cx="12" cy="12" rx="8.5" ry="7"/>' },
@@ -254,6 +278,11 @@ const view = reactive({ x: 0, y: 0, z: 1 })
 const stage = ref<HTMLElement | null>(null)
 const selected = ref<number | null>(null)
 const showTemplates = ref(false)
+const eraserMode = ref<EraserMode>('whole')
+const eraserPos = ref<{ x: number; y: number } | null>(null)
+const eraseHover = ref<number | null>(null)
+/** Traços que a borracha parcial está cortando agora: id → pedaços que sobraram. */
+const cutting = reactive<Record<number, number[][]>>({})
 
 const byId = computed(() => new Map(items.value.map(i => [i.id, i])))
 const sections = computed(() => items.value.filter(i => i.type === 'section').sort((a, b) => a.id - b.id))
@@ -275,6 +304,9 @@ const gridStyle = computed(() => {
 })
 
 function setTool(t: Tool) {
+  // Escolher a borracha de novo troca o tipo dela
+  if (t === 'eraser' && tool.value === 'eraser') eraserMode.value = eraserMode.value === 'whole' ? 'part' : 'whole'
+  if (t !== 'eraser') { eraserPos.value = null; eraseHover.value = null }
   tool.value = t; showTemplates.value = false
   if (t !== 'move') selected.value = null
   if ((t === 'text' || t === 'arrow' || t === 'pen') && color.value === 'yellow') color.value = 'white'
@@ -485,7 +517,7 @@ async function onDown(e: PointerEvent) {
 
   if (e.button === 1) { pan = { x: e.clientX - view.x, y: e.clientY - view.y }; return }
   if (tool.value === 'pen') { drawing.value = { points: [w.x, w.y], color: color.value, width: 3.5 / Math.min(1.5, Math.max(0.6, view.z)), key: `${meId}-${Date.now()}` }; return }
-  if (tool.value === 'eraser') { erasing = true; if (id) eraseItem(id); return }
+  if (tool.value === 'eraser') { erasing = true; eraseLast = null; eraseStep(e); return }
   if (tool.value === 'arrow') { arrowDraft.value = { x1: w.x, y1: w.y, x2: w.x, y2: w.y, from: boxAt(e.clientX, e.clientY) }; return }
   if (tool.value !== 'move') { await createAt(tool.value, w.x, w.y); return }
 
@@ -528,6 +560,12 @@ function onMove(e: PointerEvent) {
   if (activePointer !== null && e.pointerId !== activePointer) return
   sendCursor(e)
   const w = toWorld(e)
+  if (tool.value === 'eraser') {
+    const r = stage.value!.getBoundingClientRect()
+    eraserPos.value = { x: e.clientX - r.left, y: e.clientY - r.top }
+    // Antes de apagar inteiro, mostra o que vai sumir
+    if (!erasing) eraseHover.value = eraserMode.value === 'whole' ? itemAt(e.clientX, e.clientY) : null
+  }
   if (pan) { view.x = e.clientX - pan.x; view.y = e.clientY - pan.y; return }
   if (resizing.value) {
     const r = resizing.value, it = byId.value.get(r.id)
@@ -555,21 +593,130 @@ function onMove(e: PointerEvent) {
     if (now - lastInk > 90 && p.length < 3000) { lastInk = now; presence.whisper('board', { op: 'ink', key: drawing.value.key, points: p, c: drawing.value.color, w: drawing.value.width }) }
     return
   }
-  if (erasing) { const id = idOf(targetOf(e)); if (id) eraseItem(id) }
+  if (erasing) eraseStep(e)
 }
-/** Borracha: apaga o que é seu (ou tudo, se for líder); nos dos outros, só avisa. */
-function eraseItem(id: number) {
-  const it = byId.value.get(id)
-  if (!it) return
-  if (canEdit(it)) void remove(id)
-  else lockedWarn(it)
+
+/* ── borracha ───────────────────────────────────────────────────── */
+// Só apaga o que é seu (ou tudo, se for líder); nos dos outros, só avisa.
+let eraseLast: { cx: number; cy: number; wx: number; wy: number } | null = null
+let erasedNow: BoardItemData[] = []
+type Pt = { x: number; y: number }
+
+function eraseStep(e: PointerEvent) {
+  const w = toWorld(e)
+  if (eraserMode.value === 'whole') eraseWholeAlong(e.clientX, e.clientY)
+  else eraseCutAlong(w)
+  eraseLast = { cx: e.clientX, cy: e.clientY, wx: w.x, wy: w.y }
+}
+
+/** Inteira: tudo o que a borracha tocar some (confere vários pontos do caminho, para não pular nada). */
+function eraseWholeAlong(cx: number, cy: number) {
+  const from = eraseLast ?? { cx, cy }
+  const steps = Math.max(1, Math.ceil(Math.hypot(cx - from.cx, cy - from.cy) / 6))
+  for (let s = 1; s <= steps; s++) {
+    const id = itemAt(from.cx + ((cx - from.cx) * s) / steps, from.cy + ((cy - from.cy) * s) / steps)
+    const it = id ? byId.value.get(id) : null
+    if (!it) continue
+    if (!canEdit(it)) { lockedWarn(it); continue }
+    const backup = clone(it)
+    erasedNow.push(backup)
+    removeRaw(it.id).catch(() => { upsert(backup); erasedNow = erasedNow.filter(b => b.id !== backup.id); toast.error('Não foi possível apagar.') })
+  }
+}
+
+/** Parcial: corta os traços da caneta só onde a borracha passa (os pedaços viram traços separados). */
+function eraseCutAlong(w: Pt) {
+  const a = eraseLast ? { x: eraseLast.wx, y: eraseLast.wy } : w
+  const r = ERASER_R / view.z
+  for (const s of strokes.value) {
+    const pad = r + s.data.width / 2
+    const [x0, y0, x1, y1] = bounds(s)
+    if (Math.max(a.x, w.x) < x0 - pad || Math.min(a.x, w.x) > x1 + pad || Math.max(a.y, w.y) < y0 - pad || Math.min(a.y, w.y) > y1 + pad) continue
+    const pieces = cutting[s.id] ?? [densify(s.data.points, r * 0.5)]
+    let hit = false
+    const next = pieces.flatMap(p => { const c = cutPiece(p, a, w, pad); if (c) hit = true; return c ?? [p] })
+    if (!hit) continue
+    if (!canEdit(s)) { lockedWarn(s); continue }
+    cutting[s.id] = next
+  }
+}
+/** Põe pontos a cada `step` no traço (para dar para cortar no meio de um trecho reto). */
+function densify(p: number[], step: number) {
+  let len = 0
+  for (let i = 2; i < p.length; i += 2) len += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1])
+  step = Math.max(step, 0.5, len / 1900) // cada traço guarda no máximo 2000 pontos
+  const out = [p[0], p[1]]
+  for (let i = 2; i < p.length; i += 2) {
+    const x0 = p[i - 2], y0 = p[i - 1], dx = p[i] - x0, dy = p[i + 1] - y0, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / step))
+    for (let k = 1; k <= n; k++) out.push(Math.round((x0 + (dx * k) / n) * 10) / 10, Math.round((y0 + (dy * k) / n) * 10) / 10)
+  }
+  return out
+}
+function distToSeg(px: number, py: number, a: Pt, b: Pt) {
+  const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy
+  const t = l2 ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / l2)) : 0
+  return Math.hypot(px - (a.x + dx * t), py - (a.y + dy * t))
+}
+/** Tira os pontos que a borracha tocou; devolve os pedaços que sobraram (ou null se não tocou). */
+function cutPiece(p: number[], a: Pt, b: Pt, rad: number): number[][] | null {
+  const out: number[][] = []
+  let cur: number[] = [], hit = false
+  for (let i = 0; i < p.length; i += 2) {
+    if (distToSeg(p[i], p[i + 1], a, b) <= rad) { hit = true; if (cur.length >= 4) out.push(cur); cur = [] }
+    else cur.push(p[i], p[i + 1])
+  }
+  if (!hit) return null
+  if (cur.length >= 4) out.push(cur)
+  return out
+}
+
+/** Fim da passada: salva o que foi cortado/apagado e guarda um único "desfazer" para tudo. */
+async function finishErase() {
+  eraseLast = null
+  if (erasedNow.length) {
+    const list = erasedNow
+    erasedNow = []
+    pushUndo(async () => {
+      for (let k = 0; k < list.length; k += 40) await createMany(list.slice(k, k + 40).map(b => ({ type: b.type, data: clone(b.data) })))
+    })
+  }
+  const ids = Object.keys(cutting).map(Number)
+  if (!ids.length) return
+  const before: BoardItemData[] = [], made: number[] = []
+  for (const id of ids) {
+    const it = byId.value.get(id), pieces = cutting[id]
+    try {
+      if (!it) continue
+      before.push(clone(it))
+      if (!pieces.length) { await removeRaw(id); continue }
+      await patch(id, { points: pieces[0] }, false, false)
+      for (let k = 1; k < pieces.length; k += 40) {
+        const list = pieces.slice(k, k + 40).map(points => ({ type: 'stroke' as BoardType, data: { points, color: it.data.color, width: it.data.width } }))
+        made.push(...(await createMany(list)).map(n => n.id))
+      }
+    } catch {
+      toast.error('Não foi possível apagar esse pedaço.')
+    } finally {
+      delete cutting[id]
+    }
+  }
+  if (before.length) {
+    pushUndo(async () => {
+      for (const id of made) if (byId.value.has(id)) await removeRaw(id)
+      for (const b of before) {
+        if (byId.value.has(b.id)) await patch(b.id, { points: b.data.points }, false, false)
+        else await create('stroke', b.data, false)
+      }
+    })
+  }
 }
 
 async function onUp(e?: PointerEvent) {
   if (e && activePointer !== null && e.pointerId !== activePointer) return
-  activePointer = null; pan = null; erasing = false
+  activePointer = null; pan = null
   try {
-    if (resizing.value) {
+    if (erasing) { erasing = false; await finishErase() }
+    else if (resizing.value) {
       const r = resizing.value, it = byId.value.get(r.id)
       resizing.value = null
       if (it && (it.data.w !== r.w0 || it.data.h !== r.h0)) { const { w, h } = it.data; it.data.w = r.w0; it.data.h = r.h0; await patch(r.id, { w, h }) }
@@ -607,14 +754,17 @@ async function onUp(e?: PointerEvent) {
     toast.error(err?.response?.data?.message ?? 'Não foi possível salvar.')
   }
 }
-function onLeave() { pan = null }
-function onDblClick(e: MouseEvent) {
-  // Com o ponteiro capturado pelo quadro, o alvo do evento é o próprio quadro: procura pelo ponto
-  let id = idOf(targetOf(e))
-  for (const el of id ? [] : document.elementsFromPoint(e.clientX, e.clientY)) {
-    id = idOf((el as HTMLElement).closest?.('[data-id]') as HTMLElement | null)
-    if (id) break
+function onLeave() { pan = null; eraserPos.value = null; eraseHover.value = null }
+/** Item debaixo de um ponto da tela. Com o ponteiro capturado pelo quadro, o alvo do evento é o próprio quadro. */
+function itemAt(cx: number, cy: number): number | null {
+  for (const el of document.elementsFromPoint(cx, cy)) {
+    const id = idOf((el as HTMLElement).closest?.('[data-id]') as HTMLElement | null)
+    if (id) return id
   }
+  return null
+}
+function onDblClick(e: MouseEvent) {
+  const id = idOf(targetOf(e)) ?? itemAt(e.clientX, e.clientY)
   if (id) {
     const it = byId.value.get(id)
     if (it && BOX_TYPES.has(it.type)) { if (canEdit(it)) void startEdit(it); else lockedWarn(it) }
@@ -773,7 +923,10 @@ onBeforeUnmount(() => { commitEditing(); removeEventListener('keydown', onKey); 
 .bd-stage:active { cursor: grabbing; }
 .bd-stage.tool-pen, .bd-stage.tool-arrow { cursor: crosshair; }
 .bd-stage.tool-note, .bd-stage.tool-shape, .bd-stage.tool-text, .bd-stage.tool-list, .bd-stage.tool-section { cursor: copy; }
-.bd-stage.tool-eraser { cursor: cell; }
+.bd-stage.tool-eraser, .bd-stage.tool-eraser * { cursor: none !important; }
+.bd-eraser { position: absolute; z-index: 30; translate: -50% -50%; border-radius: 50%; pointer-events: none; border: 2px solid rgb(255 255 255 / 0.9); background: rgb(255 255 255 / 0.12); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4); }
+.bd-eraser.whole { border-color: #f87171; background: rgb(248 113 113 / 0.2); }
+.erase-hint { opacity: 0.3; transition: opacity 0.12s; }
 .bd-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .bd-ink { position: absolute; left: 0; top: 0; overflow: visible; z-index: 1; pointer-events: none; }
 .bd-path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
