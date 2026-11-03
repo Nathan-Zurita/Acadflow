@@ -109,6 +109,11 @@ class Project extends Model
         return $this->hasMany(Poll::class);
     }
 
+    public function boardItems(): HasMany
+    {
+        return $this->hasMany(BoardItem::class);
+    }
+
     public function webhooks(): HasMany
     {
         return $this->hasMany(ProjectWebhook::class);

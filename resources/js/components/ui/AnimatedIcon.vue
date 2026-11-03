@@ -56,6 +56,13 @@
       <path d="M9 12h6m-6 4h4m3 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z" />
     </g>
 
+    <!-- BOARD (mural: quadro com um post-it) -->
+    <g v-else-if="name === 'board'">
+      <path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+      <path class="group-hover:-rotate-6 group-hover:-translate-y-[1px]" style="transform-origin: 9.5px 9.5px" d="M7 7h5v5H7z" />
+      <path d="M14 15l3-3" />
+    </g>
+
     <!-- CHART -->
     <template v-else-if="name === 'chart'">
       <path d="M4 20h16" />

@@ -73,6 +73,13 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
         Route::delete('{project}/members/{userId}', [ProjectController::class, 'removeMember'])->name('members.destroy');
         Route::delete('{project}/leave', [ProjectController::class, 'leave'])->name('leave');
 
+        // Mural (post-its e traços)
+        Route::get('{project}/board', [\App\Http\Controllers\Api\BoardController::class, 'index'])->name('board.index');
+        Route::post('{project}/board', [\App\Http\Controllers\Api\BoardController::class, 'store'])->name('board.store');
+        Route::delete('{project}/board', [\App\Http\Controllers\Api\BoardController::class, 'clear'])->name('board.clear');
+        Route::patch('{project}/board/{boardItem}', [\App\Http\Controllers\Api\BoardController::class, 'update'])->name('board.update');
+        Route::delete('{project}/board/{boardItem}', [\App\Http\Controllers\Api\BoardController::class, 'destroy'])->name('board.destroy');
+
         // Votação de ideias (bolhas 3D)
         Route::get('{project}/polls', [\App\Http\Controllers\Api\PollController::class, 'index'])->name('polls.index');
         Route::post('{project}/polls', [\App\Http\Controllers\Api\PollController::class, 'store'])->name('polls.store');

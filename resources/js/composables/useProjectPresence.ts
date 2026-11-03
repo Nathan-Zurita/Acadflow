@@ -131,5 +131,16 @@ export function useProjectPresence(projectId: number) {
   }
   function onNudge(cb: (p: NudgeWhisper) => void) { nudgeHandlers.push(cb) }
 
-  return { available: !!channel, meId, members, others, cursors, sendCursor, sendDrag, sendRoulette, onRoulette, sendPoll, onPoll, sendNudge, onNudge }
+  /** Aviso genérico entre os navegadores (ex.: o mural). Vai com quem mandou, nome e cor. */
+  function whisper(event: string, payload: Record<string, unknown>) {
+    if (!channel || !others.value.length) return
+    channel.whisper(event, { ...payload, by: meId, byName: meName, color })
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  function listen<T = any>(event: string, cb: (p: T & { by: number; byName: string; color: string }) => void) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    channel?.listenForWhisper(event, (p: any) => { if (p?.by !== meId) cb(p) })
+  }
+
+  return { available: !!channel, meId, members, others, cursors, sendCursor, sendDrag, sendRoulette, onRoulette, sendPoll, onPoll, sendNudge, onNudge, whisper, listen }
 }

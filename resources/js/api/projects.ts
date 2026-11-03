@@ -273,3 +273,22 @@ export const pollsApi = {
   close: (projectId: number, pollId: number) => api.post<PollData>(`/projects/${projectId}/polls/${pollId}/close`),
   remove: (projectId: number, pollId: number) => api.delete(`/projects/${projectId}/polls/${pollId}`),
 }
+
+/** Mural do projeto: post-its e traços de caneta. */
+export type BoardColor = 'yellow' | 'pink' | 'blue' | 'green' | 'purple' | 'white' | 'black' | 'red'
+export interface BoardNote { x: number; y: number; w: number; h: number; color: BoardColor; text?: string | null }
+export interface BoardStroke { points: number[]; color: BoardColor; width: number }
+export interface BoardItemData {
+  id: number
+  type: 'note' | 'stroke'
+  data: BoardNote & BoardStroke
+  z: number
+  author: { id: number; name: string } | null
+}
+export const boardApi = {
+  list: (projectId: number) => api.get<BoardItemData[]>(`/projects/${projectId}/board`),
+  create: (projectId: number, type: 'note' | 'stroke', data: Partial<BoardNote & BoardStroke>) => api.post<BoardItemData>(`/projects/${projectId}/board`, { type, data }),
+  update: (projectId: number, id: number, data: Partial<BoardNote>, front = false) => api.patch<BoardItemData>(`/projects/${projectId}/board/${id}`, { data, front }),
+  remove: (projectId: number, id: number) => api.delete(`/projects/${projectId}/board/${id}`),
+  clear: (projectId: number) => api.delete(`/projects/${projectId}/board`),
+}
