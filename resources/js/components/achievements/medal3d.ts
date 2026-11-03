@@ -98,7 +98,7 @@ export function createMedal(host: HTMLElement, icon: string, tier: string) {
       cancelAnimationFrame(raf)
       removeEventListener('pointermove', onMove); removeEventListener('resize', resize)
       ;[face, sideMat, faceMat, coinGeo, rimGeo, rimMat].forEach(d => d.dispose())
-      renderer.dispose(); canvas.remove()
+      renderer.dispose(); renderer.forceContextLoss(); canvas.remove()
     },
   }
 }

@@ -161,6 +161,7 @@ export class Timeline {
     for (const s of this.sparks) { s.pts.geometry.dispose(); (s.pts.material as PointsMaterial).dispose() }
     this.disposables.forEach(d => d.dispose())
     this.renderer.dispose()
+    this.renderer.forceContextLoss() // devolve na hora a vaga de 3D do navegador (o limite é ~16 por página)
     this.renderer.domElement.remove()
   }
 

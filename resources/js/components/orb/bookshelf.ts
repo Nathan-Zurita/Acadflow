@@ -182,6 +182,7 @@ export class Bookshelf {
     this.off.forEach(f => f())
     this.disposables.forEach(d => d.dispose())
     this.renderer.dispose()
+    this.renderer.forceContextLoss() // devolve na hora a vaga de 3D do navegador (o limite é ~16 por página)
     this.renderer.domElement.remove()
   }
 

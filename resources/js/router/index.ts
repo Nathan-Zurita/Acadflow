@@ -1,5 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useProjectsStore } from '@/stores/projects'
+import { useToast } from '@/composables/useToast'
 import { trackPageview } from '@/analytics'
 
 const router = createRouter({
@@ -195,6 +197,26 @@ router.beforeEach(async (to) => {
   // Já verificado não precisa da tela de verificação.
   if (to.name === 'verify-email' && auth.isVerified) {
     return '/'
+  }
+
+  // Telas de um projeto: se ele não existe mais ou a pessoa não faz parte dele
+  // (link antigo, projeto apagado, saiu do grupo), volta para a lista com um
+  // aviso, em vez de abrir um Kanban/mural vazio que parece ser dela.
+  const projectId = Number(to.params.id)
+  if (to.path.startsWith('/projects/') && projectId && auth.isAuthenticated && auth.isVerified) {
+    const projects = useProjectsStore()
+    if (projects.currentProject?.id !== projectId) {
+      try {
+        await projects.fetchProject(projectId)
+      } catch (e: any) {
+        const status = e?.response?.status
+        if (status === 404 || status === 403) {
+          useToast().error('Esse projeto não existe mais ou você não faz parte dele.')
+          return '/projects'
+        }
+        // Sem conexão ou erro passageiro: deixa abrir; a própria tela avisa
+      }
+    }
   }
 })
 

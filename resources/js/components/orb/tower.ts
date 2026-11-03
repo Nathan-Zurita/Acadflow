@@ -175,6 +175,7 @@ export class Tower {
     this.geo.dispose(); this.mat.dispose(); this.floorMat.dispose(); this.floor.geometry.dispose()
     this.mesh.dispose()
     this.renderer.dispose()
+    this.renderer.forceContextLoss() // devolve na hora a vaga de 3D do navegador (o limite é ~16 por página)
     this.renderer.domElement.remove()
   }
 

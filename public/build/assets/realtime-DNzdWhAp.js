@@ -1,1 +1,0 @@
-import{Q as e,it as t}from"./vue.runtime.esm-bundler-CvpJGWT0.js";import{s as n}from"./app-BHt28_an.js";e();var r=n(`realtime`,()=>{let e=t(0);function n(){e.value++}return{dashboardStaleTick:e,markDashboardStale:n}});export{r as t};
