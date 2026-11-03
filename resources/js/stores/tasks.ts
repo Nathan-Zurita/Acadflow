@@ -26,7 +26,9 @@ export const useTasksStore = defineStore('tasks', () => {
 
   async function createTask(projectId: number, payload: Partial<Task> & { tag_ids?: number[]; assignee_ids?: number[] }) {
     const { data } = await tasksApi.create(projectId, payload)
-    tasks.value.push(data)
+    // O aviso ao vivo ("tarefa criada") sai antes da resposta e costuma chegar
+    // primeiro: só acrescenta se ainda não estiver na lista (senão duplicava).
+    upsertTask(data)
     return data
   }
 

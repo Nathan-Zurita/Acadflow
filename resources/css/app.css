@@ -392,6 +392,27 @@ html[data-theme="light"] {
    anexado ao <body> (fallbackOnBody), então precisa ser CSS global.
    ===================================================================== */
 
+/* Arraste do Kanban (KanbanPage): o cartão pego fica apagado no lugar, uma
+   linha mostra a vaga e, ao soltar, a coluna se acomoda numa animação só. */
+.kanban-place { opacity: 0.3; transition: opacity 0.2s ease; }
+/* Igual à página inicial: o cartão levanta de leve sob o mouse (com mola) */
+.kanban-list [data-task-id] { transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.25s, opacity 0.2s, border-color 0.15s; }
+.kanban-list [data-task-id]:hover { transform: translateY(-2px) rotate(-0.4deg); box-shadow: 0 14px 26px -14px rgb(0 0 0 / 0.55); }
+/* A cópia que segue o ponteiro: firme, levemente inclinada, com sombra longa */
+.kanban-ghost-card { cursor: grabbing !important; box-shadow: 0 30px 50px -20px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(var(--accent-500) / 0.35) !important; }
+html[data-theme="light"] .kanban-ghost-card { box-shadow: 0 30px 50px -20px rgb(60 30 140 / 0.55), 0 0 0 1px rgb(var(--accent-500) / 0.3) !important; }
+.kanban-list-over { border-color: rgb(var(--accent-500) / 0.45) !important; background: rgb(var(--accent-600) / 0.06) !important; }
+.kanban-drop-line {
+  position: absolute; left: 8px; right: 8px; height: 4px; border-radius: 99px; pointer-events: none; z-index: 3;
+  background: linear-gradient(90deg, #7b4dff, #ff5fa2); box-shadow: 0 0 12px rgb(123 77 255 / 0.5);
+}
+.kanban-empty { margin: 4px; padding: 18px 8px; text-align: center; font-size: 13px; color: rgb(var(--d-500)); border-radius: 12px; border: 1.5px dashed rgb(var(--d-700)); }
+.kc-move { transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.kc-enter-active { animation: kanban-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+.kc-leave-active { display: none; }
+@keyframes kanban-in { from { transform: translateY(-16px) scale(0.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .kc-move { transition: none; } .kc-enter-active { animation: none; } .kanban-drop-line { transition: none; } }
+
 /* Placeholder no destino: uma "moldura" tracejada em accent onde a task cairá */
 .kanban-ghost {
   background: rgb(var(--accent-600) / 0.08) !important;

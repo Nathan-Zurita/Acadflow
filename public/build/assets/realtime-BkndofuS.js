@@ -1,0 +1,1 @@
+import{et as e}from"./runtime-core.esm-bundler-DdCU2TiG.js";import{D as t}from"./app-DST4gaG6.js";var n=t(`realtime`,()=>{let t=e(0);function n(){t.value++}return{dashboardStaleTick:t,markDashboardStale:n}});export{n as t};

@@ -1,1 +1,0 @@
-import{It as e,Nt as t,O as n,w as r,y as i,yt as a,z as o}from"./vue.runtime.esm-bundler-CvpJGWT0.js";n(),a();var s=r({__name:`Icon`,props:{name:{},size:{default:20}},setup(n){return(r,a)=>(o(),i(`span`,{class:`material-symbols-outlined`,style:t({fontSize:`${n.size}px`}),"aria-hidden":`true`},e(n.name),5))}});export{s as t};

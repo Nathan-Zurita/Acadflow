@@ -20,59 +20,40 @@
       </button>
     </div>
 
-    <!-- Drop zone (vuedraggable) — reordena dentro da coluna e move entre colunas -->
-    <draggable
-      :list="tasks"
-      group="kanban"
-      item-key="id"
-      :animation="200"
-      easing="cubic-bezier(0.22, 1, 0.36, 1)"
-      ghost-class="kanban-ghost"
-      chosen-class="kanban-chosen"
-      drag-class="kanban-drag"
-      filter=".kanban-no-drag, select, button, textarea, input, a, option"
-      :prevent-on-filter="false"
-      :scroll="false"
-      :forceFallback="true"
-      :fallbackOnBody="true"
-      :fallbackTolerance="3"
-      :swapThreshold="0.6"
-      :emptyInsertThreshold="34"
-      :delay="80"
-      :delayOnTouchOnly="true"
-      :touchStartThreshold="5"
-      class="flex-1 bg-dark-900/50 border border-dark-700/60 rounded-xl p-2 space-y-2 transition-colors min-h-[80px]"
-      @change="$emit('reorder')"
-      @start="$emit('drag-start', $event)"
-      @end="$emit('drag-end', $event)"
+    <!-- Lista da coluna. O arraste é do próprio Kanban (KanbanPage): enquanto se
+         arrasta, os cartões ficam parados e uma linha mostra onde o cartão vai
+         cair; ao soltar, a coluna se acomoda numa animação só (TransitionGroup). -->
+    <div
+      class="kanban-list relative flex-1 bg-dark-900/50 border border-dark-700/60 rounded-xl p-2 transition-colors min-h-[80px]"
+      :class="{ 'kanban-list-over': dropY !== null }"
     >
-      <template #item="{ element: task, index }">
+      <TransitionGroup name="kc" tag="div" class="space-y-2">
         <KanbanCard
+          v-for="(task, index) in tasks" :key="task.id"
           :data-task-id="task.id"
+          :class="{ 'kanban-place': draggingId === task.id }"
           :task="task"
           :index="index"
           :project-id="projectId"
           :is-leader="isLeader"
           :columns="columns"
+          @pointerdown="(e: PointerEvent) => $emit('card-down', e, task)"
           @click="$emit('task-click', task)"
           @delete="$emit('task-delete', task)"
           @status-change="(status) => $emit('status-change', task, status)"
           @approval-change="(taskId, status, note) => $emit('approval-change', taskId, status, note)"
           @nudge="$emit('task-nudge', task)"
         />
-      </template>
-      <!-- <template #footer>
-        <div v-if="!tasks.length" class="h-16 flex items-center justify-center">
-          <p class="text-xs text-dark-600">Arraste tarefas aqui</p>
-        </div>
-      </template> -->
-    </draggable>
+      </TransitionGroup>
+      <p v-if="!tasks.length" class="kanban-empty">Solte uma tarefa aqui</p>
+      <!-- Onde o cartão arrastado vai cair -->
+      <div v-if="dropY !== null" class="kanban-drop-line" :style="{ top: `${dropY}px` }" />
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import draggable from 'vuedraggable'
 import type { Task, TaskStatus, KanbanColumnDef } from '@/types'
 import KanbanCard from './KanbanCard.vue'
 import Icon from '@/components/ui/Icon.vue'
@@ -83,6 +64,10 @@ const props = defineProps<{
   tasks: Task[]
   projectId: number
   isLeader: boolean
+  /** Cartão sendo arrastado (fica apagado no lugar). */
+  draggingId?: number | null
+  /** Altura (px, dentro da lista) da linha que mostra onde ele vai cair; null = não é esta coluna. */
+  dropY?: number | null
 }>()
 
 defineEmits<{
@@ -92,9 +77,7 @@ defineEmits<{
   (e: 'approval-change', taskId: number, status: string, note?: string): void
   (e: 'task-delete', task: Task): void
   (e: 'task-nudge', task: Task): void
-  (e: 'reorder'): void
-  (e: 'drag-start', evt: { item: HTMLElement }): void
-  (e: 'drag-end', evt: { item: HTMLElement }): void
+  (e: 'card-down', evt: PointerEvent, task: Task): void
 }>()
 
 const pendingCount = computed(() => props.tasks.filter(t => t.approval_status === 'pending').length)

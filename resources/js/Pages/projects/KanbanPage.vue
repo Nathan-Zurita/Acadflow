@@ -91,7 +91,7 @@
     <p v-if="!selectedTask && !showCreate" class="hidden lg:block text-[10px] text-dark-600">Pressione <kbd class="px-1 py-0.5 rounded bg-dark-700 text-dark-400 font-mono">N</kbd> para nova tarefa</p>
 
     <!-- Board -->
-    <div ref="boardRef" class="kanban-board min-h-[60vh]" style="-webkit-overflow-scrolling:touch" @pointermove="shareCursor" @pointerleave="presence.sendCursor(null)">
+    <div ref="boardRef" class="kanban-board min-h-[60vh]" style="-webkit-overflow-scrolling:touch" @pointermove="shareCursor" @pointerleave="presence.sendCursor(null)" @click.capture="swallowClick">
       <KanbanColumn
         v-for="col in columns" :key="col.status"
         :column="col"
@@ -105,9 +105,9 @@
         @quick-add="handleQuickAdd(col.status)"
         @status-change="handleStatusChange"
         @approval-change="handleApprovalChange"
-        @reorder="scheduleBoardPersist"
-        @drag-start="onDragStart"
-        @drag-end="onDragEnd"
+        :dragging-id="drag?.task.id ?? null"
+        :drop-y="drag?.active && dropCol === col.status ? dropY : null"
+        @card-down="onCardDown"
       />
     </div>
 
@@ -385,17 +385,137 @@ function edgeSpeed(dist: number, edge: number) {
   return Math.ceil(Math.min(1, Math.max(0, edge - dist) / edge) * SCROLL_MAX)
 }
 
-// Reemite um movimento sintético para o SortableJS reavaliar a coluna de
-// destino enquanto o quadro rola com o ponteiro parado na borda.
+// O quadro rolou com o ponteiro parado na borda: recalcula onde o cartão cai
 function syntheticMove() {
-  if (ptrX < 0) return
-  try {
-    const opts = { clientX: ptrX, clientY: ptrY, bubbles: true, cancelable: true, view: window }
-    if (typeof PointerEvent === 'function') {
-      document.dispatchEvent(new PointerEvent('pointermove', { ...opts, pointerType: 'touch' }))
+  if (ptrX >= 0) trackDrop(ptrX, ptrY)
+}
+
+/* ── Arrastar cartões (o mesmo jeito do Kanban da página inicial) ───────
+   Enquanto arrasta, nada pula: o cartão pego fica apagado no lugar, uma cópia
+   segue o ponteiro e uma linha mostra onde ele vai cair. Ao soltar, a cópia
+   desliza até a vaga e a coluna se acomoda numa animação só. No toque,
+   segurar um instante pega o cartão (antes disso, mexer o dedo rola a tela). */
+interface CardDrag { task: Task; active: boolean; ox: number; oy: number; ghost: HTMLElement | null; from: TaskStatus }
+const drag = ref<CardDrag | null>(null)
+const dropCol = ref<TaskStatus | null>(null)
+const dropBefore = ref<number | null>(null)
+const dropY = ref(0)
+let suppressClick = false
+
+function moveGhost(x: number, y: number) {
+  const d = drag.value
+  // Mesma pegada da página inicial: a cópia segue o ponteiro levemente inclinada, sem balançar
+  if (d?.ghost) d.ghost.style.transform = `translate(${x - d.ox}px, ${y - d.oy}px) rotate(2.5deg)`
+}
+
+function trackDrop(x: number, y: number) {
+  const d = drag.value
+  if (!d?.active) return
+  const hit = document.elementFromPoint(x, y) as HTMLElement | null
+  const colEl = hit?.closest<HTMLElement>('[data-col-status]')
+  if (!colEl || !boardRef.value?.contains(colEl)) { dropCol.value = null; return }
+  const list = colEl.querySelector<HTMLElement>('.kanban-list')!
+  const cards = [...list.querySelectorAll<HTMLElement>('[data-task-id]')].filter(el => Number(el.dataset.taskId) !== d.task.id)
+  const after = cards.find(el => { const b = el.getBoundingClientRect(); return y < b.top + b.height / 2 })
+  const lr = list.getBoundingClientRect()
+  const status = colEl.dataset.colStatus as TaskStatus
+  const before = after ? Number(after.dataset.taskId) : null
+  const top = after ? after.getBoundingClientRect().top - lr.top - 5
+    : cards.length ? cards[cards.length - 1].getBoundingClientRect().bottom - lr.top + 3 : 6
+  // Só mexe no estado (e no desenho) quando a vaga muda
+  if (dropCol.value !== status) dropCol.value = status
+  if (dropBefore.value !== before) dropBefore.value = before
+  if (Math.abs(dropY.value - top) > 0.5) dropY.value = top
+}
+
+function beginDrag(card: HTMLElement, task: Task, x: number, y: number) {
+  const r = card.getBoundingClientRect()
+  // A cópia que segue o ponteiro fica no body (fora do scroll e das transformações do quadro)
+  const ghost = card.cloneNode(true) as HTMLElement
+  ghost.removeAttribute('data-task-id')
+  ghost.classList.remove('kanban-place')
+  ghost.classList.add('kanban-ghost-card')
+  ghost.style.cssText = `position:fixed;left:0;top:0;width:${r.width}px;margin:0;z-index:80;pointer-events:none;`
+  document.body.appendChild(ghost)
+  drag.value = { task, active: true, ox: x - r.left, oy: y - r.top, ghost, from: task.status }
+  moveGhost(x, y)
+  trackDrop(x, y)
+  onDragStart(task.id)
+}
+
+function onCardDown(e: PointerEvent, task: Task) {
+  if (e.button !== 0 || drag.value) return
+  if ((e.target as HTMLElement).closest('.kanban-no-drag, select, button, textarea, input, a, option, label')) return
+  const card = (e.currentTarget as HTMLElement | null) ?? (e.target as HTMLElement).closest<HTMLElement>('[data-task-id]')
+  if (!card) return
+  const x0 = e.clientX, y0 = e.clientY, pid = e.pointerId
+  let lx = x0, ly = y0
+  let hold: ReturnType<typeof setTimeout> | null = null
+
+  // Só o ponteiro que pegou o cartão conduz o arraste (outro dedo/mouse não interfere)
+  const mv = (ev: PointerEvent) => {
+    if (ev.pointerId !== pid) return
+    lx = ev.clientX; ly = ev.clientY
+    if (e.pointerType === 'touch') {
+      if (hold) { if (Math.abs(lx - x0) + Math.abs(ly - y0) > 8) stop(false); return }
+    } else if (!drag.value) {
+      if (Math.abs(lx - x0) + Math.abs(ly - y0) < 5) return
+      beginDrag(card, task, x0, y0)
     }
-    document.dispatchEvent(new MouseEvent('mousemove', opts))
-  } catch { /* ignora */ }
+    ptrX = lx; ptrY = ly
+    moveGhost(lx, ly)
+    trackDrop(lx, ly)
+  }
+  const up = (ev: PointerEvent) => { if (ev.pointerId === pid) stop(true) }
+  const cancel = (ev: PointerEvent) => { if (ev.pointerId === pid) stop(false) }
+  const stop = (drop: boolean) => {
+    if (hold) clearTimeout(hold)
+    hold = null
+    removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel)
+    if (drag.value?.active) { suppressClick = true; setTimeout(() => { suppressClick = false }, 0) }
+    void finishDrag(drop)
+  }
+
+  if (e.pointerType === 'touch') {
+    hold = setTimeout(() => { hold = null; navigator.vibrate?.(12); beginDrag(card, task, lx, ly) }, 320)
+  } else {
+    e.preventDefault()
+  }
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', cancel)
+}
+
+// No toque, enquanto um cartão é arrastado a página não rola
+const blockTouchScroll = (e: TouchEvent) => { if (drag.value?.active) e.preventDefault() }
+onMounted(() => addEventListener('touchmove', blockTouchScroll, { passive: false }))
+onUnmounted(() => { removeEventListener('touchmove', blockTouchScroll); drag.value?.ghost?.remove() })
+
+// Depois de arrastar, o clique de soltar não abre a tarefa
+function swallowClick(e: MouseEvent) {
+  if (suppressClick) { e.stopPropagation(); e.preventDefault(); suppressClick = false }
+}
+
+async function finishDrag(drop: boolean) {
+  const d = drag.value
+  if (!d) return
+  const target = drop && d.active ? dropCol.value : null
+  const before = dropBefore.value
+  dropCol.value = null
+  if (target) {
+    // Move no espelho do quadro e salva (status e posição de todas as colunas)
+    for (const col of columns.value) {
+      const i = board[col.status]?.findIndex(t => t.id === d.task.id) ?? -1
+      if (i >= 0) board[col.status].splice(i, 1)
+    }
+    const list = board[target] ?? (board[target] = [])
+    const at = before != null ? list.findIndex(t => t.id === before) : -1
+    list.splice(at < 0 ? list.length : at, 0, d.task)
+    scheduleBoardPersist()
+  }
+  onDragEnd()
+  // Como na página inicial: a cópia some na hora e o cartão "brota" na vaga
+  // (outra coluna) ou desliza até ela (mesma coluna), pelas animações da lista.
+  d.ghost?.remove()
+  drag.value = null
 }
 
 function autoScrollFrame() {
@@ -422,20 +542,6 @@ function autoScrollFrame() {
   dragRAF = requestAnimationFrame(autoScrollFrame)
 }
 
-/* Inclinação do cartão arrastado conforme a velocidade do ponteiro */
-let tiltRAF = 0, tiltLastX = -1, tiltV = 0, tiltCur = 0
-function tiltLoop() {
-  if (ptrX >= 0) {
-    if (tiltLastX < 0) tiltLastX = ptrX
-    tiltV += ((ptrX - tiltLastX) * 0.9 - tiltV) * 0.25
-    tiltLastX = ptrX
-  }
-  tiltCur += (Math.max(-14, Math.min(14, tiltV)) - tiltCur) * 0.2
-  tiltV *= 0.85
-  const el = document.querySelector<HTMLElement>('.kanban-drag')
-  if (el) el.style.rotate = `${(2 + tiltCur).toFixed(2)}deg`
-  tiltRAF = requestAnimationFrame(tiltLoop)
-}
 
 /* ── Presença ao vivo: meu cursor e o cartão que estou arrastando ── */
 const presence = useProjectPresence(projectId)
@@ -488,12 +594,9 @@ function shareCursor(e: PointerEvent) {
   presence.sendCursor(col.dataset.colStatus ?? null, (e.clientX - r.left) / r.width, e.clientY - r.top)
 }
 
-function onDragStart(evt?: { item: HTMLElement }) {
+function onDragStart(draggedId: number) {
   isDragging = true
-  const draggedId = Number(evt?.item?.dataset.taskId)
-  if (draggedId) presence.sendDrag(draggedId)
-  tiltLastX = -1; tiltV = 0; tiltCur = 0
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) tiltRAF = requestAnimationFrame(tiltLoop)
+  presence.sendDrag(draggedId)
   ptrX = -1; ptrY = -1
   vScroller = boardRef.value?.closest('main') ?? null
   // desliga o scroll-snap durante o arraste para o autoscroll ficar suave
@@ -505,16 +608,9 @@ function onDragStart(evt?: { item: HTMLElement }) {
   if (dragRAF == null) dragRAF = requestAnimationFrame(autoScrollFrame)
 }
 
-function onDragEnd(evt?: { item: HTMLElement }) {
+function onDragEnd() {
+  if (isDragging) presence.sendDrag(null)
   isDragging = false
-  presence.sendDrag(null)
-  cancelAnimationFrame(tiltRAF)
-  // O cartão "cai" no lugar com mola
-  const item = evt?.item
-  if (item) {
-    item.classList.remove('kanban-land'); void item.offsetWidth; item.classList.add('kanban-land')
-    item.addEventListener('animationend', () => item.classList.remove('kanban-land'), { once: true })
-  }
   if (dragRAF != null) { cancelAnimationFrame(dragRAF); dragRAF = null }
   if (boardRef.value) boardRef.value.style.scrollSnapType = ''
   window.removeEventListener('pointermove', readPointer, CAP)
