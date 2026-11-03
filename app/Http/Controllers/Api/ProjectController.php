@@ -284,6 +284,8 @@ class ProjectController extends Controller
             ]),
             'tasks_count' => $project->tasks_count ?? $project->tasks()->count(),
             'is_owner' => $project->owner_id === $userId,
+            // Cursores ao vivo gastam muitas mensagens no tempo real: só nos planos pagos do dono.
+            'live_cursors' => (bool) $project->owner?->hasFeature('live_cursors'),
             'created_at' => $project->created_at,
         ];
     }

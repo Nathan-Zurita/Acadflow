@@ -59,11 +59,15 @@
             <input id="ai-3" v-model="dueDate" type="date" class="input" />
           </div>
 
+          <p v-if="aiLocked" class="text-sm text-amber-300 bg-amber-400/10 border border-amber-400/20 rounded-lg px-3 py-2">
+            A IA que monta o plano do trabalho faz parte dos planos Pro e Ultra.
+            <router-link to="/settings/plans" class="underline font-medium" @click="$emit('close')">Ver planos</router-link>
+          </p>
           <p v-if="error" class="text-sm text-red-400 bg-red-400/10 border border-red-400/20 rounded-lg px-3 py-2">{{ error }}</p>
 
           <div class="flex gap-3 pt-1">
             <button @click="$emit('close')" class="btn-secondary flex-1 justify-center">Cancelar</button>
-            <button @click="generate" :disabled="generating || (!content.trim() && !file)" class="btn-primary flex-1 justify-center disabled:opacity-50">
+            <button @click="generate" :disabled="aiLocked || generating || (!content.trim() && !file)" class="btn-primary flex-1 justify-center disabled:opacity-50">
               <span v-if="generating" class="flex items-center gap-2">
                 <span class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                 Gerando...
@@ -148,6 +152,7 @@
 import { ref, computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useProjectsStore } from '@/stores/projects'
+import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { aiApi, type AiPlanTask } from '@/api/projects'
 import LivingOrbView from '@/components/orb/LivingOrbView.vue'
@@ -160,8 +165,11 @@ const emit = defineEmits(['close', 'created'])
 const projectsStore = useProjectsStore()
 const { currentProject } = storeToRefs(projectsStore)
 const toast = useToast()
+const auth = useAuthStore()
 
 const members = computed(() => currentProject.value?.members ?? [])
+// O plano grátis não tem IA (config/plans.php); `plan` já vem como o plano efetivo.
+const aiLocked = computed(() => (auth.user?.plan ?? 'free') === 'free')
 
 const orbRef = ref<InstanceType<typeof LivingOrbView> | null>(null)
 const orbBox = ref<HTMLElement | null>(null)

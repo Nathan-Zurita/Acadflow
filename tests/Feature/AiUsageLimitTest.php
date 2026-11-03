@@ -16,7 +16,10 @@ test('free user is blocked after the monthly ai limit', function () {
 
 test('successful generation counts usage and resets on a new month', function () {
     [$leader, $project] = createLeaderAndProject();
-    $leader->forceFill(['plan' => 'free', 'ai_usage_period' => '2020-01', 'ai_usage_count' => 5])->save();
+    $leader->forceFill([
+        'plan' => 'pro', 'plan_status' => 'active', 'plan_expires_at' => now()->addMonth(),
+        'ai_usage_period' => '2020-01', 'ai_usage_count' => 20,
+    ])->save();
 
     $this->mock(AiPlanService::class)->shouldReceive('generatePlan')->once()->andReturn([['title' => 'T']]);
 

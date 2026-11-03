@@ -99,9 +99,28 @@
             <Icon name="check" :size="16" class="text-green-400 flex-shrink-0" />
             {{ formatLimit(plan.limits.members) }} membros por grupo
           </li>
-          <li class="flex items-center gap-2">
+          <li v-if="plan.limits.ai_per_month === 0" class="flex items-center gap-2 text-dark-500">
+            <Icon name="close" :size="16" class="text-dark-500 flex-shrink-0" />
+            IA que monta o plano do trabalho
+          </li>
+          <li v-else class="flex items-center gap-2">
             <Icon name="check" :size="16" class="text-green-400 flex-shrink-0" />
             {{ formatLimit(plan.limits.ai_per_month) }} usos de IA / mês
+            <span v-if="plan.limits.ai_pdf_pages" class="text-dark-400">(PDF até {{ plan.limits.ai_pdf_pages }} págs.)</span>
+          </li>
+          <li class="flex items-center gap-2">
+            <Icon name="check" :size="16" class="text-green-400 flex-shrink-0" />
+            {{ formatStorage(plan.limits.storage_mb) }} de arquivos
+            <span v-if="plan.limits.file_mb" class="text-dark-400">(até {{ plan.limits.file_mb }} MB cada)</span>
+          </li>
+          <li class="flex items-center gap-2" :class="plan.features?.live_cursors ? '' : 'text-dark-500'">
+            <Icon
+              :name="plan.features?.live_cursors ? 'check' : 'close'"
+              :size="16"
+              class="flex-shrink-0"
+              :class="plan.features?.live_cursors ? 'text-green-400' : 'text-dark-500'"
+            />
+            Cursores dos colegas ao vivo
           </li>
         </ul>
 
@@ -215,6 +234,11 @@ function formatDate(iso: string) {
 
 function formatLimit(value: number | null) {
   return value === null ? 'Ilimitados' : value
+}
+
+function formatStorage(mb: number | null) {
+  if (mb === null) return 'Espaço ilimitado'
+  return mb >= 1024 ? `${(mb / 1024).toLocaleString('pt-BR')} GB` : `${mb} MB`
 }
 
 function priceFor(plan: Plan) {

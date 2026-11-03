@@ -42,6 +42,7 @@ class SubscriptionController extends Controller
                 'prices'      => $plan['prices'],
                 'description' => $plan['description'],
                 'limits'      => $plan['limits'],
+                'features'    => $plan['features'] ?? [],
             ])->values(),
         ]);
     }

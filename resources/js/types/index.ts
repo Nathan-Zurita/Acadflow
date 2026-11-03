@@ -31,6 +31,12 @@ export interface Plan {
     projects: number | null
     members: number | null
     ai_per_month: number | null
+    ai_pdf_pages: number | null
+    storage_mb: number | null
+    file_mb: number | null
+  }
+  features: {
+    live_cursors: boolean
   }
 }
 
@@ -46,6 +52,8 @@ export interface Project {
   members: Array<Pick<User, 'id' | 'name' | 'email' | 'avatar'> & { role: string }>
   tasks_count: number
   is_owner: boolean
+  /** Plano do dono libera os cursores ao vivo dos colegas */
+  live_cursors?: boolean
   created_at: string
   risk_level?: 'low' | 'medium' | 'high'
 }

@@ -479,6 +479,8 @@ const cursorList = computed(() => Object.values(remoteCursors).filter(c => Date.
 const liveInk = reactive<Record<string, { points: number[]; color: BoardColor; width: number }>>({})
 let lastCursor = 0
 function sendCursor(e: PointerEvent) {
+  // Cursores ao vivo só no plano pago do dono do grupo (gastam muitas mensagens).
+  if (currentProject.value?.live_cursors === false) return
   const now = Date.now()
   if (now - lastCursor < 80) return
   lastCursor = now

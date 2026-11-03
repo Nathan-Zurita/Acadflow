@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\TaskResource;
 use App\Models\Project;
 use App\Services\AiPlanService;
+use App\Services\PdfPageCounter;
 use App\Services\ProjectService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ class AiPlanController extends Controller
     public function __construct(
         private AiPlanService $aiPlan,
         private ProjectService $projectService,
+        private PdfPageCounter $pdfPages,
     ) {}
 
     /** Gera um preview do plano (NÃO cria nada ainda). */
@@ -41,14 +43,29 @@ class AiPlanController extends Controller
         $used   = $user->ai_usage_period === $period ? (int) $user->ai_usage_count : 0;
         if (! $user->withinLimit('ai_per_month', $used)) {
             return response()->json([
-                'message' => 'Você atingiu o limite de usos de IA do seu plano neste mês. Faça upgrade para continuar.',
+                'message' => $user->limitFor('ai_per_month') === 0
+                    ? 'A IA que monta o plano do trabalho faz parte dos planos Pro e Ultra. Faça upgrade para usar.'
+                    : 'Você atingiu o limite de usos de IA do seu plano neste mês. Faça upgrade para continuar.',
                 'limit_reached' => 'ai_per_month',
             ], 403);
         }
 
         $pdfBase64 = null;
         if ($request->hasFile('file')) {
-            $pdfBase64 = base64_encode(file_get_contents($request->file('file')->getRealPath()));
+            $path = $request->file('file')->getRealPath();
+
+            // Cada página vira tokens na IA: o plano define quantas cabem.
+            // PDF que não dá para contar segue (a própria IA recusa acima de 100).
+            $maxPages = $user->limitFor('ai_pdf_pages');
+            $pages    = $maxPages === null ? null : $this->pdfPages->count($path);
+            if ($pages !== null && $pages > $maxPages) {
+                return response()->json([
+                    'message' => "Este PDF tem {$pages} páginas e o seu plano aceita até {$maxPages} na IA. Envie só as páginas do enunciado ou faça upgrade.",
+                    'limit_reached' => 'ai_pdf_pages',
+                ], 403);
+            }
+
+            $pdfBase64 = base64_encode(file_get_contents($path));
         }
 
         try {

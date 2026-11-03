@@ -121,7 +121,7 @@ services:
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: ANTHROPIC_MODEL
-        value: claude-haiku-4-5
+        value: claude-haiku-5-5
       - key: ASAAS_API_KEY
         sync: false
       - key: ASAAS_BASE_URL

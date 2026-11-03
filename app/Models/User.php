@@ -125,10 +125,14 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Retorna o limite de um recurso para o plano atual.
-     * `null` significa ilimitado.
+     * `null` significa ilimitado. Admin não tem limite (o Ultra tem uso justo).
      */
     public function limitFor(string $key): ?int
     {
+        if ($this->isAdmin()) {
+            return null;
+        }
+
         return $this->planLimits()[$key] ?? null;
     }
 
@@ -138,6 +142,20 @@ class User extends Authenticatable implements MustVerifyEmail
         $limit = $this->limitFor($key);
 
         return $limit === null || $current < $limit;
+    }
+
+    /** Recurso liberado no plano atual (config/plans.php → features)? */
+    public function hasFeature(string $key): bool
+    {
+        $plan = $this->effectivePlan();
+
+        return (bool) config("plans.plans.{$plan}.features.{$key}", false);
+    }
+
+    /** Bytes já usados pelos arquivos dos grupos que o usuário criou. */
+    public function storageUsedBytes(): int
+    {
+        return (int) Attachment::whereIn('project_id', $this->ownedProjects()->select('id'))->sum('size');
     }
 
     public function ownedProjects(): HasMany

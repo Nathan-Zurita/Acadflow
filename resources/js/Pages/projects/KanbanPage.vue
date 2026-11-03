@@ -480,6 +480,8 @@ presence.onRoulette(p => {
 })
 function shareCursor(e: PointerEvent) {
   if (e.pointerType === 'touch') return
+  // Cursores ao vivo só no plano pago do dono do grupo (gastam muitas mensagens).
+  if (currentProject.value?.live_cursors === false) return
   const col = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-col-status]')
   if (!col) { presence.sendCursor(null); return }
   const r = col.getBoundingClientRect()

@@ -125,7 +125,7 @@ GOOGLE_REDIRECT_URI=https://SEU-DOMINIO.laravel.cloud/api/auth/google/callback
 
 # IA (Anthropic)
 ANTHROPIC_API_KEY=...
-ANTHROPIC_MODEL=claude-haiku-4-5
+ANTHROPIC_MODEL=claude-haiku-5-5
 
 # Pagamentos (Asaas)
 ASAAS_API_KEY=...

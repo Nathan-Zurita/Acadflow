@@ -39,13 +39,18 @@ class AiPlanService
         }
         $userBlocks[] = ['type' => 'text', 'text' => $this->buildUserPrompt($project, $text, $dueDate, $members)];
 
+        $model = config('services.anthropic.model', 'claude-haiku-5-5');
+
         try {
             $client  = new Client(apiKey: $apiKey);
             $message = $client->messages->create(
-                model: config('services.anthropic.model', 'claude-haiku-4-5'),
+                model: $model,
                 maxTokens: 8192,
                 system: $this->systemPrompt(),
                 messages: [['role' => 'user', 'content' => $userBlocks]],
+                // Esforço baixo: menos raciocínio cobrado como saída. O Haiku 4.5
+                // não aceita o parâmetro (devolve erro 400), então vai sem ele.
+                outputConfig: str_starts_with($model, 'claude-haiku-4-5') ? null : ['effort' => 'low'],
             );
         } catch (\Throwable $e) {
             $detail = $this->apiErrorMessage($e);

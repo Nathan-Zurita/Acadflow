@@ -9,6 +9,12 @@
 | edite somente aqui. O valor `price` é o que será cobrado no ASAAS (em reais).
 | Use `null` em qualquer limite para significar "ilimitado".
 |
+| Mudar o preço só vale para assinaturas novas: o Asaas guarda o valor de
+| cada assinatura no dia em que ela foi criada.
+|
+| IA (Haiku 5.5): até ~20 páginas o pedido fica abaixo de 100 mil tokens; acima
+| disso o preço por token sobe 5x. Por isso o PDF tem teto de 20 páginas.
+|
 */
 
 return [
@@ -29,7 +35,13 @@ return [
             'limits' => [
                 'projects'      => 2,   // projetos que o usuário pode CRIAR (ser dono)
                 'members'       => 4,   // membros por grupo
-                'ai_per_month'  => 5,   // usos de IA por mês
+                'ai_per_month'  => 0,   // IA só nos planos pagos
+                'ai_pdf_pages'  => 0,   // páginas do PDF enviado para a IA
+                'storage_mb'    => 15,  // espaço total dos arquivos dos grupos do dono
+                'file_mb'       => 5,   // tamanho máximo de cada arquivo
+            ],
+            'features' => [
+                'live_cursors' => false, // cursores dos colegas no Kanban e no mural
             ],
         ],
 
@@ -37,19 +49,25 @@ return [
             'name'        => 'Pro',
             'description' => 'Para grupos que levam os trabalhos a sério.',
             'prices' => [
-                'monthly' => 12.90,
-                'annual'  => 129.00, // 12,90 × 10 (2 meses grátis)
+                'monthly' => 14.90,
+                'annual'  => 149.00, // 14,90 × 10 (2 meses grátis)
             ],
             'limits' => [
-                'projects'      => 10,
-                'members'       => 15,
-                'ai_per_month'  => 50,
+                'projects'      => 5,
+                'members'       => 7,
+                'ai_per_month'  => 20,
+                'ai_pdf_pages'  => 20,
+                'storage_mb'    => 300,
+                'file_mb'       => 25,
+            ],
+            'features' => [
+                'live_cursors' => true,
             ],
         ],
 
         'ultra' => [
             'name'        => 'Ultra Pro',
-            'description' => 'Sem limites. Para quem vive de projetos.',
+            'description' => 'Sem limites de grupo. Para quem vive de projetos.',
             'prices' => [
                 'monthly' => 39.90,
                 'annual'  => 399.00, // 39,90 × 10 (2 meses grátis)
@@ -57,7 +75,13 @@ return [
             'limits' => [
                 'projects'      => null,
                 'members'       => null,
-                'ai_per_month'  => null,
+                'ai_per_month'  => 50,
+                'ai_pdf_pages'  => 20,
+                'storage_mb'    => 1024,
+                'file_mb'       => 50,
+            ],
+            'features' => [
+                'live_cursors' => true,
             ],
         ],
 

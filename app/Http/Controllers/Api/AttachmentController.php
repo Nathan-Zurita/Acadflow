@@ -40,6 +40,26 @@ class AttachmentController extends Controller
         ]);
 
         $file = $request->file('file');
+
+        // Tamanho por arquivo e espaço total seguem o plano do dono do grupo
+        // (o armazenamento grátis do Supabase é de 1 GB para o sistema todo).
+        $owner  = $project->owner;
+        $fileMb = $owner->limitFor('file_mb');
+        if ($fileMb !== null && $file->getSize() > $fileMb * 1024 * 1024) {
+            return response()->json([
+                'message' => "O plano do dono do grupo aceita arquivos de até {$fileMb} MB.",
+                'limit_reached' => 'file_mb',
+            ], 403);
+        }
+
+        $storageMb = $owner->limitFor('storage_mb');
+        if ($storageMb !== null && $owner->storageUsedBytes() + $file->getSize() > $storageMb * 1024 * 1024) {
+            return response()->json([
+                'message' => "Os grupos deste dono já usam todo o espaço do plano ({$storageMb} MB). Apague arquivos antigos ou faça upgrade.",
+                'limit_reached' => 'storage_mb',
+            ], 403);
+        }
+
         $path = $file->store('attachments/' . $project->id, config('filesystems.uploads', 'public'));
 
         $customName = $request->input('name');

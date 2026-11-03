@@ -5,8 +5,9 @@ use App\Models\User;
 test('free group cannot exceed the member limit', function () {
     [$leader, $project] = createLeaderAndProject();
     $leader->forceFill(['plan' => 'free'])->save();
-    // Limite grátis = 4 (líder + 3).
-    User::factory()->count(3)->create()->each(fn ($u) => $project->members()->attach($u->id, ['role' => 'member']));
+    // Enche o grupo até o limite grátis (o líder já conta como membro).
+    $limit = config('plans.plans.free.limits.members');
+    User::factory()->count($limit - 1)->create()->each(fn ($u) => $project->members()->attach($u->id, ['role' => 'member']));
     $extra = User::factory()->create();
 
     $this->actingAs($leader)
@@ -14,7 +15,7 @@ test('free group cannot exceed the member limit', function () {
         ->assertStatus(403)
         ->assertJsonPath('limit_reached', 'members');
 
-    expect($project->members()->count())->toBe(4);
+    expect($project->members()->count())->toBe($limit);
 });
 
 test('free group below the limit can add a member', function () {
