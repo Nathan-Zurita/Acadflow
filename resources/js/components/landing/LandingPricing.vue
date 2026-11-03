@@ -65,8 +65,8 @@ import api from '@/api/client'
 interface CatalogPlan {
   key: string; name: string; description: string
   prices: { monthly: number; annual: number }
-  limits: Record<'projects' | 'members' | 'ai_per_month' | 'ai_pdf_pages' | 'storage_mb' | 'file_mb', number | null>
-  features: { live_cursors?: boolean }
+  limits: Record<'projects' | 'members' | 'ai_per_month' | 'ai_pdf_pages' | 'storage_mb' | 'file_mb' | 'polls', number | null>
+  features: { live_cursors?: boolean; board?: boolean; rehearsal?: boolean }
 }
 
 const plans = ref<CatalogPlan[]>([])
@@ -86,6 +86,9 @@ function featuresOf(p: CatalogPlan) {
     { on: !!l.ai_per_month, text: l.ai_per_month ? `${l.ai_per_month} planos com IA por mês` : 'Plano com IA' },
     { on: !!l.ai_pdf_pages, text: l.ai_pdf_pages ? `IA lê o enunciado em PDF (até ${l.ai_pdf_pages} páginas)` : 'IA lendo o PDF do enunciado' },
     { on: true, text: `${size(l.storage_mb ?? 0)} para arquivos (até ${size(l.file_mb ?? 0)} cada)` },
+    { on: true, text: l.polls === null ? 'Ideias do grupo: votações ilimitadas' : `Ideias do grupo: ${l.polls} votações por projeto` },
+    { on: !!p.features.board, text: 'Mural do grupo para desenhar junto' },
+    { on: !!p.features.rehearsal, text: 'Ensaio da apresentação com relógio do grupo' },
     { on: !!p.features.live_cursors, text: 'Cursores dos colegas ao vivo no Kanban e no mural' },
   ]
 }

@@ -150,6 +150,10 @@ class User extends Authenticatable implements MustVerifyEmail
     /** Recurso liberado no plano atual (config/plans.php → features)? */
     public function hasFeature(string $key): bool
     {
+        if ($this->isAdmin()) {
+            return true;
+        }
+
         $plan = $this->effectivePlan();
 
         return (bool) config("plans.plans.{$plan}.features.{$key}", false);

@@ -36,9 +36,12 @@ export interface Plan {
     ai_pdf_pages: number | null
     storage_mb: number | null
     file_mb: number | null
+    polls?: number | null
   }
   features: {
     live_cursors: boolean
+    board?: boolean
+    rehearsal?: boolean
   }
 }
 
@@ -56,6 +59,8 @@ export interface Project {
   is_owner: boolean
   /** Plano do dono libera os cursores ao vivo dos colegas */
   live_cursors?: boolean
+  /** O que o plano do dono libera para o grupo todo */
+  plan_access?: { board: boolean; rehearsal: boolean; polls_limit: number | null }
   created_at: string
   risk_level?: 'low' | 'medium' | 'high'
 }

@@ -122,14 +122,21 @@
             {{ formatStorage(plan.limits.storage_mb) }} de arquivos
             <span v-if="plan.limits.file_mb" class="text-dark-400">(até {{ plan.limits.file_mb }} MB cada)</span>
           </li>
-          <li class="flex items-center gap-2" :class="plan.features?.live_cursors ? '' : 'text-dark-500'">
+          <li class="flex items-center gap-2">
+            <Icon name="check" :size="16" class="text-green-400 flex-shrink-0" />
+            {{ plan.limits.polls == null ? 'Votações de ideias ilimitadas' : `${plan.limits.polls} votações de ideias por projeto` }}
+          </li>
+          <li
+            v-for="f in ([['board', 'Mural do grupo'], ['rehearsal', 'Ensaio da apresentação'], ['live_cursors', 'Cursores dos colegas ao vivo']] as const)"
+            :key="f[0]" class="flex items-center gap-2" :class="plan.features?.[f[0]] ? '' : 'text-dark-500'"
+          >
             <Icon
-              :name="plan.features?.live_cursors ? 'check' : 'close'"
+              :name="plan.features?.[f[0]] ? 'check' : 'close'"
               :size="16"
               class="flex-shrink-0"
-              :class="plan.features?.live_cursors ? 'text-green-400' : 'text-dark-500'"
+              :class="plan.features?.[f[0]] ? 'text-green-400' : 'text-dark-500'"
             />
-            Cursores dos colegas ao vivo
+            {{ f[1] }}
           </li>
         </ul>
 

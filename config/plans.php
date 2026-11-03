@@ -39,9 +39,13 @@ return [
                 'ai_pdf_pages'  => 0,   // páginas do PDF enviado para a IA
                 'storage_mb'    => 15,  // espaço total dos arquivos dos grupos do dono
                 'file_mb'       => 5,   // tamanho máximo de cada arquivo
+                'polls'         => 3,   // votações de "Ideias do grupo" por projeto
             ],
+            // Valem para o grupo todo: o que conta é o plano do dono do projeto.
             'features' => [
                 'live_cursors' => false, // cursores dos colegas no Kanban e no mural
+                'board'        => false, // mural
+                'rehearsal'    => false, // ensaio da apresentação
             ],
         ],
 
@@ -59,9 +63,12 @@ return [
                 'ai_pdf_pages'  => 20,
                 'storage_mb'    => 300,
                 'file_mb'       => 25,
+                'polls'         => null,
             ],
             'features' => [
                 'live_cursors' => true,
+                'board'        => true,
+                'rehearsal'    => true,
             ],
         ],
 
@@ -79,9 +86,12 @@ return [
                 'ai_pdf_pages'  => 20,
                 'storage_mb'    => 1024,
                 'file_mb'       => 50,
+                'polls'         => null,
             ],
             'features' => [
                 'live_cursors' => true,
+                'board'        => true,
+                'rehearsal'    => true,
             ],
         ],
 

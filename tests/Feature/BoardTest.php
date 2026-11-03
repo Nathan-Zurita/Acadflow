@@ -2,6 +2,9 @@
 
 use App\Models\User;
 
+// Aqui se testa o mural em si; o cadeado do plano Gratuito fica em PlanFeaturesTest.
+beforeEach(fn () => config(['plans.plans.free.features.board' => true]));
+
 it('membros criam, movem e apagam post-its e traços no mural', function () {
     [$leader, $project] = createLeaderAndProject();
     $member = User::factory()->create();

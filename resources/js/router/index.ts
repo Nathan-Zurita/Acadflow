@@ -140,6 +140,7 @@ const router = createRouter({
           path: 'projects/:id/mural',
           name: 'project-board',
           component: () => import('@/Pages/projects/BoardPage.vue'),
+          meta: { planFeature: 'board' },
         },
         {
           path: 'projects/:id/ideias',
@@ -150,6 +151,7 @@ const router = createRouter({
           path: 'projects/:id/ensaio',
           name: 'project-rehearsal',
           component: () => import('@/Pages/projects/RehearsalPage.vue'),
+          meta: { planFeature: 'rehearsal' },
         },
         {
           path: 'projects/:id/raio-x',

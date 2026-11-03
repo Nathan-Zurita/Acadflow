@@ -51,6 +51,28 @@ class Project extends Model
 
     public const MEMBER_LIMIT_MESSAGE = 'Este grupo atingiu o limite de membros do plano do dono. Faça upgrade para adicionar mais.';
 
+    /** Recurso liberado para o grupo? Vale o plano do dono (mural, ensaio...). */
+    public function allows(string $feature): bool
+    {
+        return (bool) $this->owner?->hasFeature($feature);
+    }
+
+    /** Quantas votações de "Ideias do grupo" o plano do dono permite (null = sem limite). */
+    public function pollsLimit(): ?int
+    {
+        return $this->owner ? $this->owner->limitFor('polls') : config('plans.plans.free.limits.polls');
+    }
+
+    /** O que o plano do dono libera para o grupo (o app usa para mostrar o cadeado). */
+    public function planAccess(): array
+    {
+        return [
+            'board' => $this->allows('board'),
+            'rehearsal' => $this->allows('rehearsal'),
+            'polls_limit' => $this->pollsLimit(),
+        ];
+    }
+
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);

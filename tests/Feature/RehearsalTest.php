@@ -2,6 +2,9 @@
 
 use App\Models\User;
 
+// Aqui se testa o ensaio em si; o cadeado do plano Gratuito fica em PlanFeaturesTest.
+beforeEach(fn () => config(['plans.plans.free.features.rehearsal' => true]));
+
 it('monta a ordem do ensaio só com gente do projeto', function () {
     [$leader, $project] = createLeaderAndProject();
     $member = User::factory()->create();

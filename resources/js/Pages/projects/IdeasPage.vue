@@ -5,8 +5,16 @@
       <div>
         <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Ideias do grupo</h1>
         <p class="text-sm text-dark-400">Joguem ideias, cada um tem 3 votos, e a bolha mais cheia vence.</p>
+        <p v-if="pollLimit !== null && loaded" class="ip-quota">
+          {{ Math.min(polls.length, pollLimit) }} de {{ pollLimit }} votações do plano Gratuito
+          <RouterLink to="/settings/plans" class="ip-quota-pro">Ilimitadas no Pro</RouterLink>
+        </p>
       </div>
-      <form class="flex w-full gap-2 sm:w-auto" @submit.prevent="createPoll">
+      <div v-if="atPollLimit" class="ip-full">
+        <span>O grupo já usou as {{ pollLimit }} votações do Gratuito.</span>
+        <RouterLink to="/settings/plans" class="btn-primary shrink-0">Conhecer o Pro</RouterLink>
+      </div>
+      <form v-else class="flex w-full gap-2 sm:w-auto" @submit.prevent="createPoll">
         <input v-model="newTitle" class="input sm:w-72" maxlength="120" placeholder="Nova votação: tema, título, nome do grupo…" aria-label="Título da nova votação">
         <button type="submit" class="btn-primary shrink-0" :disabled="newTitle.trim().length < 3 || busy">Criar</button>
       </form>
@@ -99,6 +107,7 @@ import { confetti } from '@/components/orb/confetti'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useProjectPresence } from '@/composables/useProjectPresence'
 import { useToast } from '@/composables/useToast'
+import { useProjectsStore } from '@/stores/projects'
 
 /**
  * Votação de ideias do projeto: cada ideia é uma bolha 3D que cresce com os
@@ -116,6 +125,10 @@ const busy = ref(false)
 const newTitle = ref('')
 const newIdea = ref('')
 const hovered = ref<number | null>(null)
+
+// No Gratuito o grupo tem um número de votações (vale o plano do dono); no Pro, sem limite.
+const pollLimit = computed(() => useProjectsStore().currentProject?.plan_access?.polls_limit ?? null)
+const atPollLimit = computed(() => pollLimit.value !== null && polls.value.length >= pollLimit.value)
 
 const sortedPolls = computed(() => [...polls.value].sort((a, b) => Number(!!a.closed_at) - Number(!!b.closed_at)))
 const active = computed(() => polls.value.find(p => p.id === activeId.value) ?? null)
@@ -262,6 +275,9 @@ onBeforeUnmount(() => bubbles.value?.destroy())
 </script>
 
 <style scoped>
+.ip-quota { margin-top: 0.35rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 12.5px; font-weight: 600; color: rgb(var(--d-400)); }
+.ip-quota-pro { padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #7b4dff, #ff5fa2); }
+.ip-full { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.55rem 0.6rem 0.55rem 1rem; border-radius: 1rem; font-size: 13.5px; font-weight: 600; color: rgb(var(--ink-strong)); background: rgb(123 77 255 / 0.12); border: 1px solid rgb(123 77 255 / 0.35); }
 .ip-tab {
   display: inline-flex; align-items: center; gap: 0.45rem; max-width: 100%; padding: 0.4rem 0.8rem; border-radius: 999px;
   font-size: 13px; font-weight: 600; color: rgb(var(--d-300)); background: rgb(var(--d-800) / 0.7); border: 1px solid rgb(var(--d-700));

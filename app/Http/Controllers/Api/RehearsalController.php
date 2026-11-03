@@ -27,9 +27,12 @@ use Illuminate\Validation\Rule;
  */
 class RehearsalController extends Controller
 {
+    public const LOCKED = 'O ensaio da apresentação faz parte do plano Pro. O dono do grupo pode assinar para liberar para todo mundo.';
+
     public function show(Request $request, Project $project): JsonResponse
     {
         $this->authorize('view', $project);
+        abort_unless($project->allows('rehearsal'), 403, self::LOCKED);
 
         return response()->json($this->payload($project));
     }
@@ -38,6 +41,7 @@ class RehearsalController extends Controller
     public function plan(Request $request, Project $project): JsonResponse
     {
         $this->authorize('view', $project);
+        abort_unless($project->allows('rehearsal'), 403, self::LOCKED);
         $ids = $this->memberIds($project);
         $data = $request->validate([
             'auto' => ['required', 'boolean'],
@@ -66,6 +70,7 @@ class RehearsalController extends Controller
     public function action(Request $request, Project $project): JsonResponse
     {
         $this->authorize('view', $project);
+        abort_unless($project->allows('rehearsal'), 403, self::LOCKED);
         $action = $request->validate(['action' => ['required', Rule::in(['start', 'next', 'pause', 'resume', 'stop'])]])['action'];
 
         return DB::transaction(function () use ($project, $action) {

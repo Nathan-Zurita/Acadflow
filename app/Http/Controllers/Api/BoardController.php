@@ -19,9 +19,12 @@ class BoardController extends Controller
 {
     private const MAX_ITEMS = 600;
 
+    public const LOCKED = 'O mural faz parte do plano Pro. Quando o dono do grupo assinar, ele volta com tudo que já estava nele.';
+
     public function index(Request $request, Project $project): JsonResponse
     {
         $this->authorize('view', $project);
+        abort_unless($project->allows('board'), 403, self::LOCKED);
 
         return response()->json($project->boardItems()->with('author:id,name,display_name')->orderBy('z')->orderBy('id')->get()->map(fn (BoardItem $i) => $this->payload($i)));
     }
@@ -29,6 +32,7 @@ class BoardController extends Controller
     public function store(Request $request, Project $project): JsonResponse
     {
         $this->authorize('view', $project);
+        abort_unless($project->allows('board'), 403, self::LOCKED);
         abort_if($project->boardItems()->count() >= self::MAX_ITEMS, 422, 'O mural está cheio. Apague alguns itens para continuar.');
         $type = $request->validate(['type' => ['required', Rule::in(BoardItem::TYPES)]])['type'];
         $data = $this->validData((array) $request->input('data'), $type);
@@ -47,6 +51,7 @@ class BoardController extends Controller
     public function batch(Request $request, Project $project): JsonResponse
     {
         $this->authorize('view', $project);
+        abort_unless($project->allows('board'), 403, self::LOCKED);
         $list = $request->validate([
             'items' => ['required', 'array', 'min:1', 'max:40'],
             'items.*.type' => ['required', Rule::in(BoardItem::TYPES)],
@@ -82,6 +87,7 @@ class BoardController extends Controller
     public function update(Request $request, Project $project, BoardItem $boardItem): JsonResponse
     {
         $this->authorize('view', $project);
+        abort_unless($project->allows('board'), 403, self::LOCKED);
         abort_unless($boardItem->project_id === $project->id, 404);
         $this->ensureCanEdit($request, $project, $boardItem);
         $data = $this->validData((array) $request->input('data'), $boardItem->type, partial: true);
@@ -95,6 +101,7 @@ class BoardController extends Controller
     public function destroy(Request $request, Project $project, BoardItem $boardItem): JsonResponse
     {
         $this->authorize('view', $project);
+        abort_unless($project->allows('board'), 403, self::LOCKED);
         abort_unless($boardItem->project_id === $project->id, 404);
         $this->ensureCanEdit($request, $project, $boardItem);
         $boardItem->delete();
@@ -105,6 +112,7 @@ class BoardController extends Controller
     public function clear(Request $request, Project $project): JsonResponse
     {
         $this->authorize('update', $project);
+        abort_unless($project->allows('board'), 403, self::LOCKED);
         $project->boardItems()->delete();
 
         return response()->json(['ok' => true]);

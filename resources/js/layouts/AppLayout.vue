@@ -66,8 +66,12 @@
             <NavItem :to="`/projects/${currentProject.id}/members`" icon="users" label="Membros" />
             <NavItem :to="`/projects/${currentProject.id}/raio-x`" icon="sparkles" label="Raio-X do grupo" />
             <NavItem :to="`/projects/${currentProject.id}/ideias`" icon="crown" label="Ideias do grupo" />
-            <NavItem :to="`/projects/${currentProject.id}/mural`" icon="board" label="Mural" />
-            <NavItem :to="`/projects/${currentProject.id}/ensaio`" icon="baton" label="Ensaio da apresentação" />
+            <NavItem :to="`/projects/${currentProject.id}/mural`" icon="board" label="Mural">
+              <template v-if="currentProject.plan_access?.board === false" #badge><span class="nav-pro">Pro</span></template>
+            </NavItem>
+            <NavItem :to="`/projects/${currentProject.id}/ensaio`" icon="baton" label="Ensaio da apresentação">
+              <template v-if="currentProject.plan_access?.rehearsal === false" #badge><span class="nav-pro">Pro</span></template>
+            </NavItem>
             <NavItem :to="`/projects/${currentProject.id}/files`" icon="paperclip" label="Arquivos" />
             <NavItem :to="`/projects/${currentProject.id}/meetings`" icon="calendar" label="Reuniões" />
             <NavItem :to="`/projects/${currentProject.id}/notes`" icon="notes" label="Notas" />
@@ -170,7 +174,8 @@
                  próxima tela ficava em branco. -->
             <div :key="r.path" class="min-h-full">
               <PageBoundary>
-                <component :is="Component" />
+                <PlanLocked v-if="lockedFeature(r) && currentProject" :feature="lockedFeature(r)!" :project="currentProject" />
+                <component :is="Component" v-else />
               </PageBoundary>
             </div>
           </transition>
@@ -197,6 +202,8 @@ import MedalUnlock from '@/components/achievements/MedalUnlock.vue'
 import FocusMode from '@/components/tasks/FocusMode.vue'
 import TermsUpdateModal from '@/components/legal/TermsUpdateModal.vue'
 import PageBoundary from '@/components/ui/PageBoundary.vue'
+import PlanLocked from '@/components/billing/PlanLocked.vue'
+import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { achievementsState, checkAchievements } from '@/components/achievements/achievements'
 import { useToast } from '@/composables/useToast'
 import { useNotificationsStore } from '@/stores/notifications'
@@ -236,6 +243,14 @@ const searchHint = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAg
 
 const currentProject = computed(() => projectsStore.currentProject)
 const isSettingsActive = computed(() => route.path.startsWith('/settings'))
+
+/** Mural e ensaio são do Pro: sem o plano do dono, a tela vira o cadeado (e a página nem monta). */
+function lockedFeature(r: RouteLocationNormalizedLoaded): 'board' | 'rehearsal' | null {
+  const f = r.meta.planFeature as 'board' | 'rehearsal' | undefined
+  const p = currentProject.value
+  if (!f || !p || String(p.id) !== String(r.params.id)) return null
+  return p.plan_access?.[f] === false ? f : null
+}
 
 const isLeaderOfCurrentProject = computed(() => {
   if (!currentProject.value) return false
@@ -328,3 +343,10 @@ async function handleLogout() {
   window.location.assign('/login')
 }
 </script>
+
+<style scoped>
+.nav-pro {
+  margin-left: auto; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: 0.02em; color: #fff;
+  background: linear-gradient(135deg, #7b4dff, #ff5fa2);
+}
+</style>

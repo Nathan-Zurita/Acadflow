@@ -34,7 +34,10 @@ class PollController extends Controller
     {
         $this->authorize('view', $project);
         $data = $request->validate(['title' => ['required', 'string', 'min:3', 'max:120']]);
-        $poll = $project->polls()->create(['title' => trim($data['title']), 'created_by' => $request->user()->id]);
+        $limit = $project->pollsLimit();
+        abort_if($limit !== null && $project->polls()->count() >= $limit, 422,
+            "No plano Gratuito o grupo cria até {$limit} votações. Com o Pro, são ilimitadas.");
+        $poll =$project->polls()->create(['title' => trim($data['title']), 'created_by' => $request->user()->id]);
 
         return response()->json($this->payload($poll, $request->user(), $project), 201);
     }

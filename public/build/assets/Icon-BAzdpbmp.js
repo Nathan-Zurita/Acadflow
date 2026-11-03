@@ -1,1 +1,0 @@
-import{Dt as e,N as t,Ot as n,_ as r,u as i}from"./runtime-core.esm-bundler-DdCU2TiG.js";var a=r({__name:`Icon`,props:{name:{},size:{default:20}},setup(r){return(a,o)=>(t(),i(`span`,{class:`material-symbols-outlined`,style:e({fontSize:`${r.size}px`}),"aria-hidden":`true`},n(r.name),5))}});export{a as t};
