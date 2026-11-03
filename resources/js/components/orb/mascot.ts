@@ -20,7 +20,7 @@ export type MascotMood = 'neutral' | 'happy' | 'worried' | 'sleepy'
 export type { MascotKind } from './mascotRigs'
 interface MascotOptions { kind?: MascotKind; onPoke?: () => void; interactive?: boolean }
 
-interface Face {
+export interface Face {
   eyes: { pupil: Mesh; shine: Mesh; brow: Mesh; group: Group }[]
   smile: Mesh; o: Mesh; line: Mesh
   cheeks: Mesh[]; drop: Mesh
@@ -235,7 +235,7 @@ export class Mascot {
 }
 
 /** Rosto (olhos, sobrancelhas, bocas, bochechas, gota) nos lugares que o personagem pediu. */
-function buildFace(rig: Rig): Face {
+export function buildFace(rig: Rig): Face {
   const f = rig.face, ink = f.ink ?? '#3b1f6e'
   const disposables: (BufferGeometry | Material)[] = []
   const track = <T extends BufferGeometry | Material>(x: T) => { disposables.push(x); return x }

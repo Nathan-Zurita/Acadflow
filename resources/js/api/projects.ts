@@ -309,3 +309,22 @@ export const boardApi = {
   remove: (projectId: number, id: number) => api.delete(`/projects/${projectId}/board/${id}`),
   clear: (projectId: number) => api.delete(`/projects/${projectId}/board`),
 }
+
+/** Ensaio da apresentação: ordem, tempos, o ensaio rolando (relógio do servidor) e o último resultado. */
+export interface RehearsalSpeaker { user_id: number; seconds: number; topic: string }
+export interface RehearsalLive { index: number; base_at: number; paused_at: number | null; done: number[] }
+export interface RehearsalData {
+  plan: { auto: boolean; speakers: RehearsalSpeaker[] }
+  live: RehearsalLive | null
+  last: { finished_at: string; total: number; speakers: { user_id: number; topic: string; planned: number; actual: number | null }[] } | null
+  members: { id: number; name: string; mascot: string }[]
+  /** Hora do servidor (ms), para todo mundo contar o mesmo tempo. */
+  now: number
+}
+export type RehearsalAction = 'start' | 'next' | 'pause' | 'resume' | 'stop'
+
+export const rehearsalApi = {
+  get: (projectId: number) => api.get<RehearsalData>(`/projects/${projectId}/rehearsal`),
+  plan: (projectId: number, plan: RehearsalData['plan']) => api.put<RehearsalData>(`/projects/${projectId}/rehearsal/plan`, plan),
+  action: (projectId: number, action: RehearsalAction) => api.post<RehearsalData>(`/projects/${projectId}/rehearsal/action`, { action }),
+}

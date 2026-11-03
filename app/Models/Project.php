@@ -27,6 +27,7 @@ class Project extends Model
         return [
             'deadline' => 'date',
             'progress' => 'integer',
+            'rehearsal' => 'array',
         ];
     }
 

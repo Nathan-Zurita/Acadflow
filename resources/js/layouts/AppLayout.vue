@@ -67,6 +67,7 @@
             <NavItem :to="`/projects/${currentProject.id}/raio-x`" icon="sparkles" label="Raio-X do grupo" />
             <NavItem :to="`/projects/${currentProject.id}/ideias`" icon="crown" label="Ideias do grupo" />
             <NavItem :to="`/projects/${currentProject.id}/mural`" icon="board" label="Mural" />
+            <NavItem :to="`/projects/${currentProject.id}/ensaio`" icon="baton" label="Ensaio da apresentação" />
             <NavItem :to="`/projects/${currentProject.id}/files`" icon="paperclip" label="Arquivos" />
             <NavItem :to="`/projects/${currentProject.id}/meetings`" icon="calendar" label="Reuniões" />
             <NavItem :to="`/projects/${currentProject.id}/notes`" icon="notes" label="Notas" />

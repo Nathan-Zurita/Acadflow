@@ -1,0 +1,397 @@
+<template>
+  <div class="space-y-5">
+    <!-- Cabeçalho -->
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Ensaio da apresentação</h1>
+        <p class="text-sm text-dark-400">Combinem a ordem e o tempo de cada um. No ensaio, o bastão passa sozinho quando o tempo acaba, e todo mundo vê o mesmo relógio.</p>
+      </div>
+      <span v-if="data" class="rh-total">Total combinado: <strong>{{ fmt(totalPlanned) }}</strong></span>
+    </div>
+
+    <!-- Palco -->
+    <section class="rh-stage card !p-0">
+      <div ref="stageEl" class="rh-canvas h-[360px] sm:h-[430px]">
+        <!-- Nome de cada um embaixo do pedestal -->
+        <div
+          v-for="(s, i) in speakers" :key="`${s.user_id}-${i}`" :ref="el => { labelEls[i] = el as HTMLElement | null }"
+          class="rh-name" :class="{ active: live && cur.i === i && !cur.finished, done: live && i < cur.i, me: s.user_id === meId }"
+        >
+          <strong>{{ firstName(s.user_id) }}</strong>
+          <span v-if="s.topic" class="rh-name-topic">{{ s.topic }}</span>
+          <span class="rh-name-time">{{ live && i < cur.i ? fmt(cur.done[i] ?? 0) : fmt(s.seconds) }}</span>
+        </div>
+
+        <!-- Cronômetro de quem fala -->
+        <div v-if="live && !cur.finished && current" class="rh-hud" :class="[`m-${moodOf(cur.k)}`, { paused: live.paused_at, over: cur.k > 1, warn: remaining <= 10 && remaining > 0 }]">
+          <p class="rh-hud-who">
+            <span v-if="current.user_id === meId" class="rh-you">Sua vez</span>
+            {{ firstName(current.user_id) }}<template v-if="current.topic"> · {{ current.topic }}</template>
+          </p>
+          <p class="rh-hud-time">{{ cur.k > 1 ? `+${fmt(cur.t - current.seconds)}` : fmt(remaining) }}</p>
+          <p class="rh-hud-sub">
+            <template v-if="live.paused_at">Pausado</template>
+            <template v-else-if="cur.k > 1">Passou do tempo{{ data?.plan.auto ? '' : ', passe a vez quando terminar' }}</template>
+            <template v-else-if="next">Depois: {{ firstName(next.user_id) }}</template>
+            <template v-else>Última parte</template>
+          </p>
+        </div>
+        <p v-if="!speakers.length && loaded" class="rh-empty">Ninguém na ordem ainda. Adicione as pessoas aí embaixo.</p>
+      </div>
+
+      <!-- Linha do ensaio: um pedaço por pessoa, do tamanho do tempo dela -->
+      <div class="rh-bar" aria-hidden="true">
+        <span
+          v-for="(s, i) in speakers" :key="i" class="rh-seg" :class="{ done: live && i < cur.i, active: live && i === cur.i && !cur.finished }"
+          :style="{ flexGrow: s.seconds }"
+        >
+          <i :style="{ width: `${segFill(i) * 100}%` }" />
+        </span>
+      </div>
+
+      <!-- Controles -->
+      <div class="flex flex-wrap items-center gap-2 border-t border-dark-700/70 p-4 sm:p-5">
+        <template v-if="!live">
+          <button type="button" class="btn-primary" :disabled="busy || !speakers.length" @click="act('start')">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+            Começar ensaio
+          </button>
+          <span class="text-xs text-dark-500">Todo mundo do grupo que estiver nesta tela vê ao vivo.</span>
+        </template>
+        <template v-else>
+          <button type="button" class="btn-primary" :disabled="busy" title="Passar a vez (seta para a direita)" @click="act('next')">
+            {{ next ? `Passar para ${firstName(next.user_id)}` : 'Encerrar a última parte' }}
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+          </button>
+          <button type="button" class="btn-secondary" :disabled="busy" title="Pausar ou continuar (espaço)" @click="act(live.paused_at ? 'resume' : 'pause')">
+            {{ live.paused_at ? 'Continuar' : 'Pausar' }}
+          </button>
+          <button type="button" class="btn-secondary ml-auto" :disabled="busy" @click="act('stop')">Terminar ensaio</button>
+        </template>
+      </div>
+    </section>
+
+    <div class="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
+      <!-- Ordem e tempos -->
+      <section class="card space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display text-lg font-extrabold text-strong">Ordem de quem fala</h2>
+            <p class="text-xs text-dark-500">{{ live ? 'Para mudar, termine o ensaio.' : 'Mudou aqui, mudou para todo mundo.' }}</p>
+          </div>
+          <label class="rh-toggle">
+            <input v-model="plan.auto" type="checkbox" :disabled="!!live" @change="queueSave">
+            <span>Passar a vez sozinho quando o tempo acabar</span>
+          </label>
+        </div>
+
+        <ol class="space-y-2">
+          <li v-for="(s, i) in speakers" :key="i" class="rh-row" :class="{ locked: live }">
+            <span class="rh-n">{{ i + 1 }}</span>
+            <select v-model.number="s.user_id" class="input rh-who" :disabled="!!live" :aria-label="`Quem fala na parte ${i + 1}`" @change="queueSave">
+              <option v-for="m in data?.members ?? []" :key="m.id" :value="m.id">{{ m.name }}</option>
+            </select>
+            <input v-model="s.topic" class="input rh-topic" maxlength="80" placeholder="Parte (introdução, resultados…)" :disabled="!!live" @input="queueSave">
+            <div class="rh-time">
+              <button type="button" :disabled="!!live || s.seconds <= 15" aria-label="Menos 15 segundos" @click="bump(s, -15)">−</button>
+              <span>{{ fmt(s.seconds) }}</span>
+              <button type="button" :disabled="!!live || s.seconds >= 3600" aria-label="Mais 15 segundos" @click="bump(s, 15)">+</button>
+            </div>
+            <div class="rh-move">
+              <button type="button" :disabled="!!live || i === 0" aria-label="Subir" @click="move(i, -1)"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6" /></svg></button>
+              <button type="button" :disabled="!!live || i === speakers.length - 1" aria-label="Descer" @click="move(i, 1)"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></button>
+              <button type="button" class="del" :disabled="!!live || speakers.length <= 1" aria-label="Tirar da ordem" @click="removeAt(i)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+            </div>
+          </li>
+        </ol>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="btn-secondary" :disabled="!!live || speakers.length >= 20" @click="addSpeaker">+ Adicionar parte</button>
+          <span class="ml-auto text-xs text-dark-400">Tempo total</span>
+          <input v-model.number="totalMinutes" type="number" min="1" max="180" class="input w-20 text-center" :disabled="!!live" aria-label="Tempo total em minutos">
+          <span class="text-xs text-dark-400">min</span>
+          <button type="button" class="btn-secondary" :disabled="!!live || !speakers.length || !totalMinutes" @click="splitEvenly">Dividir igual</button>
+        </div>
+      </section>
+
+      <!-- Último ensaio -->
+      <section class="card space-y-3">
+        <h2 class="font-display text-lg font-extrabold text-strong">Último ensaio</h2>
+        <template v-if="data?.last">
+          <p class="text-sm text-dark-400">
+            Durou <strong class="text-strong">{{ fmt(data.last.total) }}</strong> de {{ fmt(lastPlanned) }} combinados
+            <span :class="data.last.total > lastPlanned ? 'text-red-400' : 'text-emerald-400'">({{ diffText(data.last.total - lastPlanned) }})</span>
+          </p>
+          <ul class="space-y-2.5">
+            <li v-for="(r, i) in data.last.speakers" :key="i">
+              <div class="flex items-baseline justify-between gap-2 text-sm">
+                <span class="truncate text-strong"><strong>{{ firstName(r.user_id) }}</strong><span v-if="r.topic" class="text-dark-400"> · {{ r.topic }}</span></span>
+                <span v-if="r.actual === null" class="shrink-0 text-xs text-dark-500">não chegou a falar</span>
+                <span v-else class="shrink-0 text-xs" :class="r.actual > r.planned + 5 ? 'text-red-400' : r.actual < r.planned - 15 ? 'text-amber-300' : 'text-emerald-400'">
+                  {{ fmt(r.actual) }} / {{ fmt(r.planned) }}
+                </span>
+              </div>
+              <div class="rh-cmp"><i :style="{ width: `${Math.min(100, ((r.actual ?? 0) / Math.max(r.planned, r.actual ?? 0, 1)) * 100)}%` }" :class="{ over: (r.actual ?? 0) > r.planned }" /></div>
+            </li>
+          </ul>
+        </template>
+        <p v-else class="text-sm text-dark-500">Quando vocês terminarem um ensaio, o tempo de cada um aparece aqui para comparar com o combinado.</p>
+      </section>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { rehearsalApi, type RehearsalAction, type RehearsalData, type RehearsalLive, type RehearsalSpeaker } from '@/api/projects'
+import { RehearsalStage, type StageLabel } from '@/components/orb/rehearsal'
+import { MASCOT_KINDS, type MascotKind } from '@/components/orb/mascotRigs'
+import { confetti } from '@/components/orb/confetti'
+import { useProjectPresence } from '@/composables/useProjectPresence'
+import { useToast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
+
+/**
+ * Ensaio da apresentação: a ordem e o tempo de cada um ficam salvos no
+ * projeto; no ensaio, o relógio é o do servidor (cada tela acerta a diferença
+ * do próprio relógio) e quem fala agora sai das contas, então todo mundo vê o
+ * mesmo tempo. Quem age (passar, pausar…) avisa os colegas na hora.
+ */
+const route = useRoute()
+const toast = useToast()
+const projectId = Number(route.params.id)
+const presence = useProjectPresence(projectId)
+const meId = useAuthStore().user?.id
+
+const data = ref<RehearsalData | null>(null)
+const loaded = ref(false)
+const busy = ref(false)
+const plan = reactive<RehearsalData['plan']>({ auto: true, speakers: [] })
+const totalMinutes = ref(10)
+let offset = 0 // hora do servidor − hora daqui
+const nowMs = ref(Date.now())
+
+const speakers = computed(() => plan.speakers)
+const live = computed(() => data.value?.live ?? null)
+const totalPlanned = computed(() => plan.speakers.reduce((s, x) => s + x.seconds, 0))
+const lastPlanned = computed(() => data.value?.last?.speakers.reduce((s, x) => s + x.planned, 0) ?? 0)
+const nameOf = (id: number) => data.value?.members.find(m => m.id === id)?.name ?? 'Alguém'
+const firstName = (id: number) => nameOf(id).split(' ')[0]
+const fmt = (s: number) => { const v = Math.max(0, Math.round(s)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}` }
+const diffText = (d: number) => (Math.abs(d) < 1 ? 'no tempo certinho' : d > 0 ? `${fmt(d)} a mais` : `${fmt(-d)} a menos`)
+const moodOf = (k: number) => (k < 0.75 ? 'ok' : k < 0.92 ? 'warn' : 'late')
+
+/** Mesmo cálculo do servidor: quem fala agora, há quanto tempo e o que já foi falado. */
+function derive(l: RehearsalLive | null, now: number) {
+  const secs = plan.speakers.map(s => s.seconds)
+  if (!l) return { i: -1, t: 0, done: [] as number[], k: 0, finished: false }
+  let i = l.index, t = ((l.paused_at ?? now) - l.base_at) / 1000
+  const done = [...l.done]
+  while (plan.auto && i < secs.length && t >= secs[i]) { done.push(secs[i]); t -= secs[i]; i++ }
+  t = Math.max(0, t)
+  const finished = i >= secs.length
+  return { i, t, done, k: finished ? 1 : t / secs[i], finished }
+}
+const cur = computed(() => derive(live.value, nowMs.value))
+const current = computed<RehearsalSpeaker | null>(() => plan.speakers[cur.value.i] ?? null)
+const next = computed<RehearsalSpeaker | null>(() => plan.speakers[cur.value.i + 1] ?? null)
+const remaining = computed(() => (current.value ? Math.ceil(current.value.seconds - cur.value.t) : 0))
+function segFill(i: number) {
+  if (!live.value) return 0
+  if (i < cur.value.i) return 1
+  return i === cur.value.i ? Math.min(1, cur.value.k) : 0
+}
+
+/* ── 3D ─────────────────────────────────────────────────────────── */
+const stageEl = ref<HTMLElement | null>(null)
+const stage = shallowRef<RehearsalStage | null>(null)
+const labelEls: (HTMLElement | null)[] = []
+function placeLabels(list: StageLabel[]) {
+  for (const l of list) {
+    const el = labelEls[l.i]
+    if (el) el.style.transform = `translate(${l.x}px, ${l.y}px) translate(-50%, 0)`
+  }
+}
+const kindOf = (id: number): MascotKind => {
+  const k = data.value?.members.find(m => m.id === id)?.mascot
+  return (MASCOT_KINDS as readonly string[]).includes(k ?? '') ? (k as MascotKind) : 'bolinha'
+}
+function syncStage() {
+  stage.value?.setSpeakers(plan.speakers.map((s, i) => ({ key: `${s.user_id}-${i}`, kind: kindOf(s.user_id) })))
+}
+watch(() => plan.speakers.map(s => s.user_id).join(','), syncStage)
+
+/* ── dados e ao vivo ────────────────────────────────────────────── */
+function apply(d: Pick<RehearsalData, 'plan' | 'live' | 'last'> & Partial<RehearsalData>, fromServer: boolean) {
+  const wasLive = !!data.value?.live
+  if (fromServer && d.now) offset = d.now - Date.now()
+  data.value = { ...(data.value ?? { members: [], now: 0 }), ...d } as RehearsalData
+  // Não atropela o que estou editando agora
+  if (!saveTimer) { plan.auto = d.plan.auto; plan.speakers = d.plan.speakers.map(s => ({ ...s })) }
+  nowMs.value = Date.now() + offset
+  if (wasLive && !d.live && d.last) celebrate()
+}
+async function load() {
+  try { const { data: d } = await rehearsalApi.get(projectId); apply(d, true) } catch { toast.error('Não foi possível abrir o ensaio.') } finally { loaded.value = true }
+}
+const share = () => { if (data.value) presence.whisper('rehearsal', { plan: data.value.plan, live: data.value.live, last: data.value.last }) }
+presence.listen<Pick<RehearsalData, 'plan' | 'live' | 'last'>>('rehearsal', p => apply(p, false))
+
+async function act(a: RehearsalAction, quiet = false) {
+  if (busy.value) return
+  if (saveTimer) await flushSave()
+  busy.value = true
+  try { const { data: d } = await rehearsalApi.action(projectId, a); apply(d, true); share() } catch (err: any) {
+    if (!quiet) toast.error(err?.response?.data?.message ?? 'Não foi possível agora.')
+  } finally { busy.value = false }
+}
+
+// Edição da ordem: salva um pouquinho depois da última mudança
+let saveTimer: ReturnType<typeof setTimeout> | null = null
+function queueSave() {
+  if (saveTimer) clearTimeout(saveTimer)
+  saveTimer = setTimeout(() => void flushSave(), 700)
+}
+async function flushSave() {
+  if (saveTimer) clearTimeout(saveTimer)
+  saveTimer = null
+  try { const { data: d } = await rehearsalApi.plan(projectId, { auto: plan.auto, speakers: plan.speakers }); apply(d, true); share() } catch (err: any) {
+    toast.error(err?.response?.data?.message ?? 'Não foi possível salvar a ordem.')
+  }
+}
+function bump(s: RehearsalSpeaker, d: number) { s.seconds = Math.max(15, Math.min(3600, s.seconds + d)); queueSave() }
+function move(i: number, d: number) { const l = plan.speakers; [l[i], l[i + d]] = [l[i + d], l[i]]; queueSave() }
+function removeAt(i: number) { plan.speakers.splice(i, 1); queueSave() }
+function addSpeaker() {
+  const used = new Set(plan.speakers.map(s => s.user_id))
+  const who = data.value?.members.find(m => !used.has(m.id)) ?? data.value?.members[0]
+  if (!who) return
+  plan.speakers.push({ user_id: who.id, seconds: plan.speakers.at(-1)?.seconds ?? 120, topic: '' })
+  queueSave()
+}
+function splitEvenly() {
+  const n = plan.speakers.length
+  if (!n || !totalMinutes.value) return
+  // Em passos de 15 s; o que sobra vai para os primeiros
+  const each = Math.max(15, Math.floor((totalMinutes.value * 60) / n / 15) * 15)
+  let rest = totalMinutes.value * 60 - each * n
+  for (const s of plan.speakers) { s.seconds = Math.min(3600, each + (rest >= 15 ? 15 : 0)); if (rest >= 15) rest -= 15 }
+  queueSave()
+}
+
+/* ── efeitos ────────────────────────────────────────────────────── */
+function celebrate() {
+  const r = stageEl.value?.getBoundingClientRect()
+  if (!r) return
+  ;[0.25, 0.5, 0.75].forEach((x, i) => setTimeout(() => confetti(r.left + r.width * x, r.top + r.height * 0.35, 70), 150 + i * 170))
+}
+// Passou a vez para mim: aviso (e vibra no celular)
+watch(() => (live.value && !cur.value.finished ? cur.value.i : -1), (i, prev) => {
+  if (i < 0 || i === prev) return
+  if (plan.speakers[i]?.user_id === meId) { toast.info('Sua vez de falar!'); navigator.vibrate?.(180) }
+})
+// Acabou o tempo de todo mundo (passagem automática): alguém fecha o ensaio no servidor
+watch(() => !!live.value && cur.value.finished, fin => {
+  if (fin) setTimeout(() => { if (live.value && cur.value.finished) void act('stop', true) }, 200 + Math.random() * 900)
+})
+
+function onKey(e: KeyboardEvent) {
+  if (!live.value || (e.target as HTMLElement)?.closest?.('input, textarea, select')) return
+  if (e.key === ' ') { e.preventDefault(); void act(live.value.paused_at ? 'resume' : 'pause') }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); void act('next') }
+}
+
+let tick: ReturnType<typeof setInterval> | undefined
+onMounted(async () => {
+  await load()
+  totalMinutes.value = Math.max(1, Math.round(totalPlanned.value / 60))
+  await nextTick()
+  if (stageEl.value) {
+    try {
+      stage.value = new RehearsalStage(stageEl.value, {
+        state: () => {
+          const d = derive(live.value, Date.now() + offset)
+          return { active: live.value ? d.i : -1, k: d.k, paused: !!live.value?.paused_at, finished: !!live.value && d.finished }
+        },
+        onFrame: placeLabels,
+      })
+      syncStage()
+    } catch { /* sem WebGL: fica o cronômetro e a lista */ }
+  }
+  tick = setInterval(() => { nowMs.value = Date.now() + offset }, 200)
+  addEventListener('keydown', onKey)
+  addEventListener('focus', load)
+})
+onBeforeUnmount(() => {
+  clearInterval(tick)
+  removeEventListener('keydown', onKey)
+  removeEventListener('focus', load)
+  if (saveTimer) void flushSave()
+  stage.value?.destroy()
+})
+</script>
+
+<style scoped>
+.rh-total { padding: 0.35rem 0.8rem; border-radius: 999px; font-size: 12.5px; color: rgb(var(--d-300)); background: rgb(var(--d-800)); border: 1px solid rgb(var(--d-700)); }
+.rh-total strong { color: rgb(var(--ink-strong)); }
+.rh-stage { overflow: hidden; background: radial-gradient(90% 75% at 50% 55%, rgb(123 77 255 / 0.2), transparent 65%), rgb(var(--d-900)); }
+.rh-canvas { position: relative; overflow: hidden; }
+.rh-canvas :deep(.rehearsal-canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rh-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: rgb(var(--d-400)); }
+
+.rh-name {
+  position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 1px;
+  max-width: 9rem; text-align: center; color: #fff; text-shadow: 0 1px 6px rgb(0 0 0 / 0.6); will-change: transform; transition: opacity 0.3s;
+}
+.rh-name strong { font-size: 13px; font-weight: 800; }
+.rh-name-topic { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: rgb(255 255 255 / 0.7); }
+.rh-name-time { margin-top: 2px; padding: 0 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; background: rgb(255 255 255 / 0.12); }
+.rh-name.active strong { color: #fde68a; }
+.rh-name.active .rh-name-time { background: rgb(253 230 138 / 0.25); }
+.rh-name.done { opacity: 0.6; }
+.rh-name.me strong::after { content: ' (você)'; font-weight: 600; font-size: 10.5px; opacity: 0.75; }
+
+.rh-hud {
+  position: absolute; left: 50%; top: 1rem; z-index: 3; translate: -50% 0; min-width: 13rem; padding: 0.6rem 1.25rem 0.7rem; border-radius: 1.25rem; text-align: center;
+  background: rgb(10 7 24 / 0.55); border: 1px solid rgb(255 255 255 / 0.1); backdrop-filter: blur(10px); box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.8);
+  --c: #4ade80;
+}
+.rh-hud.m-warn { --c: #fbbf24; }
+.rh-hud.m-late, .rh-hud.over { --c: #f87171; }
+.rh-hud-who { display: flex; align-items: center; justify-content: center; gap: 0.4rem; font-size: 13px; font-weight: 700; color: rgb(255 255 255 / 0.85); }
+.rh-you { padding: 1px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #1a1030; background: #fde68a; }
+.rh-hud-time { font-family: theme('fontFamily.display'); font-size: 52px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--c); text-shadow: 0 0 24px color-mix(in srgb, var(--c) 45%, transparent); }
+.rh-hud.warn .rh-hud-time { animation: rh-pulse 1s ease-in-out infinite; }
+.rh-hud.over .rh-hud-time { animation: rh-pulse 0.6s ease-in-out infinite; }
+.rh-hud.paused .rh-hud-time { opacity: 0.45; animation: none; }
+.rh-hud-sub { font-size: 12px; color: rgb(255 255 255 / 0.6); }
+@keyframes rh-pulse { 50% { transform: scale(1.06); } }
+
+.rh-bar { display: flex; gap: 3px; padding: 0 1rem; height: 6px; margin-top: -2px; }
+.rh-seg { position: relative; flex-basis: 0; overflow: hidden; border-radius: 999px; background: rgb(var(--d-700)); }
+.rh-seg i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, #7b4dff, #c13cff); transition: width 0.2s linear; }
+.rh-seg.done i { background: rgb(var(--d-500)); }
+.rh-seg.active { box-shadow: 0 0 0 1px rgb(253 230 138 / 0.6); }
+
+.rh-toggle { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 12.5px; color: rgb(var(--d-300)); cursor: pointer; }
+.rh-toggle input { width: 1rem; height: 1rem; accent-color: rgb(var(--accent-500)); }
+.rh-row { display: grid; grid-template-columns: auto minmax(7rem, 1fr) minmax(8rem, 1.4fr) auto auto; align-items: center; gap: 0.5rem; }
+@media (max-width: 640px) { .rh-row { grid-template-columns: auto 1fr auto; } .rh-topic { grid-column: 2 / -1; } .rh-move { grid-column: 2 / -1; justify-self: end; } }
+.rh-n { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #7b4dff, #c13cff); }
+.rh-time { display: inline-flex; align-items: center; border-radius: 0.7rem; border: 1px solid rgb(var(--d-700)); background: rgb(var(--d-800)); }
+.rh-time span { min-width: 3.1rem; text-align: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(var(--ink-strong)); }
+.rh-time button { width: 1.9rem; height: 2.1rem; font-size: 16px; font-weight: 700; color: rgb(var(--d-300)); }
+.rh-time button:hover:not(:disabled) { color: rgb(var(--ink-strong)); }
+.rh-move { display: inline-flex; gap: 0.15rem; }
+.rh-move button { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 0.5rem; color: rgb(var(--d-400)); }
+.rh-move button:hover:not(:disabled) { color: rgb(var(--ink-strong)); background: rgb(var(--d-700) / 0.6); }
+.rh-move button.del:hover:not(:disabled) { color: #f87171; }
+.rh-move svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.rh-row button:disabled { opacity: 0.35; cursor: not-allowed; }
+.rh-cmp { margin-top: 0.3rem; height: 6px; overflow: hidden; border-radius: 999px; background: rgb(var(--d-700)); }
+.rh-cmp i { display: block; height: 100%; border-radius: inherit; background: #4ade80; }
+.rh-cmp i.over { background: #f87171; }
+
+:global(html[data-theme="light"] .rh-stage) { background: radial-gradient(90% 75% at 50% 55%, rgb(123 77 255 / 0.14), transparent 65%), #f6f3ff; }
+</style>

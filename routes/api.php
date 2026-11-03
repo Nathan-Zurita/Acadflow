@@ -81,6 +81,11 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
         Route::patch('{project}/board/{boardItem}', [\App\Http\Controllers\Api\BoardController::class, 'update'])->name('board.update');
         Route::delete('{project}/board/{boardItem}', [\App\Http\Controllers\Api\BoardController::class, 'destroy'])->name('board.destroy');
 
+        // Ensaio da apresentação (bastão e cronômetro)
+        Route::get('{project}/rehearsal', [\App\Http\Controllers\Api\RehearsalController::class, 'show'])->name('rehearsal.show');
+        Route::put('{project}/rehearsal/plan', [\App\Http\Controllers\Api\RehearsalController::class, 'plan'])->name('rehearsal.plan');
+        Route::post('{project}/rehearsal/action', [\App\Http\Controllers\Api\RehearsalController::class, 'action'])->name('rehearsal.action');
+
         // Votação de ideias (bolhas 3D)
         Route::get('{project}/polls', [\App\Http\Controllers\Api\PollController::class, 'index'])->name('polls.index');
         Route::post('{project}/polls', [\App\Http\Controllers\Api\PollController::class, 'store'])->name('polls.store');

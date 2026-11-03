@@ -63,6 +63,13 @@
       <path d="M14 15l3-3" />
     </g>
 
+    <!-- BATON (ensaio: cronômetro com o bastão girando) -->
+    <g v-else-if="name === 'baton'">
+      <circle cx="12" cy="13" r="8" />
+      <path d="M10 2h4M12 2v3" />
+      <path class="group-hover:rotate-[300deg] transition-transform duration-700" style="transform-origin: 12px 13px" d="M12 13V8.5" />
+    </g>
+
     <!-- CHART -->
     <template v-else-if="name === 'chart'">
       <path d="M4 20h16" />
