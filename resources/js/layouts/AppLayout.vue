@@ -165,7 +165,14 @@
             leave-to-class="opacity-0 -translate-y-1"
             mode="out-in"
           >
-            <component :is="Component" :key="r.path" />
+            <!-- Sempre UM elemento por tela: com o modo "out-in", uma tela com mais de
+                 uma raiz (ex.: conteúdo + janelas em Teleport) travava a saída e a
+                 próxima tela ficava em branco. -->
+            <div :key="r.path" class="min-h-full">
+              <PageBoundary>
+                <component :is="Component" />
+              </PageBoundary>
+            </div>
           </transition>
         </RouterView>
       </main>
@@ -189,6 +196,7 @@ import StreakFlame from '@/components/achievements/StreakFlame.vue'
 import MedalUnlock from '@/components/achievements/MedalUnlock.vue'
 import FocusMode from '@/components/tasks/FocusMode.vue'
 import TermsUpdateModal from '@/components/legal/TermsUpdateModal.vue'
+import PageBoundary from '@/components/ui/PageBoundary.vue'
 import { achievementsState, checkAchievements } from '@/components/achievements/achievements'
 import { useToast } from '@/composables/useToast'
 import { useNotificationsStore } from '@/stores/notifications'
