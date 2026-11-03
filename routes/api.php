@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\Route;
 
 // Public — no auth required
 Route::get('invite/{token}', [InviteController::class, 'info'])->name('invite.info');
+// Preços e limites dos planos para a página inicial (mesmo catálogo da cobrança)
+Route::get('public/plans', [SubscriptionController::class, 'catalog'])->middleware('throttle:60,1')->name('plans.catalog');
 
 // Webhook do ASAAS — público (autenticado pelo token no header), chamado pelo gateway
 Route::post('webhooks/asaas', [SubscriptionController::class, 'webhook'])->name('webhooks.asaas');

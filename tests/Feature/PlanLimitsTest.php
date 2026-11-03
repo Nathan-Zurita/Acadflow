@@ -157,3 +157,11 @@ test('admin has no plan limits', function () {
         ->and($admin->limitFor('storage_mb'))->toBeNull()
         ->and($admin->hasFeature('live_cursors'))->toBeTrue();
 });
+
+it('mostra os planos para quem ainda não entrou (página inicial)', function () {
+    $res = $this->getJson('/api/public/plans')->assertOk()->json('plans');
+
+    expect(collect($res)->pluck('key')->all())->toBe(array_keys(config('plans.plans')))
+        ->and($res[1]['prices']['monthly'])->toEqual(config('plans.plans.pro.prices.monthly'))
+        ->and($res[0])->not->toHaveKey('current');
+});

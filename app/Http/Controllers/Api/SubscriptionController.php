@@ -36,15 +36,32 @@ class SubscriptionController extends Controller
                 'pending_plan' => $user->pending_plan,
                 'expires_at'   => $user->plan_expires_at,
             ],
-            'plans' => collect(config('plans.plans'))->map(fn ($plan, $key) => [
-                'key'         => $key,
-                'name'        => $plan['name'],
-                'prices'      => $plan['prices'],
-                'description' => $plan['description'],
-                'limits'      => $plan['limits'],
-                'features'    => $plan['features'] ?? [],
-            ])->values(),
+            'plans' => $this->catalogList(),
         ]);
+    }
+
+    /**
+     * Catálogo público (página inicial): os mesmos preços e limites que a
+     * cobrança usa, sem nada da conta de ninguém.
+     *
+     * GET /api/public/plans
+     */
+    public function catalog(): JsonResponse
+    {
+        return response()->json(['plans' => $this->catalogList()]);
+    }
+
+    /** @return \Illuminate\Support\Collection<int, array<string, mixed>> */
+    private function catalogList()
+    {
+        return collect(config('plans.plans'))->map(fn ($plan, $key) => [
+            'key'         => $key,
+            'name'        => $plan['name'],
+            'prices'      => $plan['prices'],
+            'description' => $plan['description'],
+            'limits'      => $plan['limits'],
+            'features'    => $plan['features'] ?? [],
+        ])->values();
     }
 
     /**

@@ -11,6 +11,8 @@
           <a href="#ia">IA</a>
           <a href="#kanban">Kanban</a>
           <a href="#recursos">Recursos</a>
+          <a href="#precos">Preços</a>
+          <a href="#duvidas">Dúvidas</a>
         </nav>
         <div class="lp-actions">
           <button
@@ -96,6 +98,9 @@
         </div>
       </section>
 
+      <LandingPricing v-reveal />
+      <LandingFaq v-reveal />
+
       <section v-reveal class="lp-glass cta-final">
         <h2>O próximo trabalho já pode começar organizado.</h2>
         <p>Crie o projeto, chame o grupo e deixe a IA montar o primeiro plano. Leva menos de um minuto.</p>
@@ -107,12 +112,32 @@
     </main>
 
     <footer class="lp-foot">
-      <div class="wrap">
-        <span>© {{ year }} AcadFlow</span>
-        <nav aria-label="Documentos">
-          <RouterLink to="/termos">Termos de uso</RouterLink>
-          <RouterLink to="/privacidade">Privacidade</RouterLink>
+      <div class="wrap lp-foot-grid">
+        <div class="lp-foot-brand">
+          <RouterLink to="/" class="lp-brand"><img src="/imagem/acadflow.png" alt=""><span>AcadFlow</span></RouterLink>
+          <p>Organização de trabalhos em grupo para estudantes: Kanban, calendário, mural e uma IA que transforma o enunciado em tarefas.</p>
+        </div>
+        <nav aria-label="Produto">
+          <h4>Produto</h4>
+          <a href="#recursos">Recursos</a>
+          <a href="#precos">Preços</a>
+          <a href="#duvidas">Perguntas frequentes</a>
+          <RouterLink to="/register">Criar conta grátis</RouterLink>
         </nav>
+        <nav aria-label="Suporte">
+          <h4>Suporte</h4>
+          <a :href="`mailto:${SUPPORT_EMAIL}`">{{ SUPPORT_EMAIL }}</a>
+          <RouterLink to="/login">Entrar na conta</RouterLink>
+        </nav>
+        <nav aria-label="Documentos">
+          <h4>Legal</h4>
+          <RouterLink to="/termos">Termos de uso</RouterLink>
+          <RouterLink to="/privacidade">Política de privacidade</RouterLink>
+        </nav>
+      </div>
+      <div class="wrap lp-foot-bottom">
+        <span>© {{ year }} AcadFlow. Feito no Brasil para quem estuda.</span>
+        <span>Pagamentos processados pelo Asaas</span>
       </div>
     </footer>
   </div>
@@ -125,6 +150,8 @@ import { useTheme } from '@/composables/useTheme'
 import AiPlanDemo from '@/components/landing/AiPlanDemo.vue'
 import DemoKanban from '@/components/landing/DemoKanban.vue'
 import HeroChecklist from '@/components/landing/HeroChecklist.vue'
+import LandingPricing from '@/components/landing/LandingPricing.vue'
+import LandingFaq from '@/components/landing/LandingFaq.vue'
 import { confetti } from '@/components/orb/confetti'
 import { PEOPLE, newId, startTasks, type DemoCol, type DemoPlan } from '@/components/landing/demoData'
 import { icon, type LandingIcon } from '@/components/landing/icons'
@@ -152,6 +179,8 @@ const STATS: [string, string][] = [
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 const wait = (ms: number) => new Promise(r => setTimeout(r, reduce ? 0 : ms))
 const year = new Date().getFullYear()
+/** E-mail de suporte (o mesmo citado nos Termos de uso). */
+const SUPPORT_EMAIL = 'contato@acadflow.com'
 
 const page = ref<HTMLElement | null>(null)
 const stage = ref<HTMLElement | null>(null)
