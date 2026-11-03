@@ -18,6 +18,8 @@ export const projectsApi = {
 export const tasksApi = {
   list: (projectId: number, params?: Record<string, string>) => api.get<Task[]>(`/projects/${projectId}/tasks`, { params }),
   get: (projectId: number, taskId: number) => api.get<Task>(`/projects/${projectId}/tasks/${taskId}`),
+  /** Cutucão em quem está com a tarefa (notificação + aviso ao vivo). */
+  nudge: (projectId: number, taskId: number) => api.post<{ nudged: number }>(`/projects/${projectId}/tasks/${taskId}/nudge`),
   create: (projectId: number, data: Partial<Task> & { tag_ids?: number[] }) => api.post<Task>(`/projects/${projectId}/tasks`, data),
   update: (projectId: number, taskId: number, data: Partial<Task> & { tag_ids?: number[] }) => api.put<Task>(`/projects/${projectId}/tasks/${taskId}`, data),
   delete: (projectId: number, taskId: number) => api.delete(`/projects/${projectId}/tasks/${taskId}`),

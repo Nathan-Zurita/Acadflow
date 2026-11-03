@@ -32,6 +32,8 @@ const THROTTLE = 120 // ms entre envios do cursor (o Pusher aceita até 10 por s
 export interface RouletteWhisper { by: number; byName: string; taskId: number; taskTitle: string; ids: number[]; th0: number; w0: number }
 /** Votação mudou (ideia, voto, encerramento): quem está na tela recarrega e a bolha pula. */
 export interface PollWhisper { by: number; pollId: number; ideaId: number | null }
+/** Cutucão: o cartão treme para todo mundo; quem foi cutucado vê o mascote se assustar. */
+export interface NudgeWhisper { by: number; byName: string; taskId: number; targets: number[] }
 
 export function useProjectPresence(projectId: number) {
   const auth = useAuthStore()
@@ -45,6 +47,7 @@ export function useProjectPresence(projectId: number) {
 
   const rouletteHandlers: ((p: RouletteWhisper) => void)[] = []
   const pollHandlers: ((p: PollWhisper) => void)[] = []
+  const nudgeHandlers: ((p: NudgeWhisper) => void)[] = []
 
   type Whisper = Partial<RemoteCursor> & { id: number }
   const upsert = (e: Whisper) => {
@@ -72,6 +75,7 @@ export function useProjectPresence(projectId: number) {
         .listenForWhisper('drag', upsert)
         .listenForWhisper('roulette', (p: RouletteWhisper) => { if (p?.by !== meId) rouletteHandlers.forEach(h => h(p)) })
         .listenForWhisper('poll', (p: PollWhisper) => { if (p?.by !== meId) pollHandlers.forEach(h => h(p)) })
+        .listenForWhisper('nudge', (p: NudgeWhisper) => { if (p?.by !== meId) nudgeHandlers.forEach(h => h(p)) })
       channel.error?.(() => { /* sem permissão ou servidor fora: segue sem presença */ })
     } catch { channel = null }
   }
@@ -121,5 +125,11 @@ export function useProjectPresence(projectId: number) {
   }
   function onPoll(cb: (p: PollWhisper) => void) { pollHandlers.push(cb) }
 
-  return { available: !!channel, meId, members, others, cursors, sendCursor, sendDrag, sendRoulette, onRoulette, sendPoll, onPoll }
+  function sendNudge(taskId: number, targets: number[]) {
+    if (!channel || !others.value.length) return
+    channel.whisper('nudge', { by: meId, byName: meName, taskId, targets })
+  }
+  function onNudge(cb: (p: NudgeWhisper) => void) { nudgeHandlers.push(cb) }
+
+  return { available: !!channel, meId, members, others, cursors, sendCursor, sendDrag, sendRoulette, onRoulette, sendPoll, onPoll, sendNudge, onNudge }
 }

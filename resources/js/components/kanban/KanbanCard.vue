@@ -187,8 +187,17 @@
         <Icon v-if="task.is_overdue" name="warning" :size="14" class="text-red-400" />
       </div>
 
-      <!-- Right: due date + assignees -->
+      <!-- Right: cutucar + due date + assignees -->
       <div class="flex items-center gap-1.5">
+        <!-- Cutucão: empurrãozinho em quem está com a tarefa -->
+        <button
+          v-if="canNudge" type="button" class="kc-nudge" :class="{ hot: task.is_overdue }"
+          :title="`Dar um cutucão em ${nudgeNames}`" :aria-label="`Cutucar ${nudgeNames}`"
+          @click.stop="emit('nudge')"
+        >
+          <svg viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0v3.5a6 6 0 0 1-6 6h-.6a5 5 0 0 1-3.9-1.9L4.6 15a1.6 1.6 0 0 1 2.4-2.1L9 15" /></svg>
+          <span>Cutucar</span>
+        </button>
         <!-- Countdown de prazo -->
         <span
           v-if="task.due_date"
@@ -223,6 +232,7 @@ import type { Task, TaskStatus, KanbanColumnDef } from '@/types'
 import PriorityDot from '@/components/ui/PriorityDot.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import Icon from '@/components/ui/Icon.vue'
+import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps<{
   task: Task
@@ -237,7 +247,17 @@ const emit = defineEmits<{
   delete: []
   'status-change': [status: TaskStatus]
   'approval-change': [taskId: number, status: string, note?: string]
+  nudge: []
 }>()
+
+// ── cutucão: tarefa aberta que está com outra pessoa ──
+const meId = useAuthStore().user?.id
+const nudgeTargets = computed(() => {
+  const people = props.task.assignees?.length ? props.task.assignees : props.task.assignee ? [props.task.assignee] : []
+  return people.filter(p => p.id !== meId)
+})
+const canNudge = computed(() => props.task.status !== 'done' && nudgeTargets.value.length > 0)
+const nudgeNames = computed(() => nudgeTargets.value.map(p => p.name.split(' ')[0]).join(', '))
 
 // ── status ───────────────────────────────────────────
 const defaultColumns: KanbanColumnDef[] = [
@@ -348,3 +368,18 @@ const dueDateClass = computed(() => {
   return 'text-dark-500'
 })
 </script>
+
+<style scoped>
+/* Botão "Cutucar": aparece ao passar o mouse no cartão; nas atrasadas fica sempre à vista, em rosa */
+.kc-nudge {
+  display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.1rem 0.4rem; border-radius: 999px;
+  font-size: 10.5px; font-weight: 700; color: rgb(var(--d-300)); border: 1px solid rgb(var(--d-600) / 0.8);
+  opacity: 0; transform: scale(0.9); transition: opacity 0.15s, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s;
+}
+.group:hover .kc-nudge, .kc-nudge:focus-visible, .kc-nudge.hot { opacity: 1; transform: none; }
+.kc-nudge:hover { color: #fff; background: rgb(var(--accent-500) / 0.35); }
+.kc-nudge.hot { color: #ff8fbf; border-color: rgb(255 95 162 / 0.5); background: rgb(255 95 162 / 0.12); }
+.kc-nudge.hot:hover { color: #fff; background: rgb(255 95 162 / 0.45); }
+.kc-nudge svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: none) { .kc-nudge { opacity: 1; transform: none; } }
+</style>

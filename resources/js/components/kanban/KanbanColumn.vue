@@ -58,6 +58,7 @@
           @delete="$emit('task-delete', task)"
           @status-change="(status) => $emit('status-change', task, status)"
           @approval-change="(taskId, status, note) => $emit('approval-change', taskId, status, note)"
+          @nudge="$emit('task-nudge', task)"
         />
       </template>
       <!-- <template #footer>
@@ -90,6 +91,7 @@ defineEmits<{
   (e: 'status-change', task: Task, status: TaskStatus): void
   (e: 'approval-change', taskId: number, status: string, note?: string): void
   (e: 'task-delete', task: Task): void
+  (e: 'task-nudge', task: Task): void
   (e: 'reorder'): void
   (e: 'drag-start', evt: { item: HTMLElement }): void
   (e: 'drag-end', evt: { item: HTMLElement }): void

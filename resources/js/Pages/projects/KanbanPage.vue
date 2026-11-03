@@ -101,6 +101,7 @@
         :is-leader="isLeader"
         @task-click="openTask"
         @task-delete="deleteTask"
+        @task-nudge="nudgeTask"
         @quick-add="handleQuickAdd(col.status)"
         @status-change="handleStatusChange"
         @approval-change="handleApprovalChange"
@@ -448,6 +449,31 @@ function openRoulette(taskId: number | null) {
   rouletteWatch.value = null
   rouletteOpen.value = true
 }
+// Cutucão: o cartão treme (aqui e para quem está online); quem foi cutucado vê o mascote se assustar
+function shakeCard(taskId: number, label: string) {
+  const el = boardRef.value?.querySelector<HTMLElement>(`[data-task-id="${taskId}"]`)
+  if (!el) return
+  el.dataset.nudgeBy = label
+  el.classList.remove('card-nudged'); void el.offsetWidth; el.classList.add('card-nudged')
+  setTimeout(() => el.classList.remove('card-nudged'), 1700)
+}
+async function nudgeTask(task: Task) {
+  const people = (task.assignees?.length ? task.assignees : task.assignee ? [task.assignee] : []).filter(p => p.id !== presence.meId)
+  try {
+    await tasksApi.nudge(projectId, task.id)
+    shakeCard(task.id, 'Você cutucou')
+    toast.success(`Cutucão enviado para ${people.map(p => p.name.split(' ')[0]).join(', ')}!`)
+    presence.sendNudge(task.id, people.map(p => p.id))
+  } catch (e: any) {
+    toast.info(e?.response?.data?.message ?? 'Não foi possível cutucar agora.')
+  }
+}
+presence.onNudge(p => {
+  const first = p.byName.split(' ')[0]
+  shakeCard(p.taskId, `${first} cutucou`)
+  if (p.targets.includes(presence.meId)) hudRef.value?.surprise(`${first} te cutucou!`)
+})
+
 presence.onRoulette(p => {
   if (rouletteOpen.value) return // já estou com a minha roleta aberta
   rouletteWatch.value = p

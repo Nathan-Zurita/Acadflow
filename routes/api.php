@@ -94,6 +94,7 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
         Route::get('{project}/tasks/{task}', [TaskController::class, 'show'])->name('tasks.show');
         Route::put('{project}/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
         Route::delete('{project}/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
+        Route::post('{project}/tasks/{task}/nudge', \App\Http\Controllers\Api\TaskNudgeController::class)->name('tasks.nudge');
         Route::post('{project}/tasks/reorder', [TaskController::class, 'reorder'])->name('tasks.reorder');
 
         // IA — gerar plano de trabalho a partir do enunciado

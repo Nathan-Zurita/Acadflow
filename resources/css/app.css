@@ -501,3 +501,19 @@ html[data-theme="light"] .glass {
   box-shadow: 0 24px 60px -24px rgb(60 30 140 / 0.3), 0 8px 24px -14px rgb(60 30 140 / 0.15);
 }
 html[data-theme="light"] .glass-soft { background: rgb(255 255 255 / 0.6); border-color: rgb(var(--d-700) / 0.8); }
+
+/* Cutucão: o cartão treme e mostra quem cutucou (KanbanPage → shakeCard) */
+.card-nudged { position: relative; animation: card-nudge 0.9s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; box-shadow: 0 0 0 2px rgb(255 95 162 / 0.7), 0 12px 30px -10px rgb(255 95 162 / 0.6) !important; }
+.card-nudged::after {
+  content: attr(data-nudge-by); position: absolute; right: 8px; top: -11px; z-index: 2; padding: 1px 8px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #ff5fa2, #c13cff);
+  animation: card-nudge-tag 1.7s ease-out both;
+}
+@keyframes card-nudge {
+  10%, 90% { translate: -1px 0; rotate: -0.5deg; }
+  20%, 80% { translate: 3px 0; rotate: 1deg; }
+  30%, 50%, 70% { translate: -5px 0; rotate: -1.5deg; }
+  40%, 60% { translate: 5px 0; rotate: 1.5deg; }
+}
+@keyframes card-nudge-tag { 0% { opacity: 0; transform: translateY(6px) scale(0.8); } 15%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .card-nudged { animation: none; } }

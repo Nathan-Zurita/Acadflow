@@ -225,6 +225,7 @@ function typeIcon(type: string) {
     project_invitation_accepted: 'celebration', project_invitation_declined: 'sentiment_dissatisfied',
     task_mention: 'campaign', task_status: 'sync', task_priority: 'bolt', project_removed: 'logout',
     task_approval_requested: 'hourglass_top', project_status: 'traffic', project_member_joined: 'waving_hand',
+    task_nudge: 'touch_app',
   }
   return map[type] ?? 'notifications'
 }
@@ -233,6 +234,7 @@ function iconColor(type: string) {
   if (type === 'task_approved' || type === 'project_invitation_accepted') return 'text-emerald-400'
   if (type === 'task_rejected' || type === 'project_invitation_declined' || type === 'project_removed') return 'text-red-400'
   if (type === 'task_comment' || type === 'task_status') return 'text-blue-400'
+  if (type === 'task_nudge') return 'text-pink-400'
   if (type === 'task_priority') return 'text-orange-400'
   if (type === 'task_approval_requested') return 'text-yellow-400'
   if (type === 'project_status' || type === 'meeting_scheduled') return 'text-teal-400'
@@ -246,6 +248,7 @@ function iconBg(type: string) {
   if (type === 'task_rejected' || type === 'project_invitation_declined') return 'bg-red-500/15'
   if (type === 'task_comment' || type === 'task_status') return 'bg-blue-500/15'
   if (type === 'task_mention') return 'bg-accent-500/15'
+  if (type === 'task_nudge') return 'bg-pink-500/15'
   if (type === 'task_priority') return 'bg-orange-500/15'
   if (type === 'project_removed') return 'bg-red-500/15'
   if (type === 'task_approval_requested') return 'bg-yellow-500/15'
