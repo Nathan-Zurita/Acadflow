@@ -49,7 +49,7 @@
 
     <!-- Quadro infinito -->
     <div
-      ref="stage" class="bd-stage" :class="`tool-${tool}`" :style="gridStyle"
+      ref="stage" class="bd-stage" :class="`tool-${tool}`" :style="[gridStyle, { cursor: stageCursor }]"
       @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" @pointerleave="onLeave"
       @wheel.prevent="onWheel" @dblclick="onDblClick"
     >
@@ -73,11 +73,11 @@
               <path d="M0 0 10 5 0 10z" :fill="INK[c]" />
             </marker>
           </defs>
-          <template v-for="s in strokes" :key="s.id">
+          <template v-for="{ s, paths } in strokeViews" :key="s.id">
             <!-- Enquanto a borracha parcial corta, o traço aparece já em pedaços -->
-            <template v-for="(pts, k) in cutting[s.id] ?? [s.data.points]" :key="k">
-              <path :d="pathOf(pts)" :stroke="INK[s.data.color]" :stroke-width="s.data.width" class="bd-path" :class="{ sel: selected === s.id, 'erase-hint': eraseHover === s.id }" />
-              <path :d="pathOf(pts)" class="bd-hit" :stroke-width="Math.max(14, s.data.width + 10)" :data-id="s.id" />
+            <template v-for="(d, k) in paths" :key="k">
+              <path :d="d" :stroke="INK[s.data.color]" :stroke-width="s.data.width" class="bd-path" :class="{ sel: selected === s.id, 'erase-hint': eraseHover === s.id }" />
+              <path :d="d" class="bd-hit" :stroke-width="Math.max(14, s.data.width + 10)" :data-id="s.id" />
             </template>
           </template>
           <template v-for="a in arrows" :key="a.id">
@@ -89,8 +89,11 @@
             <path :d="arrowPath(a)" class="bd-hit" stroke-width="16" :data-id="a.id" />
           </template>
           <path v-for="(l, k) in liveInk" :key="k" :d="pathOf(l.points)" :stroke="INK[l.color]" :stroke-width="l.width" class="bd-path live" />
-          <path v-if="drawing" :d="pathOf(drawing.points)" :stroke="INK[drawing.color]" :stroke-width="drawing.width" class="bd-path" />
-          <path v-if="arrowDraft" :d="`M${arrowDraft.x1} ${arrowDraft.y1} L${arrowDraft.x2} ${arrowDraft.y2}`" :stroke="INK[color]" class="bd-path bd-arrow" :marker-end="`url(#ah-${color})`" />
+          <!-- Traços que acabaram de ser feitos e ainda estão sendo salvos (não somem ao soltar o mouse) -->
+          <path v-for="(p, k) in pendingInk" :key="`p${k}`" :d="p.d" :stroke="INK[p.color]" :stroke-width="p.width" class="bd-path" />
+          <!-- Traço sendo desenhado: atualizado direto no SVG, sem redesenhar o mural a cada movimento -->
+          <path v-show="penOn" ref="penPath" :stroke="INK[penStyle.color]" :stroke-width="penStyle.width" class="bd-path" />
+          <path v-if="arrowDraft ?? pendingArrow" :d="arrowLine(arrowDraft ?? pendingArrow!)" :stroke="INK[color]" class="bd-path bd-arrow" :marker-end="`url(#ah-${color})`" />
         </svg>
 
         <!-- Caixas: post-its, formas, textos e listas -->
@@ -147,11 +150,6 @@
         </div>
       </div>
 
-      <!-- Ponta da borracha -->
-      <span
-        v-if="tool === 'eraser' && eraserPos" class="bd-eraser" :class="eraserMode"
-        :style="{ left: `${eraserPos.x}px`, top: `${eraserPos.y}px`, width: `${eraserMode === 'part' ? ERASER_R * 2 : 16}px`, height: `${eraserMode === 'part' ? ERASER_R * 2 : 16}px` }"
-      />
 
       <!-- Ações do item selecionado -->
       <div v-if="selItem && !drag && !resizing && editing !== selItem.id" class="bd-actions" :style="actionsStyle" @pointerdown.stop>
@@ -279,7 +277,6 @@ const stage = ref<HTMLElement | null>(null)
 const selected = ref<number | null>(null)
 const showTemplates = ref(false)
 const eraserMode = ref<EraserMode>('whole')
-const eraserPos = ref<{ x: number; y: number } | null>(null)
 const eraseHover = ref<number | null>(null)
 /** Traços que a borracha parcial está cortando agora: id → pedaços que sobraram. */
 const cutting = reactive<Record<number, number[][]>>({})
@@ -289,6 +286,10 @@ const sections = computed(() => items.value.filter(i => i.type === 'section').so
 const boxes = computed(() => items.value.filter(i => BOX_TYPES.has(i.type) && i.type !== 'section').sort((a, b) => a.z - b.z))
 const strokes = computed(() => items.value.filter(i => i.type === 'stroke'))
 const arrows = computed(() => items.value.filter(i => i.type === 'arrow'))
+// Caminhos e limites dos traços ficam guardados: só são refeitos quando o traço muda,
+// não a cada movimento do mouse (é isso que deixa o cursor leve)
+const strokeViews = computed(() => strokes.value.map(s => ({ s, paths: (cutting[s.id] ?? [s.data.points]).map(pathOf) })))
+const strokeBounds = computed(() => new Map(strokes.value.map(s => [s.id, bounds(s)])))
 const selItem = computed(() => (selected.value ? byId.value.get(selected.value) ?? null : null))
 /** Cada um mexe só no que criou; o líder mexe em tudo (o servidor confere de novo). */
 const canEdit = (it?: BoardItemData | null) => !!it && (isLeader.value || it.author?.id === meId)
@@ -298,6 +299,14 @@ function lockedWarn(it: BoardItemData) {
   warned = Date.now()
   toast.info(`Esse é de ${it.author?.name.split(' ')[0] ?? 'outra pessoa'}. Só quem criou ou o líder pode mexer.`)
 }
+/** A ponta da borracha é o próprio cursor do sistema (desenhado pela tela, sem atraso). */
+function ringCursor(d: number, stroke: string, fill: string) {
+  const c = d / 2 + 2
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${d + 4}' height='${d + 4}'><circle cx='${c}' cy='${c}' r='${d / 2}' fill='${fill}' stroke='rgba(0,0,0,.45)' stroke-width='3.5'/><circle cx='${c}' cy='${c}' r='${d / 2}' fill='none' stroke='${stroke}' stroke-width='2'/></svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${c} ${c}, crosshair`
+}
+const ERASER_CURSOR = { whole: ringCursor(16, '#f87171', 'rgba(248,113,113,.25)'), part: ringCursor(ERASER_R * 2, '#ffffff', 'rgba(255,255,255,.15)') }
+const stageCursor = computed(() => (tool.value === 'eraser' ? ERASER_CURSOR[eraserMode.value] : undefined))
 const gridStyle = computed(() => {
   const s = 28 * view.z
   return { backgroundSize: `${s}px ${s}px`, backgroundPosition: `${view.x}px ${view.y}px` }
@@ -306,7 +315,7 @@ const gridStyle = computed(() => {
 function setTool(t: Tool) {
   // Escolher a borracha de novo troca o tipo dela
   if (t === 'eraser' && tool.value === 'eraser') eraserMode.value = eraserMode.value === 'whole' ? 'part' : 'whole'
-  if (t !== 'eraser') { eraserPos.value = null; eraseHover.value = null }
+  if (t !== 'eraser') eraseHover.value = null
   tool.value = t; showTemplates.value = false
   if (t !== 'move') selected.value = null
   if ((t === 'text' || t === 'arrow' || t === 'pen') && color.value === 'yellow') color.value = 'white'
@@ -434,6 +443,8 @@ async function patch(id: number, data: Partial<BoardData>, front = false, undoab
   const prev: Record<string, unknown> = {}
   for (const k of Object.keys(data)) prev[k] = clone((it.data as unknown as Record<string, unknown>)[k] ?? null)
   Object.assign(it.data, data)
+  // Já traz para a frente aqui, para o item não "afundar" um instante enquanto salva
+  if (front && it.type !== 'section') it.z = Math.max(0, ...items.value.map(i => i.z)) + 1
   const { data: saved } = await boardApi.update(projectId, id, data, front)
   upsert(saved)
   presence.whisper('board', { op: 'upsert', item: saved })
@@ -487,8 +498,21 @@ presence.listen<{ op: string; item?: BoardItemData; id?: number; data?: Partial<
 let activePointer: number | null = null
 let pan: { x: number; y: number } | null = null
 let erasing = false
-const drawing = ref<{ points: number[]; color: BoardColor; width: number; key: string } | null>(null)
-const arrowDraft = ref<{ x1: number; y1: number; x2: number; y2: number; from: number | null } | null>(null)
+// O traço em andamento não é reativo: os pontos vão direto para o <path>, uma vez por quadro
+let drawing: { points: number[]; color: BoardColor; width: number; key: string } | null = null
+const penPath = ref<SVGPathElement | null>(null)
+const penOn = ref(false)
+const penStyle = reactive<{ color: BoardColor; width: number }>({ color: 'white', width: 3 })
+let penFrame = 0
+const pendingInk = reactive<Record<string, { d: string; color: BoardColor; width: number }>>({})
+type ArrowDraft = { x1: number; y1: number; x2: number; y2: number; from: number | null }
+const arrowDraft = ref<ArrowDraft | null>(null)
+const pendingArrow = ref<ArrowDraft | null>(null)
+const arrowLine = (a: ArrowDraft) => `M${a.x1} ${a.y1} L${a.x2} ${a.y2}`
+function paintPen() {
+  penFrame = 0
+  if (drawing) penPath.value?.setAttribute('d', pathOf(drawing.points))
+}
 const drag = ref<{ main: number; ids: number[]; start: Map<number, { x: number; y: number }>; px: number; py: number; vx: number; vy: number; lx: number; ly: number; moved: boolean } | null>(null)
 const resizing = ref<{ id: number; w0: number; h0: number; px: number; py: number } | null>(null)
 let lastInk = 0, lastLive = 0
@@ -516,7 +540,13 @@ async function onDown(e: PointerEvent) {
   capture(e)
 
   if (e.button === 1) { pan = { x: e.clientX - view.x, y: e.clientY - view.y }; return }
-  if (tool.value === 'pen') { drawing.value = { points: [w.x, w.y], color: color.value, width: 3.5 / Math.min(1.5, Math.max(0.6, view.z)), key: `${meId}-${Date.now()}` }; return }
+  if (tool.value === 'pen') {
+    drawing = { points: [w.x, w.y], color: color.value, width: 3.5 / Math.min(1.5, Math.max(0.6, view.z)), key: `${meId}-${Date.now()}` }
+    penStyle.color = drawing.color; penStyle.width = drawing.width
+    penPath.value?.setAttribute('d', '')
+    penOn.value = true
+    return
+  }
   if (tool.value === 'eraser') { erasing = true; eraseLast = null; eraseStep(e); return }
   if (tool.value === 'arrow') { arrowDraft.value = { x1: w.x, y1: w.y, x2: w.x, y2: w.y, from: boxAt(e.clientX, e.clientY) }; return }
   if (tool.value !== 'move') { await createAt(tool.value, w.x, w.y); return }
@@ -560,12 +590,8 @@ function onMove(e: PointerEvent) {
   if (activePointer !== null && e.pointerId !== activePointer) return
   sendCursor(e)
   const w = toWorld(e)
-  if (tool.value === 'eraser') {
-    const r = stage.value!.getBoundingClientRect()
-    eraserPos.value = { x: e.clientX - r.left, y: e.clientY - r.top }
-    // Antes de apagar inteiro, mostra o que vai sumir
-    if (!erasing) eraseHover.value = eraserMode.value === 'whole' ? itemAt(e.clientX, e.clientY) : null
-  }
+  // Antes de apagar inteiro, mostra o que vai sumir
+  if (tool.value === 'eraser' && !erasing) eraseHover.value = eraserMode.value === 'whole' ? itemAt(e.clientX, e.clientY) : null
   if (pan) { view.x = e.clientX - pan.x; view.y = e.clientY - pan.y; return }
   if (resizing.value) {
     const r = resizing.value, it = byId.value.get(r.id)
@@ -586,11 +612,17 @@ function onMove(e: PointerEvent) {
     return
   }
   if (arrowDraft.value) { arrowDraft.value.x2 = w.x; arrowDraft.value.y2 = w.y; return }
-  if (drawing.value) {
-    const p = drawing.value.points, dx = w.x - p[p.length - 2], dy = w.y - p[p.length - 1]
-    if (dx * dx + dy * dy > 4 / view.z) p.push(Math.round(w.x * 10) / 10, Math.round(w.y * 10) / 10)
+  if (drawing) {
+    const p = drawing.points
+    // Usa todos os pontos que o mouse mandou entre um quadro e outro: o traço sai mais liso
+    const evs = e.getCoalescedEvents?.()
+    for (const ev of evs?.length ? evs : [e]) {
+      const q = toWorld(ev), dx = q.x - p[p.length - 2], dy = q.y - p[p.length - 1]
+      if (dx * dx + dy * dy > 4 / view.z && p.length < 4000) p.push(Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10)
+    }
+    if (!penFrame) penFrame = requestAnimationFrame(paintPen)
     const now = Date.now()
-    if (now - lastInk > 90 && p.length < 3000) { lastInk = now; presence.whisper('board', { op: 'ink', key: drawing.value.key, points: p, c: drawing.value.color, w: drawing.value.width }) }
+    if (now - lastInk > 90 && p.length < 3000) { lastInk = now; presence.whisper('board', { op: 'ink', key: drawing.key, points: p, c: drawing.color, w: drawing.width }) }
     return
   }
   if (erasing) eraseStep(e)
@@ -634,7 +666,7 @@ function eraseCutAlong(w: Pt) {
   const r = ERASER_R / view.z
   for (const s of strokes.value) {
     const pad = r + s.data.width / 2
-    const [x0, y0, x1, y1] = bounds(s)
+    const [x0, y0, x1, y1] = strokeBounds.value.get(s.id) ?? bounds(s)
     if (Math.max(a.x, w.x) < x0 - pad || Math.min(a.x, w.x) > x1 + pad || Math.max(a.y, w.y) < y0 - pad || Math.min(a.y, w.y) > y1 + pad) continue
     const pieces = cutting[s.id] ?? [densify(s.data.points, r * 0.5)]
     let hit = false
@@ -743,24 +775,33 @@ async function onUp(e?: PointerEvent) {
       arrowDraft.value = null
       const to = e ? boxAt(e.clientX, e.clientY) : null
       if (Math.hypot(a.x2 - a.x1, a.y2 - a.y1) > 12 || (to && to !== a.from)) {
-        const n = await create('arrow', { x1: Math.round(a.x1), y1: Math.round(a.y1), x2: Math.round(a.x2), y2: Math.round(a.y2), from: a.from, to: to !== a.from ? to : null, color: color.value, style: 'straight', head: 'end' })
-        selected.value = n.id
+        pendingArrow.value = a // continua na tela até salvar
+        try {
+          const n = await create('arrow', { x1: Math.round(a.x1), y1: Math.round(a.y1), x2: Math.round(a.x2), y2: Math.round(a.y2), from: a.from, to: to !== a.from ? to : null, color: color.value, style: 'straight', head: 'end' })
+          selected.value = n.id
+        } finally { pendingArrow.value = null }
       }
-    } else if (drawing.value) {
-      const d = drawing.value
-      drawing.value = null
+    } else if (drawing) {
+      const d = drawing
+      drawing = null
+      if (penFrame) { cancelAnimationFrame(penFrame); penFrame = 0 }
+      // O traço fica na tela (como "salvando") até o servidor responder: nada pisca ao soltar
+      if (d.points.length >= 4) pendingInk[d.key] = { d: pathOf(d.points), color: d.color, width: d.width }
+      penOn.value = false
       if (d.points.length >= 4) {
-        const { data } = await boardApi.create(projectId, 'stroke', { points: d.points.slice(0, 4000), color: d.color, width: d.width })
-        upsert(data)
-        presence.whisper('board', { op: 'upsert', item: data, key: d.key })
-        pushUndo(async () => { await removeRaw(data.id) })
+        try {
+          const { data } = await boardApi.create(projectId, 'stroke', { points: d.points.slice(0, 4000), color: d.color, width: d.width })
+          upsert(data)
+          presence.whisper('board', { op: 'upsert', item: data, key: d.key })
+          pushUndo(async () => { await removeRaw(data.id) })
+        } finally { delete pendingInk[d.key] }
       }
     }
   } catch (err: any) {
     toast.error(err?.response?.data?.message ?? 'Não foi possível salvar.')
   }
 }
-function onLeave() { pan = null; eraserPos.value = null; eraseHover.value = null }
+function onLeave() { pan = null; eraseHover.value = null }
 /** Item debaixo de um ponto da tela. Com o ponteiro capturado pelo quadro, o alvo do evento é o próprio quadro. */
 function itemAt(cx: number, cy: number): number | null {
   for (const el of document.elementsFromPoint(cx, cy)) {
@@ -929,9 +970,7 @@ onBeforeUnmount(() => { commitEditing(); removeEventListener('keydown', onKey); 
 .bd-stage:active { cursor: grabbing; }
 .bd-stage.tool-pen, .bd-stage.tool-arrow { cursor: crosshair; }
 .bd-stage.tool-note, .bd-stage.tool-shape, .bd-stage.tool-text, .bd-stage.tool-list, .bd-stage.tool-section { cursor: copy; }
-.bd-stage.tool-eraser, .bd-stage.tool-eraser * { cursor: none !important; }
-.bd-eraser { position: absolute; z-index: 30; translate: -50% -50%; border-radius: 50%; pointer-events: none; border: 2px solid rgb(255 255 255 / 0.9); background: rgb(255 255 255 / 0.12); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4); }
-.bd-eraser.whole { border-color: #f87171; background: rgb(248 113 113 / 0.2); }
+.bd-stage.tool-eraser * { cursor: inherit !important; }
 .erase-hint { opacity: 0.3; transition: opacity 0.12s; }
 .bd-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .bd-ink { position: absolute; left: 0; top: 0; overflow: visible; z-index: 1; pointer-events: none; }
