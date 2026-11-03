@@ -39,9 +39,19 @@
         </ul>
 
         <div class="pl-cta">
-          <template v-if="project.is_owner">
-            <p class="text-sm text-dark-300">Com o Pro, isso fica liberado para todo mundo deste grupo.</p>
-            <RouterLink to="/settings/plans" class="btn-primary justify-center">Conhecer o Pro</RouterLink>
+          <template v-if="project.is_owner && trialAvailable">
+            <p class="text-sm text-dark-300">Experimente o Pro por 7 dias, sem cartão. Libera para todo mundo deste grupo.</p>
+            <button type="button" class="btn-primary justify-center" :disabled="starting" @click="startTrial">
+              {{ starting ? 'Liberando…' : 'Experimentar 7 dias grátis' }}
+            </button>
+            <RouterLink to="/settings/plans" class="pl-link">Ver os planos</RouterLink>
+          </template>
+          <template v-else-if="project.is_owner">
+            <p class="text-sm text-dark-300">
+              <template v-if="trialUsed">O teste grátis acabou, mas nada foi apagado: assinando, tudo volta como estava.</template>
+              <template v-else>Com o Pro, isso fica liberado para todo mundo deste grupo.</template>
+            </p>
+            <RouterLink to="/settings/plans" class="btn-primary justify-center">{{ trialUsed ? 'Assinar o Pro' : 'Conhecer o Pro' }}</RouterLink>
           </template>
           <template v-else>
             <p class="text-sm text-dark-300">
@@ -60,6 +70,8 @@
 import { computed } from 'vue'
 import type { Project } from '@/types'
 import Icon from '@/components/ui/Icon.vue'
+import { useFreePro } from '@/composables/useFreePro'
+import { useAuthStore } from '@/stores/auth'
 
 /**
  * No lugar do mural e do ensaio quando o plano do dono do grupo não inclui o
@@ -87,6 +99,11 @@ const copy = {
     ],
   },
 }
+
+const { trialAvailable, starting, startTrial } = useFreePro()
+// Já usou o teste (e não tem Pro): o texto fala que nada se perdeu.
+const auth = useAuthStore()
+const trialUsed = computed(() => auth.user?.trial_available === false && !auth.user?.free_pro)
 
 const info = computed(() => copy[props.feature])
 const ownerName = computed(() => props.project.owner?.name?.split(' ')[0] ?? '')
@@ -140,6 +157,8 @@ const ownerName = computed(() => props.project.owner?.name?.split(' ')[0] ?? '')
 .pl-list { display: grid; gap: 10px; font-size: 14px; color: rgb(var(--d-200)); }
 .pl-list li { display: flex; align-items: center; gap: 8px; }
 .pl-cta { display: grid; gap: 12px; }
+.pl-link { justify-self: center; font-size: 13px; font-weight: 600; color: rgb(var(--d-400)); }
+.pl-link:hover { color: rgb(var(--ink-strong)); }
 
 @keyframes pl-float { 50% { translate: 0 -8px; } }
 @keyframes pl-draw { 0% { stroke-dashoffset: 420; } 55%, 80% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -420; } }

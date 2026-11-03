@@ -26,6 +26,12 @@ class AuthUserResource extends JsonResource
             'plan'            => $this->effectivePlan(),
             'plan_status'     => $this->plan_status,
             'plan_expires_at' => $this->plan_expires_at,
+            // Pro sem pagar (teste de 7 dias ou meses ganhos indicando amigos)
+            'free_pro'        => $this->paidPlan() === 'free' && $this->freeProSource() ? [
+                'source' => $this->freeProSource(),
+                'until'  => $this->freeProUntil()?->toIso8601String(),
+            ] : null,
+            'trial_available' => $this->canStartTrial(),
             'email_verified'  => ! is_null($this->email_verified_at),
             // Conta só com Google não tem senha: a UI pede o e-mail como confirmação.
             'has_password'    => ! is_null($this->password),

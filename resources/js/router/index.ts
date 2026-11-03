@@ -3,6 +3,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useProjectsStore } from '@/stores/projects'
 import { useToast } from '@/composables/useToast'
 import { trackPageview } from '@/analytics'
+import { rememberReferral } from '@/composables/referral'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -171,6 +172,8 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
+  // Link de convite ("Indique e ganhe"): guarda o código para o cadastro.
+  if (to.query.ref) rememberReferral(to.query.ref)
 
   // Hidrata a sessão (via cookie) na primeira navegação.
   if (!auth.ready) {

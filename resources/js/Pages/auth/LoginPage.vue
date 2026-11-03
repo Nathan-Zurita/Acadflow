@@ -89,15 +89,14 @@ import AuthLayout from '@/components/auth/AuthLayout.vue'
 import AuthField from '@/components/auth/AuthField.vue'
 import AuthSubmit from '@/components/auth/AuthSubmit.vue'
 import GoogleButton from '@/components/auth/GoogleButton.vue'
+import { googleAuthHref } from '@/composables/referral'
 
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
 
 // Leva o destino (ex.: link de convite) pelo login com Google também.
-const googleHref = computed(() => route.query.redirect
-  ? '/api/auth/google/redirect?redirect=' + encodeURIComponent(String(route.query.redirect))
-  : '/api/auth/google/redirect')
+const googleHref = computed(() => googleAuthHref(route.query.redirect))
 
 const form = reactive({ email: '', password: '' })
 const touched = reactive({ email: false, password: false })

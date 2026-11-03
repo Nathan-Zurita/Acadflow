@@ -9,6 +9,7 @@ use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
 use App\Services\Auth\EmailVerificationService;
 use App\Services\AvatarService;
+use App\Services\FreeProService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 
@@ -19,6 +20,7 @@ class RegisteredUserController extends Controller
     public function __construct(
         private readonly EmailVerificationService $verification,
         private readonly AvatarService $avatars,
+        private readonly FreeProService $freePro,
     ) {}
 
     public function store(RegisterRequest $request): JsonResponse
@@ -35,6 +37,10 @@ class RegisteredUserController extends Controller
 
         // Prova do aceite dos Termos e da Privacidade (data e versão)
         $user->acceptTerms();
+
+        // Conta nova começa com 7 dias de Pro; quem convidou ganha quando o e-mail for confirmado.
+        $this->freePro->attachReferrer($user, $request->input('ref'));
+        $this->freePro->startTrial($user);
 
         event(new UserRegistered($user));
 

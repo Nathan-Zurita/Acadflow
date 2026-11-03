@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { authApi } from '@/api/auth'
 import type { User } from '@/types'
+import { currentReferral } from '@/composables/referral'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
@@ -41,6 +42,8 @@ export const useAuthStore = defineStore('auth', () => {
       payload.append('password_confirmation', input.password)
       if (input.avatar) payload.append('avatar', input.avatar)
       if (input.terms) payload.append('terms', '1')
+      const refCode = currentReferral()
+      if (refCode) payload.append('ref', refCode) // "Indique e ganhe"
 
       const { data } = await authApi.register(payload)
       user.value = data.user

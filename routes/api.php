@@ -56,6 +56,9 @@ Route::middleware(['auth:sanctum', 'verified', 'log.access'])->group(function ()
     Route::post('subscriptions/cancel', [SubscriptionController::class, 'cancel'])->name('subscriptions.cancel');
     // Desistir da compra em até 7 dias, com reembolso total (CDC, art. 49)
     Route::post('subscriptions/withdraw', [SubscriptionController::class, 'withdraw'])->name('subscriptions.withdraw');
+    // Pro sem pagar: teste de 7 dias e "Indique e ganhe"
+    Route::post('subscriptions/trial', [\App\Http\Controllers\Api\FreeProController::class, 'startTrial'])->name('subscriptions.trial');
+    Route::get('referrals', [\App\Http\Controllers\Api\FreeProController::class, 'referrals'])->name('referrals.show');
 
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
     Route::get('wrapped', \App\Http\Controllers\Api\WrappedController::class)->name('wrapped');

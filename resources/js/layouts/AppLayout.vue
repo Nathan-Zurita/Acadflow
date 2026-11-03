@@ -133,6 +133,10 @@
           <span class="text-xs text-dark-500 bg-dark-800 border border-dark-700 px-2 py-1 rounded-md hidden lg:block">
             {{ currentDate }}
           </span>
+          <!-- Pro sem pagar: quantos dias faltam (teste ou meses de indicação) -->
+          <RouterLink v-if="freePro" to="/settings/plans" class="free-pro-chip" :class="{ ending: daysLeft <= 2 }" :title="`Pro grátis até ${new Date(freePro.until).toLocaleDateString('pt-BR')}`">
+            Pro grátis · {{ daysLeft <= 1 ? 'acaba hoje' : `${daysLeft} dias` }}
+          </RouterLink>
           <StreakFlame class="hidden sm:inline-flex" />
           <ThemeToggle class="!h-9 !w-9" />
           <NotificationBell />
@@ -203,6 +207,7 @@ import FocusMode from '@/components/tasks/FocusMode.vue'
 import TermsUpdateModal from '@/components/legal/TermsUpdateModal.vue'
 import PageBoundary from '@/components/ui/PageBoundary.vue'
 import PlanLocked from '@/components/billing/PlanLocked.vue'
+import { useFreePro } from '@/composables/useFreePro'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { achievementsState, checkAchievements } from '@/components/achievements/achievements'
 import { useToast } from '@/composables/useToast'
@@ -243,6 +248,7 @@ const searchHint = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAg
 
 const currentProject = computed(() => projectsStore.currentProject)
 const isSettingsActive = computed(() => route.path.startsWith('/settings'))
+const { freePro, daysLeft } = useFreePro()
 
 /** Mural e ensaio são do Pro: sem o plano do dono, a tela vira o cadeado (e a página nem monta). */
 function lockedFeature(r: RouteLocationNormalizedLoaded): 'board' | 'rehearsal' | null {
@@ -270,6 +276,8 @@ function navigateToNotification(data: Record<string, any> | null | undefined) {
   if (data?.project_id) {
     const base = `/projects/${data.project_id}`
     router.push(data.task_id ? `${base}/kanban` : base)
+  } else if (typeof data?.url === 'string' && data.url.startsWith('/')) {
+    router.push(data.url)
   }
 }
 
@@ -345,6 +353,12 @@ async function handleLogout() {
 </script>
 
 <style scoped>
+.free-pro-chip {
+  display: none; align-items: center; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap;
+  color: #fff; background: linear-gradient(135deg, #7b4dff, #ff5fa2); box-shadow: 0 6px 18px -10px #ff5fa2;
+}
+@media (min-width: 640px) { .free-pro-chip { display: inline-flex; } }
+.free-pro-chip.ending { background: linear-gradient(135deg, #f59e0b, #ef4444); }
 .nav-pro {
   margin-left: auto; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: 0.02em; color: #fff;
   background: linear-gradient(135deg, #7b4dff, #ff5fa2);

@@ -40,6 +40,9 @@
       Mudou de ideia? Até {{ formatDate(current.withdraw_until) }} você pode desistir da compra e receber o valor de volta, integralmente.
     </p>
 
+    <!-- Teste grátis e "Indique e ganhe" -->
+    <FreeProCard />
+
     <!-- Alternância Mensal / Anual -->
     <div class="flex items-center justify-center gap-2">
       <div class="inline-flex rounded-lg bg-dark-800 p-1">
@@ -202,6 +205,7 @@ import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import { useAuthStore } from '@/stores/auth'
 import Icon from '@/components/ui/Icon.vue'
+import FreeProCard from '@/components/billing/FreeProCard.vue'
 import type { Plan, BillingCycle } from '@/types'
 
 defineProps<{ embedded?: boolean }>()

@@ -56,6 +56,9 @@ class User extends Authenticatable implements MustVerifyEmail
             'terms_accepted_at' => 'datetime',
             'plan_contracted_at' => 'datetime',
             'asaas_last_payment_at' => 'datetime',
+            'trial_ends_at'     => 'datetime',
+            'bonus_pro_until'   => 'datetime',
+            'referral_rewarded_at' => 'datetime',
             'password'          => 'hashed',
         ];
     }
@@ -76,10 +79,45 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Plano efetivo do usuário. Se a assinatura paga venceu (sem renovar
-     * dentro da tolerância), cai automaticamente para "free".
+     * Plano efetivo do usuário: o que ele paga ou, sem assinatura, o Pro do
+     * teste grátis / dos meses ganhos indicando amigos.
      */
     public function effectivePlan(): string
+    {
+        $paid = $this->paidPlan();
+
+        return $paid === 'free' && $this->freeProSource() ? 'pro' : $paid;
+    }
+
+    /** De onde vem o Pro sem pagar agora: 'trial' (teste de 7 dias), 'bonus' (indicações) ou null. */
+    public function freeProSource(): ?string
+    {
+        if ($this->trial_ends_at?->isFuture()) {
+            return 'trial';
+        }
+
+        return $this->bonus_pro_until?->isFuture() ? 'bonus' : null;
+    }
+
+    /** Até quando vai o Pro sem pagar (o maior entre o teste e as indicações). */
+    public function freeProUntil(): ?\Illuminate\Support\Carbon
+    {
+        $dates = array_filter([$this->trial_ends_at, $this->bonus_pro_until], fn ($d) => $d?->isFuture());
+
+        return $dates ? max($dates) : null;
+    }
+
+    /** Ainda pode começar o teste grátis (uma vez por conta, só sem assinatura). */
+    public function canStartTrial(): bool
+    {
+        return $this->trial_ends_at === null && $this->paidPlan() === 'free';
+    }
+
+    /**
+     * Plano da assinatura (Asaas). Se venceu sem renovar dentro da tolerância,
+     * cai automaticamente para "free". A cobrança decide tudo por aqui.
+     */
+    public function paidPlan(): string
     {
         // Admin tem tudo liberado, independentemente de assinatura.
         if ($this->isAdmin()) {

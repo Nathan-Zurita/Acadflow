@@ -18,6 +18,10 @@ export interface User {
   has_password?: boolean
   /** Termos/Privacidade mudaram desde o último aceite. */
   terms_outdated?: boolean
+  /** Pro sem pagar agora: teste de 7 dias ou meses ganhos indicando amigos */
+  free_pro?: { source: 'trial' | 'bonus'; until: string } | null
+  /** Ainda pode começar o teste grátis do Pro */
+  trial_available?: boolean
   created_at: string
 }
 

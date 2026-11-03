@@ -196,6 +196,8 @@ function handleClick(n: AppNotification) {
   if (n.data?.project_id) {
     const base = `/projects/${n.data.project_id}`
     router.push(n.data.task_id ? `${base}/kanban` : base)
+  } else if (typeof n.data?.url === 'string' && n.data.url.startsWith('/')) {
+    router.push(n.data.url)
   }
   open.value = false
 }

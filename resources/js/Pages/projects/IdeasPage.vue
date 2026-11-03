@@ -12,7 +12,8 @@
       </div>
       <div v-if="atPollLimit" class="ip-full">
         <span>O grupo já usou as {{ pollLimit }} votações do Gratuito.</span>
-        <RouterLink to="/settings/plans" class="btn-primary shrink-0">Conhecer o Pro</RouterLink>
+        <button v-if="isOwner && trialAvailable" type="button" class="btn-primary shrink-0" :disabled="starting" @click="startTrial">Experimentar 7 dias grátis</button>
+        <RouterLink v-else to="/settings/plans" class="btn-primary shrink-0">Conhecer o Pro</RouterLink>
       </div>
       <form v-else class="flex w-full gap-2 sm:w-auto" @submit.prevent="createPoll">
         <input v-model="newTitle" class="input sm:w-72" maxlength="120" placeholder="Nova votação: tema, título, nome do grupo…" aria-label="Título da nova votação">
@@ -108,6 +109,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import { useProjectPresence } from '@/composables/useProjectPresence'
 import { useToast } from '@/composables/useToast'
 import { useProjectsStore } from '@/stores/projects'
+import { useFreePro } from '@/composables/useFreePro'
 
 /**
  * Votação de ideias do projeto: cada ideia é uma bolha 3D que cresce com os
@@ -127,7 +129,10 @@ const newIdea = ref('')
 const hovered = ref<number | null>(null)
 
 // No Gratuito o grupo tem um número de votações (vale o plano do dono); no Pro, sem limite.
-const pollLimit = computed(() => useProjectsStore().currentProject?.plan_access?.polls_limit ?? null)
+const projects = useProjectsStore()
+const pollLimit = computed(() => projects.currentProject?.plan_access?.polls_limit ?? null)
+const isOwner = computed(() => !!projects.currentProject?.is_owner)
+const { trialAvailable, starting, startTrial } = useFreePro()
 const atPollLimit = computed(() => pollLimit.value !== null && polls.value.length >= pollLimit.value)
 
 const sortedPolls = computed(() => [...polls.value].sort((a, b) => Number(!!a.closed_at) - Number(!!b.closed_at)))

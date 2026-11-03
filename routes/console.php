@@ -61,3 +61,25 @@ Artisan::command('access-logs:prune', function () {
 
 Schedule::command('access-logs:prune')->everyMinute()
     ->when($oncePerPeriod('access-logs:prune', '03:00'));
+
+// Pro sem pagar acabando amanhã (teste de 7 dias ou meses de indicação): avisa
+// no app para o grupo não ser pego de surpresa com o mural e o ensaio travados.
+Artisan::command('free-pro:remind', function (\App\Services\NotificationService $notifications) {
+    $n = 0;
+    \App\Models\User::where(fn ($q) => $q->whereBetween('trial_ends_at', [now(), now()->addDay()])
+        ->orWhereBetween('bonus_pro_until', [now(), now()->addDay()]))
+        ->each(function (\App\Models\User $user) use ($notifications, &$n) {
+            $until = $user->freeProUntil();
+            if ($user->paidPlan() !== 'free' || ! $until || $until->gt(now()->addDay())) {
+                return;
+            }
+            $notifications->notify($user, 'free_pro_ending', 'Seu Pro grátis acaba amanhã',
+                'Depois disso, o mural e o ensaio dos grupos que você criou ficam travados (nada é apagado). Assine o Pro para continuar.',
+                ['url' => '/settings/plans']);
+            $n++;
+        });
+    $this->info("{$n} avisos enviados.");
+})->purpose('Avisa quem está no Pro grátis um dia antes de acabar');
+
+Schedule::command('free-pro:remind')->everyMinute()
+    ->when($oncePerPeriod('free-pro:remind', '10:00'));

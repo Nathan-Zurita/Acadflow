@@ -6,6 +6,7 @@ use App\Events\Auth\UserRegistered;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\SessionService;
+use App\Services\FreeProService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,6 +29,8 @@ class GoogleAuthController extends Controller
         } else {
             $request->session()->forget('auth.google_redirect');
         }
+        // Código de quem convidou ("Indique e ganhe"), para quando a conta for criada agora.
+        $request->session()->put('auth.referral', substr((string) $request->query('ref', ''), 0, 16));
 
         return Socialite::driver('google')->redirect();
     }
@@ -55,6 +58,12 @@ class GoogleAuthController extends Controller
             ]);
 
             event(new UserRegistered($user));
+
+            // Conta nova: 7 dias de Pro, e quem convidou já ganha (o e-mail vem confirmado).
+            $freePro = app(FreeProService::class);
+            $freePro->attachReferrer($user, $request->session()->pull('auth.referral'));
+            $freePro->startTrial($user);
+            $freePro->rewardReferrer($user);
         } else {
             // Vincula o Google a uma conta existente com o mesmo e-mail.
             $updates = [];

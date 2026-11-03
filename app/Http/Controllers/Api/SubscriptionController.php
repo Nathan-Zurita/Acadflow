@@ -30,7 +30,7 @@ class SubscriptionController extends Controller
 
         return response()->json([
             'current' => [
-                'plan'         => $user->effectivePlan(),
+                'plan'         => $user->paidPlan(),
                 'status'       => $user->plan_status,
                 'cycle'        => $user->plan_cycle ?? 'monthly',
                 'pending_plan' => $user->pending_plan,
@@ -117,7 +117,7 @@ class SubscriptionController extends Controller
             // mantemos o plano atual até o novo pagamento confirmar — sem cair
             // para o gratuito no meio do caminho. O novo plano fica "pendente".
             // Para quem está no gratuito, é o fluxo normal: pending até pagar.
-            $keepsCurrentAccess = $user->effectivePlan() !== 'free';
+            $keepsCurrentAccess = $user->paidPlan() !== 'free';
 
             $user->update(array_merge(
                 [

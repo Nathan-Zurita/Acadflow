@@ -9,6 +9,7 @@ use App\Events\Auth\SubscriptionCanceled;
 use App\Events\Auth\UserRegistered;
 use App\Models\User;
 use App\Services\Auth\AuthAuditLogger;
+use App\Services\FreeProService;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -45,6 +46,11 @@ class AuthEventSubscriber
     public function handleVerified(Verified $event): void
     {
         $this->logger->log('email_verified', $event->user instanceof User ? $event->user : null);
+
+        // "Indique e ganhe": o convite só conta com o e-mail do amigo confirmado.
+        if ($event->user instanceof User) {
+            app(FreeProService::class)->rewardReferrer($event->user);
+        }
     }
 
     public function handlePasswordReset(PasswordReset $event): void
