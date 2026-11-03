@@ -104,6 +104,9 @@
       </div>
     </div>
 
+    <!-- Árvore 3D: cada tarefa é uma folha, flor, broto ou folha seca -->
+    <ProjectTreeCard :project-id="projectId" :progress="dashboard.project.progress" :risk="dashboard.risk_level" />
+
     <!-- Timeline -->
     <div class="card">
       <h3 class="text-sm font-semibold text-strong mb-4">Timeline do Projeto</h3>
@@ -193,6 +196,7 @@ import { ORB_ICONS } from '@/components/orb/orbIcons'
 import type { OrbShape } from '@/components/orb/livingOrb'
 import RevealChart from '@/components/charts/RevealChart.vue'
 import DeadlineCountdown from '@/components/orb/DeadlineCountdown.vue'
+import ProjectTreeCard from '@/components/orb/ProjectTreeCard.vue'
 import { useDeadline } from '@/composables/useDeadline'
 import { useDeadlineMood } from '@/composables/useDeadlineMood'
 
