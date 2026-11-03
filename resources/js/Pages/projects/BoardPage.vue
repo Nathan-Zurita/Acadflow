@@ -189,7 +189,7 @@
         Quadro em branco. Escolha uma ferramenta lá em cima e clique no quadro, ou comece por um <strong>Modelo</strong>.
         <span>Todo mundo do grupo vê ao vivo.</span>
       </p>
-      <p v-else-if="tool !== 'move'" class="bd-hint">{{ tool === 'eraser' ? ERASERS.find(m => m.k === eraserMode)?.t : TOOL_HINT[tool] }}</p>
+      <p v-else-if="tool !== 'move' && tool !== 'pen'" class="bd-hint">{{ tool === 'eraser' ? ERASERS.find(m => m.k === eraserMode)?.t : TOOL_HINT[tool] }}</p>
       <OnlineAvatars :members="presence.members.value" :me-id="presence.meId" class="bd-online" />
     </div>
   </div>
@@ -231,7 +231,7 @@ const TOOL_HINT: Record<Tool, string> = {
   move: '', note: 'Clique no quadro para colar um post-it', shape: 'Clique no quadro para criar a forma',
   text: 'Clique no quadro para escrever', list: 'Clique no quadro para criar uma lista',
   arrow: 'Arraste de um item até outro: a seta gruda nos dois', section: 'Clique no quadro para criar uma seção (fica atrás de tudo)',
-  pen: 'Desenhe à vontade', eraser: 'Passe por cima do que quer apagar',
+  pen: '', eraser: 'Passe por cima do que quer apagar',
 }
 type EraserMode = 'whole' | 'part'
 const ERASERS: { k: EraserMode; l: string; t: string; icon: string }[] = [
