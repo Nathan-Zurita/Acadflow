@@ -33,6 +33,9 @@ class RegisteredUserController extends Controller
                 : null,
         ]);
 
+        // Prova do aceite dos Termos e da Privacidade (data e versão)
+        $user->acceptTerms();
+
         event(new UserRegistered($user));
 
         // Inicia a sessão já autenticada, mas o acesso ao app fica bloqueado

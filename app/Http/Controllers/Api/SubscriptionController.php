@@ -35,6 +35,8 @@ class SubscriptionController extends Controller
                 'cycle'        => $user->plan_cycle ?? 'monthly',
                 'pending_plan' => $user->pending_plan,
                 'expires_at'   => $user->plan_expires_at,
+                // Ainda dá para desistir com reembolso total até esta data (CDC, art. 49)
+                'withdraw_until' => $user->withdrawalDeadline()?->toIso8601String(),
             ],
             'plans' => $this->catalogList(),
         ]);
@@ -121,6 +123,8 @@ class SubscriptionController extends Controller
                 [
                     'asaas_subscription_id' => $subscription['id'],
                     'plan_cycle'            => $data['cycle'],
+                    // Começa a contar o prazo de arrependimento (CDC, art. 49)
+                    'plan_contracted_at'    => now(),
                 ],
                 $keepsCurrentAccess
                     ? ['pending_plan' => $data['plan']]
@@ -141,6 +145,50 @@ class SubscriptionController extends Controller
                 'message' => 'Não foi possível iniciar a assinatura. Tente novamente.',
             ], 502);
         }
+    }
+
+    /**
+     * Direito de arrependimento (CDC, art. 49): até 7 dias depois de contratar,
+     * desiste da compra com reembolso total. Cancela a assinatura, estorna o
+     * pagamento e volta para o gratuito na hora.
+     * POST /api/subscriptions/withdraw
+     */
+    public function withdraw(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $deadline = $user->withdrawalDeadline();
+
+        if (! $deadline) {
+            return response()->json([
+                'message' => 'O prazo de 7 dias para desistir desta compra já passou (ou ainda não houve pagamento). Você ainda pode cancelar a renovação.',
+            ], 422);
+        }
+
+        if ($user->plan_status !== 'canceled' && $user->asaas_subscription_id
+            && ! $this->asaas->cancelSubscription($user->asaas_subscription_id)) {
+            Log::error('Arrependimento: falha ao cancelar assinatura', ['user' => $user->id]);
+
+            return response()->json(['message' => 'Não foi possível concluir agora. Tente de novo em instantes.'], 502);
+        }
+
+        if (! $this->asaas->refundPayment($user->asaas_last_payment_id, 'Direito de arrependimento (CDC, art. 49)')) {
+            // A assinatura já foi cancelada: o estorno fica para o atendimento resolver
+            Log::error('Arrependimento: falha ao estornar', ['user' => $user->id, 'payment' => $user->asaas_last_payment_id]);
+            $user->update(['plan_status' => 'canceled', 'pending_plan' => null]);
+
+            return response()->json([
+                'message' => 'Cancelamos a assinatura, mas o estorno automático falhou. Escreva para ' . config('legal.support_email') . ' que devolvemos o valor em até 5 dias úteis.',
+            ], 502);
+        }
+
+        $user->update([
+            'plan'               => 'free',
+            'plan_status'        => 'inactive',
+            'pending_plan'       => null,
+            'plan_contracted_at' => null,
+        ]);
+
+        return response()->json(['message' => 'Pronto: a compra foi desfeita e o valor total será devolvido pela mesma forma de pagamento.']);
     }
 
     /**
@@ -237,6 +285,7 @@ class SubscriptionController extends Controller
                     'plan_status'           => 'active',
                     'plan_expires_at'       => $expiresAt->addDays((int) config('plans.grace_days')),
                     'asaas_last_payment_id' => $paymentId,
+                    'asaas_last_payment_at' => now(),
                 ])->save();
 
                 // Dedupe: CONFIRMED e RECEIVED chegam para o mesmo pagamento — envia só na 1ª vez.

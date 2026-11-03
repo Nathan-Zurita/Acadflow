@@ -16,6 +16,8 @@ export interface User {
   email_verified?: boolean
   /** false = conta só com Google (sem senha) */
   has_password?: boolean
+  /** Termos/Privacidade mudaram desde o último aceite. */
+  terms_outdated?: boolean
   created_at: string
 }
 

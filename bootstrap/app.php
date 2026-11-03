@@ -27,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         // Cabeçalhos de segurança em todas as respostas (web + api).
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        // Registro de acesso de quem está logado (Marco Civil, art. 15)
+        $middleware->alias(['log.access' => \App\Http\Middleware\LogAccess::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

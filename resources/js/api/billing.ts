@@ -8,6 +8,8 @@ export interface PlansResponse {
     cycle: BillingCycle
     pending_plan: PlanKey | null
     expires_at: string | null
+    /** Até quando dá para desistir da compra com reembolso total (7 dias). */
+    withdraw_until?: string | null
   }
   plans: Plan[]
 }
@@ -23,4 +25,6 @@ export const billingApi = {
   subscribe: (plan: PlanKey, cycle: BillingCycle, cpf_cnpj: string) =>
     api.post<SubscribeResponse>('/subscriptions', { plan, cycle, cpf_cnpj }),
   cancel: () => api.post('/subscriptions/cancel'),
+  /** Direito de arrependimento: desfaz a compra e devolve o valor (até 7 dias). */
+  withdraw: () => api.post<{ message: string }>('/subscriptions/withdraw'),
 }

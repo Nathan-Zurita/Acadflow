@@ -52,3 +52,12 @@ Schedule::call(fn () => Storage::disk(config('filesystems.uploads', 'public'))
     ->put('.keepalive', now()->toIso8601String()))
     ->everyMinute()->name('storage:keepalive')
     ->when($oncePerPeriod('storage:keepalive', '04:00'));
+
+// Registros de acesso: o Marco Civil pede 6 meses; depois disso, apagamos.
+Artisan::command('access-logs:prune', function () {
+    $n = \App\Models\AccessLog::where('created_at', '<', now()->subMonths((int) config('legal.access_log_months')))->delete();
+    $this->info("{$n} registros de acesso antigos apagados.");
+})->purpose('Apaga registros de acesso com mais de 6 meses');
+
+Schedule::command('access-logs:prune')->everyMinute()
+    ->when($oncePerPeriod('access-logs:prune', '03:00'));

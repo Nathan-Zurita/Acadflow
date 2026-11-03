@@ -21,15 +21,24 @@
         <p v-if="statusNote" class="text-xs mt-1" :class="statusNoteClass">{{ statusNote }}</p>
         <p v-if="pendingNote" class="text-xs text-accent-300 mt-1">{{ pendingNote }}</p>
       </div>
-      <button
-        v-if="current.plan !== 'free' && current.status !== 'canceled'"
-        class="btn-danger text-sm flex-shrink-0"
-        :disabled="busy"
-        @click="onCancel"
-      >
-        Cancelar assinatura
-      </button>
+      <div class="flex flex-shrink-0 flex-col items-end gap-2">
+        <!-- Direito de arrependimento: até 7 dias da contratação, com reembolso total -->
+        <button v-if="current.withdraw_until" class="btn-secondary text-sm" :disabled="busy" @click="onWithdraw">
+          Desistir da compra
+        </button>
+        <button
+          v-if="current.plan !== 'free' && current.status !== 'canceled'"
+          class="btn-danger text-sm"
+          :disabled="busy"
+          @click="onCancel"
+        >
+          Cancelar assinatura
+        </button>
+      </div>
     </div>
+    <p v-if="current?.withdraw_until" class="-mt-3 text-xs text-dark-400">
+      Mudou de ideia? Até {{ formatDate(current.withdraw_until) }} você pode desistir da compra e receber o valor de volta, integralmente.
+    </p>
 
     <!-- Alternância Mensal / Anual -->
     <div class="flex items-center justify-center gap-2">
@@ -158,9 +167,18 @@
           />
         </div>
 
+        <label class="flex items-start gap-2 text-xs leading-relaxed text-dark-300">
+          <input v-model="adult" type="checkbox" class="mt-0.5 h-4 w-4 flex-shrink-0 accent-[rgb(var(--accent-500))]">
+          <span>
+            Tenho 18 anos ou mais (ou sou o responsável pelo estudante) e li os
+            <RouterLink to="/termos" target="_blank" class="text-accent-400 hover:text-accent-300">Termos</RouterLink>:
+            a assinatura renova sozinha até eu cancelar, e posso desistir em até 7 dias com reembolso total.
+          </span>
+        </label>
+
         <div class="flex gap-2 justify-end">
           <button class="btn-secondary text-sm" :disabled="busy" @click="selected = null">Cancelar</button>
-          <button class="btn-primary text-sm" :disabled="busy || cpf.length < 11" @click="confirmSubscribe">
+          <button class="btn-primary text-sm" :disabled="busy || cpf.length < 11 || !adult" @click="confirmSubscribe">
             {{ busy ? 'Processando...' : 'Continuar para pagamento' }}
           </button>
         </div>
@@ -194,6 +212,8 @@ const current = ref<PlansResponse['current'] | null>(null)
 const cycle = ref<BillingCycle>('monthly')
 const selected = ref<Plan | null>(null)
 const cpf = ref('')
+// Contratação só por maior de idade (ou responsável), ciente da renovação e do arrependimento
+const adult = ref(false)
 
 const RANK: Record<string, number> = { free: 0, pro: 1, ultra: 2 }
 
@@ -304,10 +324,11 @@ async function onSelect(plan: Plan) {
   }
   selected.value = plan
   cpf.value = ''
+  adult.value = false
 }
 
 async function confirmSubscribe() {
-  if (!selected.value || cpf.value.length < 11) return
+  if (!selected.value || cpf.value.length < 11 || !adult.value) return
   await submit(selected.value, cpf.value)
 }
 
@@ -327,6 +348,25 @@ async function submit(plan: Plan, cpfValue = '') {
     toast.error('Não foi possível iniciar a assinatura.')
   } finally {
     busy.value = false
+  }
+}
+
+async function onWithdraw() {
+  if (!await confirm({
+    title: 'Desistir da compra',
+    message: 'A assinatura é cancelada agora, o valor pago volta integralmente pela mesma forma de pagamento e você volta para o plano Gratuito. Nada dos seus projetos é apagado.',
+    confirmText: 'Desistir e receber o valor', cancelText: 'Voltar', variant: 'danger',
+  })) return
+  busy.value = true
+  try {
+    const { data } = await billingApi.withdraw()
+    toast.success(data.message)
+  } catch (e: any) {
+    toast.error(e?.response?.data?.message ?? 'Não foi possível concluir agora.')
+  } finally {
+    busy.value = false
+    await load()
+    await auth.fetchMe()
   }
 }
 

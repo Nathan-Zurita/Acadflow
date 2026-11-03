@@ -133,6 +133,14 @@ class AsaasService
         return $response->successful();
     }
 
+    /** Estorna o valor total de uma cobrança paga (direito de arrependimento). */
+    public function refundPayment(string $paymentId, string $description = ''): bool
+    {
+        $response = $this->http()->post("/payments/{$paymentId}/refund", array_filter(['description' => $description]));
+
+        return $response->successful();
+    }
+
     /** Busca os dados de uma cobrança específica. */
     public function getPayment(string $paymentId): ?array
     {

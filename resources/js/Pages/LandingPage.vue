@@ -126,7 +126,7 @@
         </nav>
         <nav aria-label="Suporte">
           <h4>Suporte</h4>
-          <a :href="`mailto:${SUPPORT_EMAIL}`">{{ SUPPORT_EMAIL }}</a>
+          <a :href="`mailto:${legal.support_email}`">{{ legal.support_email }}</a>
           <RouterLink to="/login">Entrar na conta</RouterLink>
         </nav>
         <nav aria-label="Documentos">
@@ -136,7 +136,7 @@
         </nav>
       </div>
       <div class="wrap lp-foot-bottom">
-        <span>© {{ year }} AcadFlow. Feito no Brasil para quem estuda.</span>
+        <span>© {{ year }} AcadFlow<template v-if="legal.provider_name"> · {{ legal.provider_name }}</template><template v-if="legal.provider_document"> · {{ legal.provider_document }}</template><template v-if="legal.provider_address"> · {{ legal.provider_address }}</template>. Feito no Brasil para quem estuda.</span>
         <span>Pagamentos processados pelo Asaas</span>
       </div>
     </footer>
@@ -147,6 +147,7 @@
 import '../../css/landing.css'
 import { onBeforeUnmount, onMounted, ref, watch, type Directive } from 'vue'
 import { useTheme } from '@/composables/useTheme'
+import { useLegalInfo } from '@/composables/useLegalInfo'
 import AiPlanDemo from '@/components/landing/AiPlanDemo.vue'
 import DemoKanban from '@/components/landing/DemoKanban.vue'
 import HeroChecklist from '@/components/landing/HeroChecklist.vue'
@@ -179,8 +180,8 @@ const STATS: [string, string][] = [
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 const wait = (ms: number) => new Promise(r => setTimeout(r, reduce ? 0 : ms))
 const year = new Date().getFullYear()
-/** E-mail de suporte (o mesmo citado nos Termos de uso). */
-const SUPPORT_EMAIL = 'contato@acadflow.com'
+// Quem vende e o e-mail de atendimento (config/legal.php)
+const legal = useLegalInfo()
 
 const page = ref<HTMLElement | null>(null)
 const stage = ref<HTMLElement | null>(null)

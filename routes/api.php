@@ -25,6 +25,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('invite/{token}', [InviteController::class, 'info'])->name('invite.info');
 // Preços e limites dos planos para a página inicial (mesmo catálogo da cobrança)
 Route::get('public/plans', [SubscriptionController::class, 'catalog'])->middleware('throttle:60,1')->name('plans.catalog');
+// Quem vende e como falar com ele (rodapé e documentos legais)
+Route::get('public/legal', [\App\Http\Controllers\Api\LegalController::class, 'info'])->middleware('throttle:60,1')->name('legal.info');
+// Aceite da versão atual dos Termos/Privacidade (vale também antes de confirmar o e-mail)
+Route::middleware('auth:sanctum')->post('account/terms', [\App\Http\Controllers\Api\LegalController::class, 'accept'])->name('account.terms');
 
 // Webhook do ASAAS — público (autenticado pelo token no header), chamado pelo gateway
 Route::post('webhooks/asaas', [SubscriptionController::class, 'webhook'])->name('webhooks.asaas');
@@ -40,7 +44,7 @@ Route::middleware('auth:sanctum')->post('broadcasting/auth', function (Request $
     return Broadcast::auth($request);
 })->name('broadcasting.auth');
 
-Route::middleware(['auth:sanctum', 'verified'])->group(function () {
+Route::middleware(['auth:sanctum', 'verified', 'log.access'])->group(function () {
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
@@ -50,6 +54,8 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
     Route::get('plans', [SubscriptionController::class, 'index'])->name('plans.index');
     Route::post('subscriptions', [SubscriptionController::class, 'subscribe'])->name('subscriptions.store');
     Route::post('subscriptions/cancel', [SubscriptionController::class, 'cancel'])->name('subscriptions.cancel');
+    // Desistir da compra em até 7 dias, com reembolso total (CDC, art. 49)
+    Route::post('subscriptions/withdraw', [SubscriptionController::class, 'withdraw'])->name('subscriptions.withdraw');
 
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
     Route::get('wrapped', \App\Http\Controllers\Api\WrappedController::class)->name('wrapped');

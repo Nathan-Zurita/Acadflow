@@ -53,6 +53,9 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'plan_expires_at'   => 'datetime',
             'last_login_at'     => 'datetime',
+            'terms_accepted_at' => 'datetime',
+            'plan_contracted_at' => 'datetime',
+            'asaas_last_payment_at' => 'datetime',
             'password'          => 'hashed',
         ];
     }
@@ -207,5 +210,37 @@ class User extends Authenticatable implements MustVerifyEmail
             'last_login_at' => now(),
             'last_login_ip' => $ip,
         ])->saveQuietly();
+        // Registro de acesso (Marco Civil): todo login fica anotado por 6 meses
+        try {
+            AccessLog::record($this->id, $ip, 'login', request()?->userAgent());
+        } catch (\Throwable) {
+            // nunca impede o login
+        }
+    }
+
+    /** Aceitou a versão atual dos Termos e da Privacidade? */
+    public function acceptedCurrentTerms(): bool
+    {
+        return $this->terms_version === config('legal.terms_version');
+    }
+
+    public function acceptTerms(): void
+    {
+        $this->forceFill(['terms_accepted_at' => now(), 'terms_version' => config('legal.terms_version')])->saveQuietly();
+    }
+
+    /**
+     * Até quando dá para desistir da compra com reembolso total (CDC, art. 49):
+     * 7 dias da contratação, se já houve pagamento dessa contratação.
+     */
+    public function withdrawalDeadline(): ?\Illuminate\Support\Carbon
+    {
+        if (! $this->plan_contracted_at || ! $this->asaas_last_payment_id || ! $this->asaas_last_payment_at
+            || $this->asaas_last_payment_at->lt($this->plan_contracted_at)) {
+            return null;
+        }
+        $until = $this->plan_contracted_at->copy()->addDays((int) config('legal.withdrawal_days'));
+
+        return $until->isFuture() ? $until : null;
     }
 }

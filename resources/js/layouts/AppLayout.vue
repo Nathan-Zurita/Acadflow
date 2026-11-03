@@ -175,6 +175,7 @@
     <MedalUnlock />
     <!-- Modo foco imersivo (Pomodoro em tela cheia) -->
     <FocusMode />
+    <TermsUpdateModal />
   </div>
 </template>
 
@@ -187,6 +188,7 @@ import ThemeToggle from '@/components/ui/ThemeToggle.vue'
 import StreakFlame from '@/components/achievements/StreakFlame.vue'
 import MedalUnlock from '@/components/achievements/MedalUnlock.vue'
 import FocusMode from '@/components/tasks/FocusMode.vue'
+import TermsUpdateModal from '@/components/legal/TermsUpdateModal.vue'
 import { achievementsState, checkAchievements } from '@/components/achievements/achievements'
 import { useToast } from '@/composables/useToast'
 import { useNotificationsStore } from '@/stores/notifications'
