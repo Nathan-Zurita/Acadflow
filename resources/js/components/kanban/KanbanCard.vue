@@ -1,11 +1,7 @@
 ﻿<template>
-  <!-- A camada de fora é a que o arraste move; ela dá a perspectiva centrada no próprio cartão -->
-  <div class="kc-wrap rounded-lg">
-  <!-- Cartão 3D: inclina para o mouse, tem espessura (borda da cor da prioridade) e o conteúdo flutua acima dele -->
   <div
-    data-tilt
-    class="kc3d bg-dark-800 border rounded-lg p-3 cursor-grab active:cursor-grabbing group select-none"
-    :class="[cardBorderClass, `pr-${task.priority}`]"
+    class="bg-dark-800 border rounded-lg p-3 cursor-grab active:cursor-grabbing transition-all duration-150 group select-none hover:shadow-lg hover:shadow-black/20"
+    :class="cardBorderClass"
     @click.self="$emit('click')"
   >
     <!-- Approval banner (pending) -->
@@ -50,7 +46,7 @@
     </div>
 
     <!-- Title row -->
-    <div class="kc-pop flex items-start justify-between gap-2 mb-2">
+    <div class="flex items-start justify-between gap-2 mb-2">
       <h4 @click="$emit('click')" class="text-sm font-medium text-dark-100 group-hover:text-strong transition-colors leading-tight flex-1 cursor-pointer">
         {{ task.title }}
       </h4>
@@ -70,7 +66,7 @@
     </div>
 
     <!-- Tags -->
-    <div v-if="task.tags?.length" class="kc-pop-sm flex flex-wrap gap-1 mb-2" @click="$emit('click')">
+    <div v-if="task.tags?.length" class="flex flex-wrap gap-1 mb-2" @click="$emit('click')">
       <span
         v-for="tag in task.tags" :key="tag.id"
         class="text-xs px-1.5 py-0.5 rounded-full font-medium"
@@ -174,7 +170,7 @@
     </div>
 
     <!-- Footer -->
-    <div class="kc-pop-sm flex items-center justify-between pt-2 border-t border-dark-700/50">
+    <div class="flex items-center justify-between pt-2 border-t border-dark-700/50">
       <!-- Left: checklist + overdue -->
       <div class="flex items-center gap-2" @click="$emit('click')">
         <span
@@ -226,7 +222,6 @@
         </div>
       </div>
     </div>
-  </div>
   </div>
 </template>
 

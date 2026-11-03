@@ -3,8 +3,7 @@ import { onBeforeUnmount, onMounted } from 'vue'
 /**
  * Efeitos de cartão para o app inteiro, com um único ouvinte delegado:
  * - todo `.card` ganha um brilho suave que segue o mouse (--gx/--gy);
- * - quem tem `data-tilt` (e todo `.card-interactive`) também inclina em 3D na
- *   direção do cursor, com a sombra caindo para o lado oposto ao mouse (--sx/--sy).
+ * - quem tem `data-tilt` também inclina em 3D na direção do cursor.
  * Só com mouse; em toque e com movimento reduzido, nada acontece.
  */
 const MAX_TILT = 7 // graus, num cartão de ~320 px; cartões maiores inclinam menos
@@ -18,14 +17,13 @@ export function useCardFx() {
   function release(el: HTMLElement) {
     el.classList.remove('fx-on')
     el.style.removeProperty('--tilt-axis'); el.style.removeProperty('--tilt-a')
-    el.style.removeProperty('--sx'); el.style.removeProperty('--sy')
   }
 
   function apply() {
     raf = 0
     const e = pending
     if (!e) return
-    const el = (e.target as Element | null)?.closest?.<HTMLElement>('[data-tilt], .card-interactive, .card') ?? null
+    const el = (e.target as Element | null)?.closest?.<HTMLElement>('[data-tilt], .card') ?? null
     if (el !== current) { if (current) release(current); current = el }
     if (!el) return
     const r = el.getBoundingClientRect()
@@ -33,10 +31,7 @@ export function useCardFx() {
     el.style.setProperty('--gx', `${(x * 100).toFixed(1)}%`)
     el.style.setProperty('--gy', `${(y * 100).toFixed(1)}%`)
     el.classList.add('fx-on')
-    // De onde vem a "luz" (o mouse), de -1 a 1: a sombra cai para o outro lado
-    el.style.setProperty('--sx', (x * 2 - 1).toFixed(3))
-    el.style.setProperty('--sy', (y * 2 - 1).toFixed(3))
-    if ((el.hasAttribute('data-tilt') || el.classList.contains('card-interactive')) && !reduce) {
+    if (el.hasAttribute('data-tilt') && !reduce) {
       const max = Math.min(MAX_TILT, MAX_TILT * 320 / Math.max(r.width, r.height))
       // Inclinação em X e Y vira um eixo + ângulo (a propriedade `rotate` não
       // briga com as animações de entrada, que usam `transform`)
