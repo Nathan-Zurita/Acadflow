@@ -5,6 +5,10 @@
         <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Arquivos</h1>
         <p class="text-dark-400 text-sm">{{ filtered.length }} de {{ attachments.length }} arquivo{{ attachments.length !== 1 ? 's' : '' }}</p>
       </div>
+      <div class="ml-auto mr-2 fp-view" role="group" aria-label="Como ver os arquivos">
+        <button type="button" :class="{ on: view === 'shelf' }" @click="setView('shelf')">Estante</button>
+        <button type="button" :class="{ on: view === 'grid' }" @click="setView('grid')">Grade</button>
+      </div>
       <button @click="showUploadModal = true" class="btn-primary">
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -53,6 +57,14 @@
     <!-- Files grid -->
     <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 stagger-in">
       <Skeleton v-for="i in 6" :key="i" h="14rem" rounded="rounded-xl" />
+    </div>
+
+    <!-- Estante 3D: cada arquivo é um livro (as imagens, porta-retratos) -->
+    <div v-else-if="filtered.length && view === 'shelf' && !shelfFailed" ref="shelfEl" class="fp-shelf" :style="{ height: `${Math.min(760, 150 + Math.ceil(filtered.length / 12) * 170)}px` }">
+      <div v-if="hoverFile" class="fp-tip" :style="{ transform: `translate(${tip.x}px, ${tip.y}px) translate(-50%, -100%)` }">
+        <strong>{{ hoverFile.name }}</strong>
+        <span>{{ formatSize(hoverFile.size) }}<template v-if="hoverFile.uploader"> · {{ hoverFile.uploader.name.split(' ')[0] }}</template> · clique para abrir</span>
+      </div>
     </div>
 
     <div v-else-if="filtered.length" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 stagger-in">
@@ -218,10 +230,33 @@
       </div>
     </div>
   </Teleport>
+
+  <!-- Arquivo aberto pela estante -->
+  <Teleport to="body">
+    <div v-if="openFile" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" @click.self="openFile = null">
+      <div class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-dark-700 bg-dark-800 shadow-2xl" role="dialog" aria-modal="true" :aria-label="openFile.name">
+        <div class="flex items-center gap-3 border-b border-dark-700 px-5 py-3">
+          <p class="min-w-0 flex-1 truncate font-semibold text-strong">{{ openFile.name }}</p>
+          <a :href="openFile.url" target="_blank" rel="noopener" class="btn-secondary">Abrir em nova aba</a>
+          <a :href="attachmentsApi.downloadUrl(projectId, openFile.id)" class="btn-primary">Baixar</a>
+          <button aria-label="Fechar" class="rounded-lg p-1.5 text-dark-400 hover:bg-dark-700 hover:text-strong" @click="openFile = null">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+        <div class="min-h-0 flex-1 bg-dark-950">
+          <img v-if="isImage(openFile)" :src="openFile.url" :alt="openFile.name" class="mx-auto max-h-[78vh] object-contain">
+          <video v-else-if="isVideo(openFile)" :src="openFile.url" controls autoplay class="max-h-[78vh] w-full bg-black" />
+          <iframe v-else-if="isPdf(openFile)" :src="openFile.url" class="h-[78vh] w-full bg-white" :title="openFile.name" />
+          <p v-else class="p-10 text-center text-sm text-dark-400">Esse tipo de arquivo não abre aqui dentro. Use "Abrir em nova aba" ou "Baixar".</p>
+        </div>
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, reactive, shallowRef, watch, nextTick } from 'vue'
+import { Bookshelf } from '@/components/orb/bookshelf'
 import { useRoute } from 'vue-router'
 import { attachmentsApi } from '@/api/projects'
 import { useProjectsStore } from '@/stores/projects'
@@ -351,4 +386,48 @@ function formatSize(bytes: number) {
   if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / 1048576).toFixed(1)} MB`
 }
+
+/* ── Estante 3D (ou grade, à escolha; fica lembrado neste navegador) ── */
+const VIEW_KEY = 'acadflow:files-view'
+const view = ref<'shelf' | 'grid'>((() => { try { return localStorage.getItem(VIEW_KEY) === 'shelf' ? 'shelf' : 'grid' } catch { return 'grid' } })())
+function setView(v: 'shelf' | 'grid') { view.value = v; try { localStorage.setItem(VIEW_KEY, v) } catch { /* sem armazenamento */ } }
+const shelfEl = ref<HTMLElement | null>(null)
+const shelf = shallowRef<Bookshelf | null>(null)
+const shelfFailed = ref(false)
+const hoverId = ref<number | null>(null)
+const tip = reactive({ x: 0, y: 0 })
+const hoverFile = computed(() => attachments.value.find(a => a.id === hoverId.value) ?? null)
+const openFile = ref<Attachment | null>(null)
+
+function syncShelf() {
+  shelf.value?.setFiles(filtered.value.map(a => ({ id: a.id, name: a.name, mime: a.mime_type, size: a.size, url: a.url })))
+}
+watch([view, () => filtered.value.map(a => a.id).join(), loading], async () => {
+  await nextTick()
+  if (view.value !== 'shelf' || !shelfEl.value) { shelf.value?.destroy(); shelf.value = null; return }
+  if (!shelf.value) {
+    try {
+      shelf.value = new Bookshelf(shelfEl.value, {
+        onHover: (id, x, y) => { hoverId.value = id; tip.x = x; tip.y = y },
+        onOpen: id => { openFile.value = attachments.value.find(a => a.id === id) ?? null },
+      })
+    } catch { shelfFailed.value = true; return }
+  }
+  syncShelf()
+}, { immediate: true })
+onBeforeUnmount(() => shelf.value?.destroy())
 </script>
+
+<style scoped>
+.fp-view { display: flex; padding: 2px; border-radius: 0.6rem; background: rgb(var(--d-900)); border: 1px solid rgb(var(--d-700)); }
+.fp-view button { padding: 0.3rem 0.7rem; border-radius: 0.45rem; font-size: 12px; font-weight: 700; color: rgb(var(--d-400)); }
+.fp-view button.on { color: rgb(var(--ink-strong)); background: rgb(var(--d-700)); }
+.fp-shelf { position: relative; overflow: hidden; border-radius: 1.25rem; border: 1px solid rgb(var(--d-700)); background: radial-gradient(80% 70% at 50% 40%, rgb(255 190 120 / 0.12), transparent 70%), #120c0a; }
+.fp-shelf :deep(.shelf-canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fp-tip {
+  position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; display: grid; gap: 1px; max-width: 18rem; padding: 0.45rem 0.75rem; border-radius: 0.7rem; text-align: center;
+  background: rgb(10 7 24 / 0.86); border: 1px solid rgb(255 255 255 / 0.12); backdrop-filter: blur(8px); color: #fff;
+}
+.fp-tip strong { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-tip span { font-size: 11px; color: rgb(255 255 255 / 0.7); }
+</style>

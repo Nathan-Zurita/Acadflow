@@ -77,8 +77,12 @@
       "assets/CodeInput-ByRUkmJF.css"
     ]
   },
-  "_EmptyState--Dc7PC_P.js": {
-    "file": "assets/EmptyState--Dc7PC_P.js",
+  "_EmptyState-Avj9SG2J.css": {
+    "file": "assets/EmptyState-Avj9SG2J.css",
+    "src": "_EmptyState-Avj9SG2J.css"
+  },
+  "_EmptyState-WYm_4B8J.js": {
+    "file": "assets/EmptyState-WYm_4B8J.js",
     "name": "EmptyState",
     "imports": [
       "__plugin-vue_export-helper-BDNMzG2s.js",
@@ -87,15 +91,11 @@
     ],
     "dynamicImports": [
       "resources/js/components/ui/LottieIcon.vue",
-      "_LivingOrbView-wq42zi3-.js"
+      "_LivingOrbView-CaAFByiZ.js"
     ],
     "css": [
       "assets/EmptyState-Avj9SG2J.css"
     ]
-  },
-  "_EmptyState-Avj9SG2J.css": {
-    "file": "assets/EmptyState-Avj9SG2J.css",
-    "src": "_EmptyState-Avj9SG2J.css"
   },
   "_GoogleButton-CmPsVcg3.css": {
     "file": "assets/GoogleButton-CmPsVcg3.css",
@@ -112,14 +112,14 @@
       "assets/GoogleButton-CmPsVcg3.css"
     ]
   },
-  "_HourglassView-B9L7VAft.js": {
-    "file": "assets/HourglassView-B9L7VAft.js",
+  "_HourglassView-B-JZoldS.js": {
+    "file": "assets/HourglassView-B-JZoldS.js",
     "name": "HourglassView",
     "imports": [
       "__plugin-vue_export-helper-BDNMzG2s.js",
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
-      "_three.module-DCkMl-nk.js",
-      "_RoomEnvironment-Bh4q5Kgf.js",
+      "_three.module-CYxkWN77.js",
+      "_RoomEnvironment-BOI8EHf8.js",
       "_projects-C1GWm9qE.js"
     ],
     "css": [
@@ -158,25 +158,25 @@
     "file": "assets/LivingOrbView-Bfh9WoRf.css",
     "src": "_LivingOrbView-Bfh9WoRf.css"
   },
-  "_LivingOrbView-wq42zi3-.js": {
-    "file": "assets/LivingOrbView-wq42zi3-.js",
+  "_LivingOrbView-CaAFByiZ.js": {
+    "file": "assets/LivingOrbView-CaAFByiZ.js",
     "name": "LivingOrbView",
     "imports": [
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
-      "_livingOrb-Bdghaplo.js",
+      "_livingOrb-CXR8QOhl.js",
       "_useTheme-B-HKg7Gc.js"
     ],
     "css": [
       "assets/LivingOrbView-Bfh9WoRf.css"
     ]
   },
-  "_OnlineAvatars-MNZRBq0R.js": {
-    "file": "assets/OnlineAvatars-MNZRBq0R.js",
+  "_OnlineAvatars-Cavthdna.js": {
+    "file": "assets/OnlineAvatars-Cavthdna.js",
     "name": "OnlineAvatars",
     "imports": [
       "__plugin-vue_export-helper-BDNMzG2s.js",
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
-      "_useProjectPresence-C9Kpa0Wz.js"
+      "_useProjectPresence-BMgrs1uh.js"
     ],
     "css": [
       "assets/OnlineAvatars-cT_OVToE.css"
@@ -186,8 +186,8 @@
     "file": "assets/OnlineAvatars-cT_OVToE.css",
     "src": "_OnlineAvatars-cT_OVToE.css"
   },
-  "_PlansPage-CLvd1WzP.js": {
-    "file": "assets/PlansPage-CLvd1WzP.js",
+  "_PlansPage-Coy0ncCT.js": {
+    "file": "assets/PlansPage-Coy0ncCT.js",
     "name": "PlansPage",
     "imports": [
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
@@ -198,13 +198,13 @@
       "_useToast-bKz3XTC0.js"
     ]
   },
-  "_ProjectModal-C1wdGMps.js": {
-    "file": "assets/ProjectModal-C1wdGMps.js",
+  "_ProjectModal-53C1GxMu.js": {
+    "file": "assets/ProjectModal-53C1GxMu.js",
     "name": "ProjectModal",
     "imports": [
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "_useFormValidation-DfjXBswN.js",
-      "_projects-BRk7fdDU.js"
+      "_projects-CllkttDm.js"
     ]
   },
   "_RevealChart-Bj-gxZml.css": {
@@ -222,22 +222,22 @@
       "assets/RevealChart-Bj-gxZml.css"
     ]
   },
-  "_RoomEnvironment-Bh4q5Kgf.js": {
-    "file": "assets/RoomEnvironment-Bh4q5Kgf.js",
+  "_RoomEnvironment-BOI8EHf8.js": {
+    "file": "assets/RoomEnvironment-BOI8EHf8.js",
     "name": "RoomEnvironment",
     "imports": [
-      "_three.module-DCkMl-nk.js"
+      "_three.module-CYxkWN77.js"
     ]
   },
-  "_RoundedBoxGeometry-wRRONYJ-.js": {
-    "file": "assets/RoundedBoxGeometry-wRRONYJ-.js",
+  "_RoundedBoxGeometry-h5oOjcPO.js": {
+    "file": "assets/RoundedBoxGeometry-h5oOjcPO.js",
     "name": "RoundedBoxGeometry",
     "imports": [
-      "_three.module-DCkMl-nk.js"
+      "_three.module-CYxkWN77.js"
     ]
   },
-  "_SecuritySettings-BEyo4_ge.js": {
-    "file": "assets/SecuritySettings-BEyo4_ge.js",
+  "_SecuritySettings-DWKO_Sd_.js": {
+    "file": "assets/SecuritySettings-DWKO_Sd_.js",
     "name": "SecuritySettings",
     "imports": [
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
@@ -266,21 +266,21 @@
     "file": "assets/TaskModal-B6lQcqav.css",
     "src": "_TaskModal-B6lQcqav.css"
   },
-  "_TaskModal-PubgQVYu.js": {
-    "file": "assets/TaskModal-PubgQVYu.js",
+  "_TaskModal-Tl_jEcoq.js": {
+    "file": "assets/TaskModal-Tl_jEcoq.js",
     "name": "TaskModal",
     "imports": [
       "__plugin-vue_export-helper-BDNMzG2s.js",
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "resources/js/app.ts",
       "_projects-C1GWm9qE.js",
-      "_HourglassView-B9L7VAft.js",
+      "_HourglassView-B-JZoldS.js",
       "_UserAvatar-97l2mZbB.js",
       "_useFormValidation-DfjXBswN.js",
       "_useRealtime-JWTPgUyg.js",
       "_useTimeAgo-BRxpdCvD.js",
       "_useToast-bKz3XTC0.js",
-      "_projects-BRk7fdDU.js"
+      "_projects-CllkttDm.js"
     ],
     "css": [
       "assets/TaskModal-B6lQcqav.css"
@@ -302,21 +302,21 @@
       "assets/ThemeToggle-D99iCPPX.css"
     ]
   },
-  "_UniverseView-CLofCtS6.js": {
-    "file": "assets/UniverseView-CLofCtS6.js",
+  "_UniverseView-KO7PRUVB.css": {
+    "file": "assets/UniverseView-KO7PRUVB.css",
+    "src": "_UniverseView-KO7PRUVB.css"
+  },
+  "_UniverseView-Th4ySBxo.js": {
+    "file": "assets/UniverseView-Th4ySBxo.js",
     "name": "UniverseView",
     "imports": [
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
-      "_three.module-DCkMl-nk.js",
+      "_three.module-CYxkWN77.js",
       "_useTheme-B-HKg7Gc.js"
     ],
     "css": [
       "assets/UniverseView-KO7PRUVB.css"
     ]
-  },
-  "_UniverseView-KO7PRUVB.css": {
-    "file": "assets/UniverseView-KO7PRUVB.css",
-    "src": "_UniverseView-KO7PRUVB.css"
   },
   "_UserAvatar-97l2mZbB.js": {
     "file": "assets/UserAvatar-97l2mZbB.js",
@@ -362,28 +362,19 @@
       "_vue.runtime.esm-bundler-BxWyhwXQ.js"
     ]
   },
-  "_livingOrb-Bdghaplo.js": {
-    "file": "assets/livingOrb-Bdghaplo.js",
+  "_livingOrb-CXR8QOhl.js": {
+    "file": "assets/livingOrb-CXR8QOhl.js",
     "name": "livingOrb",
     "imports": [
-      "_three.module-DCkMl-nk.js"
+      "_three.module-CYxkWN77.js"
     ]
   },
-  "_mascot-BcYRgQxf.js": {
-    "file": "assets/mascot-BcYRgQxf.js",
+  "_mascot-BCwzM4B0.js": {
+    "file": "assets/mascot-BCwzM4B0.js",
     "name": "mascot",
     "imports": [
-      "_three.module-DCkMl-nk.js",
-      "_RoundedBoxGeometry-wRRONYJ-.js"
-    ]
-  },
-  "_projects-BRk7fdDU.js": {
-    "file": "assets/projects-BRk7fdDU.js",
-    "name": "projects",
-    "imports": [
-      "_vue.runtime.esm-bundler-BxWyhwXQ.js",
-      "resources/js/app.ts",
-      "_projects-C1GWm9qE.js"
+      "_three.module-CYxkWN77.js",
+      "_RoundedBoxGeometry-h5oOjcPO.js"
     ]
   },
   "_projects-C1GWm9qE.js": {
@@ -393,16 +384,25 @@
       "_client-DVhzdEt0.js"
     ]
   },
-  "_realtime-Bez5pURN.js": {
-    "file": "assets/realtime-Bez5pURN.js",
+  "_projects-CllkttDm.js": {
+    "file": "assets/projects-CllkttDm.js",
+    "name": "projects",
+    "imports": [
+      "_vue.runtime.esm-bundler-BxWyhwXQ.js",
+      "resources/js/app.ts",
+      "_projects-C1GWm9qE.js"
+    ]
+  },
+  "_realtime-BWb2gQB7.js": {
+    "file": "assets/realtime-BWb2gQB7.js",
     "name": "realtime",
     "imports": [
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "resources/js/app.ts"
     ]
   },
-  "_three.module-DCkMl-nk.js": {
-    "file": "assets/three.module-DCkMl-nk.js",
+  "_three.module-CYxkWN77.js": {
+    "file": "assets/three.module-CYxkWN77.js",
     "name": "three.module"
   },
   "_useConfirm-WhtODtnB.js": {
@@ -440,8 +440,8 @@
       "_vue.runtime.esm-bundler-BxWyhwXQ.js"
     ]
   },
-  "_useProjectPresence-C9Kpa0Wz.js": {
-    "file": "assets/useProjectPresence-C9Kpa0Wz.js",
+  "_useProjectPresence-BMgrs1uh.js": {
+    "file": "assets/useProjectPresence-BMgrs1uh.js",
     "name": "useProjectPresence",
     "imports": [
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
@@ -486,7 +486,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-BZhpSeG8.css",
+    "file": "assets/app-B7AG35Dx.css",
     "name": "app",
     "names": [
       "app.css"
@@ -495,7 +495,7 @@
     "isEntry": true
   },
   "resources/js/Pages/AcceptInvitePage.vue": {
-    "file": "assets/AcceptInvitePage-liieYtKQ.js",
+    "file": "assets/AcceptInvitePage-BZ-fe2az.js",
     "name": "AcceptInvitePage",
     "src": "resources/js/Pages/AcceptInvitePage.vue",
     "isDynamicEntry": true,
@@ -524,25 +524,25 @@
     ]
   },
   "resources/js/Pages/CalendarPage.vue": {
-    "file": "assets/CalendarPage-ClTKb1vh.js",
+    "file": "assets/CalendarPage-BIFd7OzX.js",
     "name": "CalendarPage",
     "src": "resources/js/Pages/CalendarPage.vue",
     "isDynamicEntry": true,
     "imports": [
       "__plugin-vue_export-helper-BDNMzG2s.js",
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
-      "_three.module-DCkMl-nk.js",
+      "_three.module-CYxkWN77.js",
       "_projects-C1GWm9qE.js",
-      "_TaskModal-PubgQVYu.js",
+      "_TaskModal-Tl_jEcoq.js",
       "_UserAvatar-97l2mZbB.js",
-      "_realtime-Bez5pURN.js"
+      "_realtime-BWb2gQB7.js"
     ],
     "css": [
       "assets/CalendarPage-BRrtzy05.css"
     ]
   },
   "resources/js/Pages/HomePage.vue": {
-    "file": "assets/HomePage-C3k4S-JM.js",
+    "file": "assets/HomePage-cW9nwgLy.js",
     "name": "HomePage",
     "src": "resources/js/Pages/HomePage.vue",
     "isDynamicEntry": true,
@@ -556,14 +556,14 @@
     ]
   },
   "resources/js/Pages/LandingPage.vue": {
-    "file": "assets/LandingPage-Cq-pxeAA.js",
+    "file": "assets/LandingPage-B65aE_cc.js",
     "name": "LandingPage",
     "src": "resources/js/Pages/LandingPage.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "_confetti-Bhb5vo2Q.js",
-      "_livingOrb-Bdghaplo.js",
+      "_livingOrb-CXR8QOhl.js",
       "_useTheme-B-HKg7Gc.js"
     ],
     "css": [
@@ -571,7 +571,7 @@
     ]
   },
   "resources/js/Pages/MyTasksPage.vue": {
-    "file": "assets/MyTasksPage-CjKufsBE.js",
+    "file": "assets/MyTasksPage-CfafkUZs.js",
     "name": "MyTasksPage",
     "src": "resources/js/Pages/MyTasksPage.vue",
     "isDynamicEntry": true,
@@ -579,19 +579,19 @@
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "resources/js/app.ts",
       "_projects-C1GWm9qE.js",
-      "_TaskModal-PubgQVYu.js",
-      "_EmptyState--Dc7PC_P.js",
+      "_TaskModal-Tl_jEcoq.js",
+      "_EmptyState-WYm_4B8J.js",
       "_Skeleton-CTOmZ6_t.js",
       "_useConfirm-WhtODtnB.js",
       "_useToast-bKz3XTC0.js",
-      "_realtime-Bez5pURN.js"
+      "_realtime-BWb2gQB7.js"
     ],
     "dynamicImports": [
       "resources/js/assets/lottie/success-trophy.json"
     ]
   },
   "resources/js/Pages/WrappedPage.vue": {
-    "file": "assets/WrappedPage-BzZf1KTc.js",
+    "file": "assets/WrappedPage-xnLsr6Wg.js",
     "name": "WrappedPage",
     "src": "resources/js/Pages/WrappedPage.vue",
     "isDynamicEntry": true,
@@ -600,7 +600,7 @@
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "resources/js/app.ts",
       "_projects-C1GWm9qE.js",
-      "_LivingOrbView-wq42zi3-.js",
+      "_LivingOrbView-CaAFByiZ.js",
       "_confetti-Bhb5vo2Q.js",
       "_useToast-bKz3XTC0.js"
     ],
@@ -609,7 +609,7 @@
     ]
   },
   "resources/js/Pages/auth/AuthCallbackPage.vue": {
-    "file": "assets/AuthCallbackPage-BvY6GSin.js",
+    "file": "assets/AuthCallbackPage-ExBc8xeO.js",
     "name": "AuthCallbackPage",
     "src": "resources/js/Pages/auth/AuthCallbackPage.vue",
     "isDynamicEntry": true,
@@ -619,7 +619,7 @@
     ]
   },
   "resources/js/Pages/auth/ForgotPasswordPage.vue": {
-    "file": "assets/ForgotPasswordPage-BAdHXEt4.js",
+    "file": "assets/ForgotPasswordPage-CEth96PZ.js",
     "name": "ForgotPasswordPage",
     "src": "resources/js/Pages/auth/ForgotPasswordPage.vue",
     "isDynamicEntry": true,
@@ -635,7 +635,7 @@
     ]
   },
   "resources/js/Pages/auth/LoginPage.vue": {
-    "file": "assets/LoginPage-CSO1UQ8b.js",
+    "file": "assets/LoginPage-D7IaORg4.js",
     "name": "LoginPage",
     "src": "resources/js/Pages/auth/LoginPage.vue",
     "isDynamicEntry": true,
@@ -652,7 +652,7 @@
     ]
   },
   "resources/js/Pages/auth/RegisterPage.vue": {
-    "file": "assets/RegisterPage-D70udW7E.js",
+    "file": "assets/RegisterPage-DCQxE1VQ.js",
     "name": "RegisterPage",
     "src": "resources/js/Pages/auth/RegisterPage.vue",
     "isDynamicEntry": true,
@@ -670,7 +670,7 @@
     ]
   },
   "resources/js/Pages/auth/ResetPasswordPage.vue": {
-    "file": "assets/ResetPasswordPage-K2Lo_8Wi.js",
+    "file": "assets/ResetPasswordPage-Bmx-lV4q.js",
     "name": "ResetPasswordPage",
     "src": "resources/js/Pages/auth/ResetPasswordPage.vue",
     "isDynamicEntry": true,
@@ -688,7 +688,7 @@
     ]
   },
   "resources/js/Pages/auth/VerifyEmailPage.vue": {
-    "file": "assets/VerifyEmailPage-DzjL4esi.js",
+    "file": "assets/VerifyEmailPage-BkLtXd76.js",
     "name": "VerifyEmailPage",
     "src": "resources/js/Pages/auth/VerifyEmailPage.vue",
     "isDynamicEntry": true,
@@ -705,7 +705,7 @@
     ]
   },
   "resources/js/Pages/dashboard/DashboardPage.vue": {
-    "file": "assets/DashboardPage-CCXxiIqB.js",
+    "file": "assets/DashboardPage-SHdcWz1s.js",
     "name": "DashboardPage",
     "src": "resources/js/Pages/dashboard/DashboardPage.vue",
     "isDynamicEntry": true,
@@ -713,21 +713,21 @@
       "__plugin-vue_export-helper-BDNMzG2s.js",
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "resources/js/app.ts",
-      "_three.module-DCkMl-nk.js",
-      "_RoomEnvironment-Bh4q5Kgf.js",
-      "_RoundedBoxGeometry-wRRONYJ-.js",
+      "_three.module-CYxkWN77.js",
+      "_RoomEnvironment-BOI8EHf8.js",
+      "_RoundedBoxGeometry-h5oOjcPO.js",
       "_projects-C1GWm9qE.js",
       "_achievements-tJdMi4DZ.js",
       "_RevealChart-D8Pj3QP3.js",
-      "_UniverseView-CLofCtS6.js",
+      "_UniverseView-Th4ySBxo.js",
       "_expand-lfN2UWMB.js",
-      "_EmptyState--Dc7PC_P.js",
+      "_EmptyState-WYm_4B8J.js",
       "_Skeleton-CTOmZ6_t.js",
       "_StatCard-BKIQiy31.js",
       "_UserAvatar-97l2mZbB.js",
       "_useTheme-B-HKg7Gc.js",
       "_useTimeAgo-BRxpdCvD.js",
-      "_realtime-Bez5pURN.js"
+      "_realtime-BWb2gQB7.js"
     ],
     "css": [
       "assets/DashboardPage-Pw0gmQ9A.css"
@@ -754,7 +754,7 @@
     ]
   },
   "resources/js/Pages/projects/BoardPage.vue": {
-    "file": "assets/BoardPage-CczMN82E.js",
+    "file": "assets/BoardPage-BVBbUgUA.js",
     "name": "BoardPage",
     "src": "resources/js/Pages/projects/BoardPage.vue",
     "isDynamicEntry": true,
@@ -763,34 +763,39 @@
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "resources/js/app.ts",
       "_projects-C1GWm9qE.js",
-      "_OnlineAvatars-MNZRBq0R.js",
+      "_OnlineAvatars-Cavthdna.js",
       "_useConfirm-WhtODtnB.js",
-      "_useProjectPresence-C9Kpa0Wz.js",
+      "_useProjectPresence-BMgrs1uh.js",
       "_useToast-bKz3XTC0.js",
-      "_projects-BRk7fdDU.js"
+      "_projects-CllkttDm.js"
     ],
     "css": [
       "assets/BoardPage-Bes-uchr.css"
     ]
   },
   "resources/js/Pages/projects/FilesPage.vue": {
-    "file": "assets/FilesPage-D6ZrOKKa.js",
+    "file": "assets/FilesPage-B2HC9rPp.js",
     "name": "FilesPage",
     "src": "resources/js/Pages/projects/FilesPage.vue",
     "isDynamicEntry": true,
     "imports": [
+      "__plugin-vue_export-helper-BDNMzG2s.js",
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "resources/js/app.ts",
+      "_three.module-CYxkWN77.js",
       "_projects-C1GWm9qE.js",
-      "_EmptyState--Dc7PC_P.js",
+      "_EmptyState-WYm_4B8J.js",
       "_Skeleton-CTOmZ6_t.js",
       "_useConfirm-WhtODtnB.js",
       "_useToast-bKz3XTC0.js",
-      "_projects-BRk7fdDU.js"
+      "_projects-CllkttDm.js"
+    ],
+    "css": [
+      "assets/FilesPage-BkCSHbm_.css"
     ]
   },
   "resources/js/Pages/projects/IdeasPage.vue": {
-    "file": "assets/IdeasPage-BQOqhMUy.js",
+    "file": "assets/IdeasPage-D3i5ZSul.js",
     "name": "IdeasPage",
     "src": "resources/js/Pages/projects/IdeasPage.vue",
     "isDynamicEntry": true,
@@ -798,12 +803,12 @@
       "__plugin-vue_export-helper-BDNMzG2s.js",
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "resources/js/app.ts",
-      "_three.module-DCkMl-nk.js",
-      "_RoomEnvironment-Bh4q5Kgf.js",
+      "_three.module-CYxkWN77.js",
+      "_RoomEnvironment-BOI8EHf8.js",
       "_projects-C1GWm9qE.js",
       "_confetti-Bhb5vo2Q.js",
-      "_EmptyState--Dc7PC_P.js",
-      "_useProjectPresence-C9Kpa0Wz.js",
+      "_EmptyState-WYm_4B8J.js",
+      "_useProjectPresence-BMgrs1uh.js",
       "_useToast-bKz3XTC0.js"
     ],
     "css": [
@@ -811,7 +816,7 @@
     ]
   },
   "resources/js/Pages/projects/KanbanPage.vue": {
-    "file": "assets/KanbanPage-DZJlz0nE.js",
+    "file": "assets/KanbanPage-BydJaS8O.js",
     "name": "KanbanPage",
     "src": "resources/js/Pages/projects/KanbanPage.vue",
     "isDynamicEntry": true,
@@ -819,22 +824,22 @@
       "__plugin-vue_export-helper-BDNMzG2s.js",
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "resources/js/app.ts",
-      "_three.module-DCkMl-nk.js",
+      "_three.module-CYxkWN77.js",
       "_projects-C1GWm9qE.js",
       "_achievements-tJdMi4DZ.js",
       "_useDeadlineMood-CtKpOFJ5.js",
-      "_LivingOrbView-wq42zi3-.js",
+      "_LivingOrbView-CaAFByiZ.js",
       "_confetti-Bhb5vo2Q.js",
-      "_mascot-BcYRgQxf.js",
-      "_OnlineAvatars-MNZRBq0R.js",
-      "_TaskModal-PubgQVYu.js",
+      "_mascot-BCwzM4B0.js",
+      "_OnlineAvatars-Cavthdna.js",
+      "_TaskModal-Tl_jEcoq.js",
       "_Icon-C2DHloJw.js",
       "_UserAvatar-97l2mZbB.js",
       "_useConfirm-WhtODtnB.js",
-      "_useProjectPresence-C9Kpa0Wz.js",
+      "_useProjectPresence-BMgrs1uh.js",
       "_useRealtime-JWTPgUyg.js",
       "_useToast-bKz3XTC0.js",
-      "_projects-BRk7fdDU.js"
+      "_projects-CllkttDm.js"
     ],
     "dynamicImports": [
       "resources/js/components/orb/MascotPicker.vue"
@@ -844,7 +849,7 @@
     ]
   },
   "resources/js/Pages/projects/MeetingsPage.vue": {
-    "file": "assets/MeetingsPage-B5i2wyju.js",
+    "file": "assets/MeetingsPage-BEOsu6hF.js",
     "name": "MeetingsPage",
     "src": "resources/js/Pages/projects/MeetingsPage.vue",
     "isDynamicEntry": true,
@@ -852,16 +857,16 @@
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "resources/js/app.ts",
       "_projects-C1GWm9qE.js",
-      "_EmptyState--Dc7PC_P.js",
+      "_EmptyState-WYm_4B8J.js",
       "_Skeleton-CTOmZ6_t.js",
       "_UserAvatar-97l2mZbB.js",
       "_useConfirm-WhtODtnB.js",
       "_useToast-bKz3XTC0.js",
-      "_projects-BRk7fdDU.js"
+      "_projects-CllkttDm.js"
     ]
   },
   "resources/js/Pages/projects/MembersPage.vue": {
-    "file": "assets/MembersPage-DY78a7hc.js",
+    "file": "assets/MembersPage-DJXCJJUx.js",
     "name": "MembersPage",
     "src": "resources/js/Pages/projects/MembersPage.vue",
     "isDynamicEntry": true,
@@ -869,24 +874,24 @@
       "__plugin-vue_export-helper-BDNMzG2s.js",
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "resources/js/app.ts",
-      "_three.module-DCkMl-nk.js",
+      "_three.module-CYxkWN77.js",
       "_projects-C1GWm9qE.js",
       "_RevealChart-D8Pj3QP3.js",
-      "_mascot-BcYRgQxf.js",
+      "_mascot-BCwzM4B0.js",
       "_Icon-C2DHloJw.js",
       "_Skeleton-CTOmZ6_t.js",
       "_UserAvatar-97l2mZbB.js",
       "_useRealtime-JWTPgUyg.js",
       "_useTheme-B-HKg7Gc.js",
       "_useToast-bKz3XTC0.js",
-      "_projects-BRk7fdDU.js"
+      "_projects-CllkttDm.js"
     ],
     "css": [
       "assets/MembersPage-B-agkgCF.css"
     ]
   },
   "resources/js/Pages/projects/NotesPage.vue": {
-    "file": "assets/NotesPage-DflChuif.js",
+    "file": "assets/NotesPage-D_gMaOOP.js",
     "name": "NotesPage",
     "src": "resources/js/Pages/projects/NotesPage.vue",
     "isDynamicEntry": true,
@@ -899,14 +904,14 @@
       "_useConfirm-WhtODtnB.js",
       "_useTimeAgo-BRxpdCvD.js",
       "_useToast-bKz3XTC0.js",
-      "_projects-BRk7fdDU.js"
+      "_projects-CllkttDm.js"
     ],
     "css": [
       "assets/NotesPage-BdPON0cC.css"
     ]
   },
   "resources/js/Pages/projects/ProjectDetailPage.vue": {
-    "file": "assets/ProjectDetailPage-DuTaoQW4.js",
+    "file": "assets/ProjectDetailPage-BhcjgP_9.js",
     "name": "ProjectDetailPage",
     "src": "resources/js/Pages/projects/ProjectDetailPage.vue",
     "isDynamicEntry": true,
@@ -914,25 +919,25 @@
       "__plugin-vue_export-helper-BDNMzG2s.js",
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "resources/js/app.ts",
-      "_three.module-DCkMl-nk.js",
+      "_three.module-CYxkWN77.js",
       "_projects-C1GWm9qE.js",
       "_RevealChart-D8Pj3QP3.js",
       "_useDeadlineMood-CtKpOFJ5.js",
-      "_LivingOrbView-wq42zi3-.js",
-      "_ProjectModal-C1wdGMps.js",
+      "_LivingOrbView-CaAFByiZ.js",
+      "_ProjectModal-53C1GxMu.js",
       "_Skeleton-CTOmZ6_t.js",
       "_StatCard-BKIQiy31.js",
       "_UserAvatar-97l2mZbB.js",
       "_useTheme-B-HKg7Gc.js",
       "_useTimeAgo-BRxpdCvD.js",
-      "_projects-BRk7fdDU.js"
+      "_projects-CllkttDm.js"
     ],
     "css": [
       "assets/ProjectDetailPage-B5L4602z.css"
     ]
   },
   "resources/js/Pages/projects/ProjectsPage.vue": {
-    "file": "assets/ProjectsPage-DNXur6K-.js",
+    "file": "assets/ProjectsPage-1TNPWvt8.js",
     "name": "ProjectsPage",
     "src": "resources/js/Pages/projects/ProjectsPage.vue",
     "isDynamicEntry": true,
@@ -940,17 +945,17 @@
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "resources/js/app.ts",
       "_expand-lfN2UWMB.js",
-      "_EmptyState--Dc7PC_P.js",
-      "_ProjectModal-C1wdGMps.js",
+      "_EmptyState-WYm_4B8J.js",
+      "_ProjectModal-53C1GxMu.js",
       "_Skeleton-CTOmZ6_t.js",
       "_UserAvatar-97l2mZbB.js",
       "_useConfirm-WhtODtnB.js",
       "_useToast-bKz3XTC0.js",
-      "_projects-BRk7fdDU.js"
+      "_projects-CllkttDm.js"
     ]
   },
   "resources/js/Pages/projects/RehearsalPage.vue": {
-    "file": "assets/RehearsalPage-DMdBbPGP.js",
+    "file": "assets/RehearsalPage-xghqe_4p.js",
     "name": "RehearsalPage",
     "src": "resources/js/Pages/projects/RehearsalPage.vue",
     "isDynamicEntry": true,
@@ -958,11 +963,11 @@
       "__plugin-vue_export-helper-BDNMzG2s.js",
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "resources/js/app.ts",
-      "_three.module-DCkMl-nk.js",
+      "_three.module-CYxkWN77.js",
       "_projects-C1GWm9qE.js",
       "_confetti-Bhb5vo2Q.js",
-      "_mascot-BcYRgQxf.js",
-      "_useProjectPresence-C9Kpa0Wz.js",
+      "_mascot-BCwzM4B0.js",
+      "_useProjectPresence-BMgrs1uh.js",
       "_useToast-bKz3XTC0.js"
     ],
     "css": [
@@ -970,7 +975,7 @@
     ]
   },
   "resources/js/Pages/projects/SettingsPage.vue": {
-    "file": "assets/SettingsPage-C42E_Fa4.js",
+    "file": "assets/SettingsPage-CKYZUlz7.js",
     "name": "SettingsPage",
     "src": "resources/js/Pages/projects/SettingsPage.vue",
     "isDynamicEntry": true,
@@ -979,11 +984,11 @@
       "resources/js/app.ts",
       "_useConfirm-WhtODtnB.js",
       "_useToast-bKz3XTC0.js",
-      "_projects-BRk7fdDU.js"
+      "_projects-CllkttDm.js"
     ]
   },
   "resources/js/Pages/projects/XrayPage.vue": {
-    "file": "assets/XrayPage-DD8rIeW0.js",
+    "file": "assets/XrayPage-lXKurAbX.js",
     "name": "XrayPage",
     "src": "resources/js/Pages/projects/XrayPage.vue",
     "isDynamicEntry": true,
@@ -992,8 +997,8 @@
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "resources/js/app.ts",
       "_projects-C1GWm9qE.js",
-      "_UniverseView-CLofCtS6.js",
-      "_EmptyState--Dc7PC_P.js",
+      "_UniverseView-Th4ySBxo.js",
+      "_EmptyState-WYm_4B8J.js",
       "_UserAvatar-97l2mZbB.js",
       "_useToast-bKz3XTC0.js"
     ],
@@ -1002,15 +1007,15 @@
     ]
   },
   "resources/js/Pages/settings/SettingsPage.vue": {
-    "file": "assets/SettingsPage-CNIWJBIa.js",
+    "file": "assets/SettingsPage-BT1YrYWq.js",
     "name": "SettingsPage",
     "src": "resources/js/Pages/settings/SettingsPage.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "resources/js/app.ts",
-      "_PlansPage-CLvd1WzP.js",
-      "_SecuritySettings-BEyo4_ge.js",
+      "_PlansPage-Coy0ncCT.js",
+      "_SecuritySettings-DWKO_Sd_.js",
       "_projects-C1GWm9qE.js",
       "_Icon-C2DHloJw.js",
       "_useConfirm-WhtODtnB.js",
@@ -1018,7 +1023,7 @@
     ]
   },
   "resources/js/app.ts": {
-    "file": "assets/app-DqQV0bWh.js",
+    "file": "assets/app-B4wEr447.js",
     "name": "app",
     "src": "resources/js/app.ts",
     "isEntry": true,
@@ -1057,8 +1062,8 @@
       "resources/js/Pages/projects/SettingsPage.vue",
       "resources/js/Pages/App.vue",
       "resources/js/Pages/LandingPage.vue",
-      "_PlansPage-CLvd1WzP.js",
-      "_SecuritySettings-BEyo4_ge.js"
+      "_PlansPage-Coy0ncCT.js",
+      "_SecuritySettings-DWKO_Sd_.js"
     ]
   },
   "resources/js/assets/lottie/success-trophy.json": {
@@ -1068,7 +1073,7 @@
     "isDynamicEntry": true
   },
   "resources/js/components/orb/MascotPicker.vue": {
-    "file": "assets/MascotPicker-HgoEwIzb.js",
+    "file": "assets/MascotPicker-D2yWGqE-.js",
     "name": "MascotPicker",
     "src": "resources/js/components/orb/MascotPicker.vue",
     "isDynamicEntry": true,
@@ -1076,7 +1081,7 @@
       "__plugin-vue_export-helper-BDNMzG2s.js",
       "_vue.runtime.esm-bundler-BxWyhwXQ.js",
       "resources/js/app.ts",
-      "_mascot-BcYRgQxf.js",
+      "_mascot-BCwzM4B0.js",
       "_useToast-bKz3XTC0.js"
     ],
     "css": [
@@ -1097,7 +1102,7 @@
     ]
   },
   "resources/js/layouts/AppLayout.vue": {
-    "file": "assets/AppLayout-BkdlJHSb.js",
+    "file": "assets/AppLayout-CRjIDwvG.js",
     "name": "AppLayout",
     "src": "resources/js/layouts/AppLayout.vue",
     "isDynamicEntry": true,
@@ -1107,12 +1112,12 @@
       "resources/js/app.ts",
       "_client-DVhzdEt0.js",
       "_echo-DzEH_2Cw.js",
-      "_three.module-DCkMl-nk.js",
+      "_three.module-CYxkWN77.js",
       "_projects-C1GWm9qE.js",
       "_achievements-tJdMi4DZ.js",
       "_BrandMark-BXY4aGlm.js",
-      "_HourglassView-B9L7VAft.js",
-      "_LivingOrbView-wq42zi3-.js",
+      "_HourglassView-B-JZoldS.js",
+      "_LivingOrbView-CaAFByiZ.js",
       "_confetti-Bhb5vo2Q.js",
       "_Icon-C2DHloJw.js",
       "_ThemeToggle-DJTkzgir.js",
@@ -1122,8 +1127,8 @@
       "_useTheme-B-HKg7Gc.js",
       "_useTimeAgo-BRxpdCvD.js",
       "_useToast-bKz3XTC0.js",
-      "_projects-BRk7fdDU.js",
-      "_realtime-Bez5pURN.js"
+      "_projects-CllkttDm.js",
+      "_realtime-BWb2gQB7.js"
     ],
     "css": [
       "assets/AppLayout-C1hzqtGx.css"
