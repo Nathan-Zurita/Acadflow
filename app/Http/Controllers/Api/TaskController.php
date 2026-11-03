@@ -72,6 +72,7 @@ class TaskController extends Controller
 
         $project->recalculateProgress();
         $this->projectService->logActivity($project, $request->user(), 'created_task', 'Task', $task->id, ['title' => $task->title]);
+        if ($this->enteredReview(null, $task)) $this->requestApproval($request, $project, $task);
 
         // notificar membros alocados
         foreach ($task->assignees as $member) {
@@ -135,6 +136,7 @@ class TaskController extends Controller
         }
 
         if (! empty($fields)) $task->update($fields);
+        if ($this->enteredReview($oldStatus, $task)) $this->requestApproval($request, $project, $task);
 
         if (array_key_exists('tag_ids', $data)) {
             $task->tags()->sync($data['tag_ids'] ?? []);
@@ -184,6 +186,8 @@ class TaskController extends Controller
             'tasks.*.position' => ['required', 'integer'],
         ]);
 
+        $oldStatus = $project->tasks()->whereIn('id', array_column($data['tasks'], 'id'))->pluck('status', 'id');
+
         foreach ($data['tasks'] as $item) {
             $project->tasks()->where('id', $item['id'])->update([
                 'status' => $item['status'],
@@ -196,6 +200,15 @@ class TaskController extends Controller
         $this->emitChange($project->id, 'reordered', ['tasks' => $data['tasks']]);
         $this->projectService->broadcastDashboardStale($project);
 
+        // Quem foi arrastado para a Revisão passa a esperar o líder.
+        foreach ($data['tasks'] as $item) {
+            $task = $project->tasks()->find($item['id']);
+            if ($task && $this->enteredReview($oldStatus[$item['id']] ?? null, $task)) {
+                $this->requestApproval($request, $project, $task);
+                $this->broadcastTaskUpdated($project, $task);
+            }
+        }
+
         return response()->json(['message' => 'Tarefas reordenadas.']);
     }
 
@@ -203,6 +216,20 @@ class TaskController extends Controller
     {
         $this->authorize('view', $project);
 
+        $this->requestApproval($request, $project, $task);
+        $this->broadcastTaskUpdated($project, $task);
+
+        return response()->json(['approval_status' => 'pending']);
+    }
+
+    /** Tarefa que chega na Revisão fica esperando o líder aprovar ou reprovar. */
+    private function enteredReview(?string $oldStatus, Task $task): bool
+    {
+        return $task->status === 'review' && $oldStatus !== 'review' && $task->approval_status !== 'pending';
+    }
+
+    private function requestApproval(Request $request, Project $project, Task $task): void
+    {
         $task->update(['approval_status' => 'pending', 'rejection_note' => null]);
 
         $this->projectService->logActivity($project, $request->user(), 'submitted_approval', 'Task', $task->id, ['title' => $task->title]);
@@ -216,10 +243,13 @@ class TaskController extends Controller
                 "{$request->user()->name} enviou \"{$task->title}\" para sua aprovação.",
                 ['project_id' => $project->id, 'task_id' => $task->id]);
         }
+    }
 
-        $this->broadcastTaskUpdated($project, $task);
-
-        return response()->json(['approval_status' => 'pending']);
+    /** Pode aprovar/reprovar: enviada para aprovação, ou parada na Revisão sem resposta ainda. */
+    private function awaitingReview(Task $task): bool
+    {
+        return $task->approval_status === 'pending'
+            || ($task->status === 'review' && $task->approval_status === null);
     }
 
     public function approveTask(Request $request, Project $project, Task $task): JsonResponse
@@ -233,8 +263,8 @@ class TaskController extends Controller
             return response()->json(['message' => 'Apenas o líder pode aprovar tarefas.'], 403);
         }
 
-        // Só tarefas enviadas para aprovação podem ser aprovadas.
-        if ($task->approval_status !== 'pending') {
+        // Só tarefas esperando o líder (enviadas ou paradas na Revisão) podem ser aprovadas.
+        if (! $this->awaitingReview($task)) {
             return response()->json(['message' => 'Esta tarefa não está aguardando aprovação.'], 422);
         }
 
@@ -271,8 +301,8 @@ class TaskController extends Controller
 
         $data = $request->validate(['note' => ['nullable', 'string', 'max:500']]);
 
-        // Só tarefas enviadas para aprovação podem ser reprovadas.
-        if ($task->approval_status !== 'pending') {
+        // Só tarefas esperando o líder (enviadas ou paradas na Revisão) podem ser reprovadas.
+        if (! $this->awaitingReview($task)) {
             return response()->json(['message' => 'Esta tarefa não está aguardando aprovação.'], 422);
         }
 

@@ -235,7 +235,7 @@ const isLeader = computed(() => {
 })
 
 const pendingApprovals = computed(() =>
-  store.tasks.filter(t => t.approval_status === 'pending').length
+  store.tasks.filter(t => t.approval_status === 'pending' || (t.status === 'review' && !t.approval_status)).length
 )
 
 // Colunas do Kanban — carregadas da API (configuráveis por projeto).

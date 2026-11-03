@@ -37,7 +37,7 @@ test('internal webhook urls are rejected', function () {
 
 test('approving requires the task to be pending', function () {
     [$leader, $project] = createLeaderAndProject();
-    $task = Task::factory()->create(['project_id' => $project->id, 'created_by' => $leader->id, 'approval_status' => null]);
+    $task = Task::factory()->create(['project_id' => $project->id, 'created_by' => $leader->id, 'status' => 'in_progress', 'approval_status' => null]);
 
     $this->actingAs($leader)->postJson("/api/projects/{$project->id}/tasks/{$task->id}/approve")
         ->assertStatus(422);

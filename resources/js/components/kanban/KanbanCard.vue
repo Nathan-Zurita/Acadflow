@@ -6,7 +6,7 @@
   >
     <!-- Approval banner (pending) -->
     <div
-      v-if="task.approval_status === 'pending'"
+      v-if="awaitingLeader"
       class="flex items-center gap-1.5 text-xs text-yellow-400 bg-yellow-500/10 border border-yellow-500/20 rounded-lg px-2.5 py-1.5 mb-2"
       @click="$emit('click')"
     >
@@ -87,7 +87,7 @@
     </div>
 
     <!-- Leader approval actions -->
-    <div v-if="isLeader && task.approval_status === 'pending'" class="mb-2 space-y-1.5" @click.stop>
+    <div v-if="isLeader && awaitingLeader" class="mb-2 space-y-1.5" @click.stop>
       <p class="text-xs text-dark-500 font-medium uppercase tracking-wide">Revisão do líder</p>
       <div class="flex gap-2">
         <button
@@ -135,7 +135,7 @@
 
     <!-- Submit for approval (non-leader, not yet submitted) -->
     <div
-      v-else-if="!isLeader && !task.approval_status"
+      v-else-if="!isLeader && !task.approval_status && !awaitingLeader"
       class="mb-2"
       @click.stop
     >
@@ -281,8 +281,13 @@ function onStatusChange(e: Event) {
 }
 
 // ── card border based on approval ────────────────────
+// Na Revisão a tarefa espera o líder aprovar ou reprovar (mesmo sem ter sido "enviada").
+const awaitingLeader = computed(() =>
+  props.task.approval_status === 'pending' || (props.task.status === 'review' && !props.task.approval_status),
+)
+
 const cardBorderClass = computed(() => {
-  if (props.task.approval_status === 'pending')  return 'border-yellow-500/40 hover:border-yellow-500/60'
+  if (awaitingLeader.value)  return 'border-yellow-500/40 hover:border-yellow-500/60'
   if (props.task.approval_status === 'approved') return 'border-emerald-500/40 hover:border-emerald-500/60'
   if (props.task.approval_status === 'rejected') return 'border-red-500/40 hover:border-red-500/60'
   return 'border-dark-700 hover:border-dark-600'
