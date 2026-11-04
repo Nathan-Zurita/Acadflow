@@ -111,6 +111,10 @@ Route::middleware(['auth:sanctum', 'verified', 'log.access'])->group(function ()
         Route::post('{project}/polls/{poll}/close', [\App\Http\Controllers\Api\PollController::class, 'close'])->name('polls.close');
         Route::delete('{project}/polls/{poll}', [\App\Http\Controllers\Api\PollController::class, 'destroy'])->name('polls.destroy');
 
+        // Conversa do grupo (mensagens ao vivo, podem citar uma tarefa)
+        Route::get('{project}/messages', [\App\Http\Controllers\Api\ProjectMessageController::class, 'index'])->name('messages.index');
+        Route::post('{project}/messages', [\App\Http\Controllers\Api\ProjectMessageController::class, 'store'])->middleware('throttle:30,1')->name('messages.store');
+
         // Colunas do Kanban (configuráveis por projeto)
         Route::get('{project}/columns', [ProjectColumnController::class, 'index'])->name('columns.index');
         Route::post('{project}/columns', [ProjectColumnController::class, 'store'])->name('columns.store');

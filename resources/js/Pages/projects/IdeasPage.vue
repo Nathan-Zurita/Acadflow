@@ -16,13 +16,13 @@
         <RouterLink v-else to="/settings/plans" class="btn-primary shrink-0">Conhecer o Pro</RouterLink>
       </div>
       <form v-else class="flex w-full gap-2 sm:w-auto" @submit.prevent="createPoll">
-        <input v-model="newTitle" class="input sm:w-72" maxlength="120" placeholder="Nova votação: tema, título, nome do grupo…" aria-label="Título da nova votação">
-        <button type="submit" class="btn-primary shrink-0" :disabled="newTitle.trim().length < 3 || busy">Criar</button>
+        <input v-model="newTitle" class="input ip-touch sm:w-72" maxlength="120" placeholder="Nova votação: tema, título, nome do grupo…" aria-label="Título da nova votação">
+        <button type="submit" class="btn-primary ip-touch shrink-0" :disabled="newTitle.trim().length < 3 || busy">Criar</button>
       </form>
     </div>
 
     <!-- Votações (abertas primeiro) -->
-    <div v-if="polls.length" class="flex flex-wrap gap-1.5">
+    <div v-if="polls.length" class="ip-tabs flex flex-wrap gap-1.5">
       <button
         v-for="p in sortedPolls" :key="p.id" type="button" class="ip-tab" :class="{ on: p.id === activeId, closed: p.closed_at }"
         @click="activeId = p.id"
@@ -44,14 +44,19 @@
           <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent-400">{{ active.closed_at ? 'Votação encerrada' : 'Votação aberta' }}</p>
           <h2 class="mt-1 font-display text-2xl font-extrabold leading-tight text-strong">{{ active.title }}</h2>
           <p v-if="active.creator" class="mt-0.5 text-xs text-dark-500">criada por {{ active.creator.split(' ')[0] }}</p>
+          <!-- Celular: votos que sobram logo abaixo do título -->
+          <div v-if="!active.closed_at" class="ip-votes-m" :aria-label="`Você tem ${active.votes_left} de 3 votos`">
+            <span v-for="n in 3" :key="n" class="ip-vote" :class="{ used: n > active.votes_left }" />
+            <span>{{ active.votes_left ? `${active.votes_left} voto${active.votes_left === 1 ? '' : 's'} sobrando` : 'Seus 3 votos já foram' }}</span>
+          </div>
         </div>
         <div class="flex items-center gap-3">
           <!-- Votos que ainda tenho -->
-          <div v-if="!active.closed_at" class="ip-votes" :title="`Você tem ${active.votes_left} de 3 votos`">
+          <div v-if="!active.closed_at" class="ip-votes ip-votes-d" :title="`Você tem ${active.votes_left} de 3 votos`">
             <span v-for="n in 3" :key="n" class="ip-vote" :class="{ used: n > active.votes_left }" />
             <span class="text-xs text-dark-400">{{ active.votes_left }} voto{{ active.votes_left === 1 ? '' : 's' }}</span>
           </div>
-          <button v-if="active.can_manage && !active.closed_at && active.ideas.length" type="button" class="btn-secondary" :disabled="busy" @click="closePoll">Encerrar</button>
+          <button v-if="active.can_manage && !active.closed_at && active.ideas.length" type="button" class="btn-secondary ip-touch" :disabled="busy" @click="closePoll">Encerrar</button>
           <button v-if="active.can_manage" type="button" class="ip-trash" title="Apagar votação" aria-label="Apagar votação" :disabled="busy" @click="removePoll">
             <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
           </button>
@@ -85,8 +90,10 @@
         </p>
       </div>
 
-      <!-- Mandar ideia -->
-      <form v-if="!active.closed_at" class="flex gap-2 border-t border-dark-700/70 p-4 sm:p-5" @submit.prevent="addIdea">
+      <p v-if="isMobile && !active.closed_at && active.ideas.length" class="ip-tap-hint">Toque numa bolha para votar</p>
+
+      <!-- Mandar ideia (no celular ele fica fixo embaixo, como numa conversa) -->
+      <form v-if="!active.closed_at && !isMobile" class="flex gap-2 border-t border-dark-700/70 p-4 sm:p-5" @submit.prevent="addIdea">
         <input v-model="newIdea" class="input" maxlength="120" placeholder="Jogue uma ideia e aperte Enter…" aria-label="Nova ideia">
         <button type="submit" class="btn-primary shrink-0" :disabled="!newIdea.trim() || busy">Jogar</button>
       </form>
@@ -96,6 +103,17 @@
         <button v-for="i in mineDeletable" :key="i.id" type="button" class="ip-del" :disabled="busy" @click="removeIdea(i.id)">{{ i.text }} ✕</button>
       </div>
     </section>
+
+    <!-- Celular: espaço para o campo fixo não cobrir o fim da página -->
+    <div v-if="showMobileComposer" class="ip-spacer" aria-hidden="true" />
+
+    <!-- Celular: campo de ideia fixo embaixo, acima da barra do app -->
+    <Teleport to="body">
+      <form v-if="showMobileComposer" class="ip-composer" @submit.prevent="addIdea">
+        <input v-model="newIdea" maxlength="120" placeholder="Jogar uma ideia…" aria-label="Nova ideia" enterkeyhint="send">
+        <button type="submit" :disabled="!newIdea.trim() || busy">Enviar</button>
+      </form>
+    </Teleport>
   </div>
 </template>
 
@@ -141,6 +159,14 @@ const active = computed(() => polls.value.find(p => p.id === activeId.value) ?? 
 const winner = computed(() => (active.value?.closed_at ? active.value.ideas.find(i => i.id === active.value!.winner_id) ?? null : null))
 const hoverIdea = computed(() => active.value?.ideas.find(i => i.id === hovered.value) ?? null)
 const mineDeletable = computed(() => active.value?.ideas.filter(i => i.can_delete) ?? [])
+
+// Celular: abaixo de 1024px o campo de ideia fica fixo embaixo (acima da barra do app).
+const mobileMq = window.matchMedia('(max-width: 1023px)')
+const isMobile = ref(mobileMq.matches)
+const onMobileMq = (e: MediaQueryListEvent) => { isMobile.value = e.matches }
+mobileMq.addEventListener('change', onMobileMq)
+onBeforeUnmount(() => mobileMq.removeEventListener('change', onMobileMq))
+const showMobileComposer = computed(() => isMobile.value && !!active.value && !active.value.closed_at)
 
 /* ── 3D ─────────────────────────────────────────────────────────── */
 const stageEl = ref<HTMLElement | null>(null)
@@ -331,5 +357,34 @@ onBeforeUnmount(() => bubbles.value?.destroy())
 .ip-crown svg { width: 20px; height: 20px; fill: #fff; }
 .ip-del { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 11.5px; color: rgb(var(--d-400)); border: 1px solid rgb(var(--d-700)); }
 .ip-del:hover { color: #f87171; border-color: rgb(239 68 68 / 0.5); }
+/* ── Celular (< 1024px) ─────────────────────────────── */
+.ip-votes-m { display: none; }
+.ip-tap-hint { display: none; }
+@media (max-width: 1023px) {
+  .ip-touch { min-height: 44px; }
+  .ip-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .ip-tabs::-webkit-scrollbar { display: none; }
+  .ip-tab { flex: none; min-height: 44px; max-width: 78vw; }
+  .ip-votes-d { display: none; }
+  .ip-votes-m { display: flex; align-items: center; gap: 5px; margin-top: 0.5rem; font-size: 12.5px; font-weight: 700; color: rgb(var(--d-400)); }
+  .ip-trash { width: 44px; height: 44px; }
+  /* As bolhas ocupam a tela (o campo de ideia fica fixo embaixo) */
+  .ip-canvas { height: max(340px, calc(100dvh - 380px)); }
+  .ip-tap-hint { display: block; padding: 0 1rem 0.9rem; text-align: center; font-size: 12.5px; color: rgb(var(--d-400)); }
+  .ip-del { min-height: 44px; padding: 0 0.85rem; font-size: 12.5px; }
+}
+.ip-spacer { height: 76px; }
+.ip-composer {
+  position: fixed; left: 12px; right: 12px; bottom: calc(var(--mtb-top) + 10px); z-index: 40;
+  display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: 18px;
+  background: rgb(var(--d-800) / 0.94); border: 1px solid rgb(var(--d-700)); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 16px 34px -20px rgb(0 0 0 / 0.7);
+}
+@media (min-width: 1024px) { .ip-composer { display: none; } }
+.ip-composer input { flex: 1; min-width: 0; min-height: 44px; font-size: 16px; color: rgb(var(--ink-strong)); background: transparent; border: 0; outline: none; }
+.ip-composer input::placeholder { color: rgb(var(--d-500)); }
+.ip-composer button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 13px; font-size: 14px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #7b4dff, #ff5fa2); transition: opacity 0.2s, transform 0.15s; }
+.ip-composer button:disabled { opacity: 0.5; }
+.ip-composer button:active { transform: scale(0.96); }
 :global(html[data-theme="light"] .ip-stage) { background: radial-gradient(100% 80% at 50% 60%, rgb(123 77 255 / 0.12), transparent 65%), #fff; }
 </style>

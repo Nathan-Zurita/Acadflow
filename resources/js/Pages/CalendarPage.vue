@@ -1,5 +1,11 @@
 <template>
   <div class="space-y-5 stagger-in">
+    <!-- Celular (< 1024px): agenda de bolso no lugar do FullCalendar -->
+    <MobileCalendarAgenda v-if="isMobile"
+      :tasks="filteredTasks" :meetings="meetings" :loading="loading"
+      @range="onMobileRange" @open-task="openTask" />
+
+    <template v-else>
     <!-- Cabeçalho -->
     <div class="flex items-center justify-between">
       <div>
@@ -112,6 +118,7 @@
       <FullCalendar :options="calendarOptions" />
     </div>
     </template>
+    </template>
 
     <!-- Painel do dia selecionado -->
     <CalendarDayPanel v-if="selectedDay"
@@ -135,14 +142,24 @@ import dayGridPlugin from '@fullcalendar/daygrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import ptBrLocale from '@fullcalendar/core/locales/pt-br'
 import type { CalendarOptions, EventClickArg, EventInput } from '@fullcalendar/core'
-import { calendarApi } from '@/api/projects'
+import { calendarApi, meetingsApi } from '@/api/projects'
 import { useRealtimeStore } from '@/stores/realtime'
 import { ymd, addDays, parseYmd, taskRange, taskColor, taskCoversDay, DOT_CLASSES, COLOR_LABELS, type CalColor } from '@/composables/useCalendar'
 import CalendarDayPanel from '@/components/calendar/CalendarDayPanel.vue'
+import MobileCalendarAgenda, { type AgendaMeeting } from '@/components/mobile/MobileCalendarAgenda.vue'
+import { useProjectsStore } from '@/stores/projects'
 import TaskModal from '@/components/tasks/TaskModal.vue'
 import type { CalendarTask } from '@/types'
 
 const realtimeStore = useRealtimeStore()
+const projectsStore = useProjectsStore()
+
+// Celular: abaixo de 1024px a página troca o FullCalendar pela agenda de bolso.
+const mobileMq = window.matchMedia('(max-width: 1023px)')
+const isMobile = ref(mobileMq.matches)
+const onMobileMq = (e: MediaQueryListEvent) => { isMobile.value = e.matches }
+mobileMq.addEventListener('change', onMobileMq)
+onUnmounted(() => mobileMq.removeEventListener('change', onMobileMq))
 
 // Como ver: mês (calendário) ou viagem 3D (lembra a última escolha)
 const VIEW_KEY = 'acadflow:calendar-view'
@@ -190,6 +207,28 @@ watch(() => realtimeStore.dashboardStaleTick, () => {
   staleTimer = setTimeout(() => load(true), 400)
 })
 onUnmounted(() => { if (staleTimer) clearTimeout(staleTimer) })
+
+// ── Celular: a agenda pede a janela de datas (no computador quem pede é o FullCalendar) ──
+function onMobileRange(r: { from: string; to: string }) {
+  currentRange.value = r
+  load()
+}
+
+// Reuniões só aparecem na agenda do celular: junta as de todos os projetos do usuário.
+const meetings = ref<AgendaMeeting[]>([])
+let meetingsRequested = false
+async function loadMeetings() {
+  try {
+    if (!projectsStore.projects.length) await projectsStore.fetchProjects()
+  } catch { return }
+  const results = await Promise.allSettled(projectsStore.projects.map(p =>
+    meetingsApi.list(p.id).then(({ data }) => data.map(m => ({ meeting: m, project: { id: p.id, name: p.name } }))),
+  ))
+  meetings.value = results.flatMap(r => (r.status === 'fulfilled' ? r.value : []))
+}
+watch(isMobile, m => {
+  if (m && !meetingsRequested) { meetingsRequested = true; loadMeetings() }
+}, { immediate: true })
 
 // ── Opções de filtro derivadas das tarefas ──
 const uniqueProjects = computed(() => {

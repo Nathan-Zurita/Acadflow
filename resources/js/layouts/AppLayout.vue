@@ -71,7 +71,8 @@
     <!-- Main content -->
     <div class="relative z-10 flex-1 flex flex-col min-w-0 overflow-hidden">
       <!-- Topbar -->
-      <header class="flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-3.5 bg-dark-900/70 backdrop-blur-md border-b border-dark-700/60 flex-shrink-0">
+      <!-- No celular o topo some: busca, tema, avisos e sair ficam nas abas Avisos e Você -->
+      <header class="hidden lg:flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-3.5 bg-dark-900/70 backdrop-blur-md border-b border-dark-700/60 flex-shrink-0">
         <button aria-label="Abrir menu" @click="sidebarOpen = !sidebarOpen" class="lg:hidden p-2 rounded-lg hover:bg-dark-700">
           <svg class="w-5 h-5 text-dark-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
@@ -126,6 +127,7 @@
       <!-- Page content -->
       <main ref="mainEl" class="app-main flex-1 overflow-y-auto p-4 sm:p-6">
         <!-- Reta final: nos 3 últimos dias antes da entrega, o que falta e com quem -->
+        <MobileProjectBar v-if="mobileProject" :project="mobileProject" />
         <FinalStretch v-if="finalStretchProject" :project="finalStretchProject" />
         <RouterView v-slot="{ Component, route: r }">
           <!-- Só opacity + transform (compositor/GPU) — fluido em hardware modesto. -->
@@ -158,7 +160,7 @@
     <FocusMode />
     <TermsUpdateModal />
     <!-- Celular: barra de baixo com o + no meio -->
-    <MobileTabBar :my-tasks-count="myTasksCount" :scroll-el="mainEl" @menu="sidebarOpen = true" />
+    <MobileTabBar :scroll-el="mainEl" />
   </div>
 </template>
 
@@ -186,6 +188,7 @@ import echo from '@/echo'
 import SidebarNav from '@/components/layout/SidebarNav.vue'
 import MobileTabBar from '@/components/layout/MobileTabBar.vue'
 import FinalStretch from '@/components/projects/FinalStretch.vue'
+import MobileProjectBar from '@/components/mobile/MobileProjectBar.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import NotificationBell from '@/components/ui/NotificationBell.vue'
 import Toast from '@/components/ui/Toast.vue'
@@ -227,6 +230,13 @@ function lockedFeature(r: RouteLocationNormalizedLoaded): 'board' | 'rehearsal' 
   if (!f || !p || String(p.id) !== String(r.params.id)) return null
   return p.plan_access?.[f] === false ? f : null
 }
+
+// Celular: topo do projeto (voltar, nome, abas) em todas as telas dele, menos o mural (tela cheia).
+const mobileProject = computed(() => {
+  const p = currentProject.value
+  if (!p || !route.path.startsWith(`/projects/${p.id}`) || route.path.endsWith('/mural')) return null
+  return p
+})
 
 // Reta final aparece nas telas do projeto, menos nas de tela cheia (mural, ensaio) e configurações.
 const finalStretchProject = computed(() => {
@@ -328,6 +338,8 @@ async function handleLogout() {
 <style scoped>
 /* Espaço para a barra de baixo do celular */
 .app-main { padding-bottom: calc(var(--mtb-top) + 24px); }
+/* Celular sem o topo: o app instalado ocupa a tela toda, então respeita a barra de status do iPhone */
+@media (max-width: 1023px) { .app-main { padding-top: calc(1rem + env(safe-area-inset-top)); } }
 @media (min-width: 1024px) { .app-main { padding-bottom: 1.5rem; } }
 .free-pro-chip {
   display: none; align-items: center; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap;

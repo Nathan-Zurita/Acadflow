@@ -112,6 +112,9 @@ import ProjectModal from '@/components/ui/ProjectModal.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import type { Project } from '@/types'
+import { useIsMobile } from '@/composables/useIsMobile'
+
+const isMobile = useIsMobile()
 
 const store   = useProjectsStore()
 const router  = useRouter()
@@ -178,7 +181,8 @@ const filtered = computed(() => {
 // O cartão clicado cresce e vira a página do projeto
 function goToProject(p: { id: number; name: string }, e?: MouseEvent) {
   const card = (e?.target as HTMLElement | undefined)?.closest<HTMLElement>('[data-project-card]')
-  const go = () => router.push(`/projects/${p.id}`)
+  // No celular abre na Lista (rende mais que o quadro); no computador, na visão do projeto
+  const go = () => router.push(isMobile.value ? `/projects/${p.id}/lista` : `/projects/${p.id}`)
   if (card) expandInto(card, go, p.name)
   else go()
 }

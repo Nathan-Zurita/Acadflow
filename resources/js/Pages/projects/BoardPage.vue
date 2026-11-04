@@ -1,7 +1,7 @@
 <template>
-  <div class="bd-wrap">
-    <!-- Barra de ferramentas -->
-    <div class="bd-bar" role="toolbar" aria-label="Ferramentas do mural">
+  <div class="bd-wrap" :class="{ 'is-mobile': isMobile }">
+    <!-- Barra de ferramentas (computador) -->
+    <div v-if="!isMobile" class="bd-bar" role="toolbar" aria-label="Ferramentas do mural">
       <button v-for="t in TOOLS" :key="t.k" type="button" class="bd-tool" :class="{ on: tool === t.k }" :title="`${t.l} (${t.key})`" :aria-pressed="tool === t.k" @click="setTool(t.k)">
         <svg viewBox="0 0 24 24" v-html="t.icon" />
         <span>{{ t.l }}</span>
@@ -41,7 +41,7 @@
     </div>
 
     <!-- Menu de modelos -->
-    <div v-if="showTemplates" class="bd-templates">
+    <div v-if="showTemplates && !isMobile" class="bd-templates">
       <button v-for="t in BOARD_TEMPLATES" :key="t.key" type="button" class="bd-tpl" @click="applyTemplate(t)">
         <strong>{{ t.name }}</strong><span>{{ t.desc }}</span>
       </button>
@@ -152,7 +152,7 @@
 
 
       <!-- Ações do item selecionado -->
-      <div v-if="selItem && !drag && !resizing && editing !== selItem.id" class="bd-actions" :style="actionsStyle" @pointerdown.stop>
+      <div v-if="selItem && !drag && !resizing && editing !== selItem.id" class="bd-actions" :style="isMobile ? undefined : actionsStyle" @pointerdown.stop>
         <!-- Item de outra pessoa: só mostra de quem é e deixa duplicar -->
         <template v-if="!canEdit(selItem)">
           <span class="bd-owner" title="Só quem criou ou o líder pode mexer">
@@ -186,17 +186,129 @@
       </div>
 
       <p v-if="loaded && !items.length" class="bd-empty">
-        Quadro em branco. Escolha uma ferramenta lá em cima e clique no quadro, ou comece por um <strong>Modelo</strong>.
+        <template v-if="isMobile">Quadro em branco. Escolha uma ferramenta aqui embaixo e toque no quadro, ou comece por um <strong>Modelo</strong> (no botão de três pontinhos).</template>
+        <template v-else>Quadro em branco. Escolha uma ferramenta lá em cima e clique no quadro, ou comece por um <strong>Modelo</strong>.</template>
         <span>Todo mundo do grupo vê ao vivo.</span>
       </p>
-      <OnlineAvatars :members="presence.members.value" :me-id="presence.meId" class="bd-online" />
+      <OnlineAvatars v-if="!isMobile" :members="presence.members.value" :me-id="presence.meId" class="bd-online" />
     </div>
+
+    <!-- Celular: mural em tela cheia, ferramentas embaixo (no alcance do polegar) -->
+    <template v-if="isMobile">
+      <div class="bm-top">
+        <button type="button" class="bm-icon" aria-label="Voltar" @click="goBack">
+          <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
+        </button>
+        <OnlineAvatars :members="presence.members.value" :me-id="presence.meId" class="bm-online" />
+        <button type="button" class="bm-icon" aria-label="Desfazer" :disabled="!undoStack.length" @click="undo">
+          <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+        </button>
+      </div>
+
+      <Transition name="bm-fade">
+        <p v-if="showPinchHint" class="bm-hint">Dois dedos para mover e dar zoom</p>
+      </Transition>
+
+      <!-- Balão logo acima da barra: cores, tipo de forma ou tipo de borracha -->
+      <div v-if="balloon && !moreOpen" class="bm-balloon" :class="`b-${balloon}`">
+        <template v-if="balloon === 'eraser'">
+          <button
+            v-for="m in ERASERS" :key="m.k" type="button" class="bm-pill" :class="{ on: eraserMode === m.k }" :aria-pressed="eraserMode === m.k"
+            @click="eraserMode = m.k"
+          >
+            <svg viewBox="0 0 24 24" v-html="m.icon" />{{ m.l }}
+          </button>
+        </template>
+        <template v-else>
+          <div v-if="tool === 'shape'" class="bm-row">
+            <button
+              v-for="s in SHAPES" :key="s.k" type="button" class="bm-shape" :class="{ on: shapeKind === s.k }" :aria-label="s.l" :aria-pressed="shapeKind === s.k"
+              @click="shapeKind = s.k"
+            >
+              <svg viewBox="0 0 24 24" v-html="s.icon" />
+            </button>
+          </div>
+          <div class="bm-row">
+            <button
+              v-for="c in COLOR_KEYS" :key="c" type="button" class="bm-swatch" :class="{ on: color === c }" :aria-label="`Cor ${COLOR_NAME[c]}`" :aria-pressed="color === c"
+              @click="pickColor(c)"
+            >
+              <i :style="{ background: tool === 'pen' || tool === 'arrow' || tool === 'text' ? INK[c] : PAPER[c] }" />
+            </button>
+          </div>
+        </template>
+      </div>
+
+      <!-- Painel "…": as outras ferramentas, modelos e zoom -->
+      <div v-if="moreOpen" class="bm-scrim" @click="closeMore" />
+      <Transition name="bm-pop">
+        <div v-if="moreOpen" class="bm-more" role="dialog" aria-label="Mais ferramentas">
+          <template v-if="!showTemplates">
+            <div class="bm-more-grid">
+              <button
+                v-for="t in EXTRA_TOOLS" :key="t.k" type="button" class="bm-more-tool" :class="{ on: tool === t.k }" :aria-pressed="tool === t.k"
+                @click="pickExtra(t.k)"
+              >
+                <svg viewBox="0 0 24 24" v-html="t.icon" />
+                <span>{{ t.l }}</span>
+              </button>
+            </div>
+            <button type="button" class="bm-line" @click="showTemplates = true">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
+              <span>Modelos</span>
+              <svg class="bm-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
+            </button>
+            <div class="bm-zoom">
+              <button type="button" class="bm-icon" aria-label="Afastar" @click="zoomBy(1 / 1.2)"><svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg></button>
+              <span>{{ Math.round(view.z * 100) }}%</span>
+              <button type="button" class="bm-icon" aria-label="Aproximar" @click="zoomBy(1.2)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></button>
+              <button type="button" class="bm-fit" @click="fit(); closeMore()">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3m0 14v3M2 12h3m14 0h3" /></svg>
+                Centralizar
+              </button>
+            </div>
+            <button v-if="isLeader && items.length" type="button" class="bm-line danger" @click="closeMore(); clearAll()">
+              <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+              <span>Limpar o mural</span>
+            </button>
+          </template>
+          <template v-else>
+            <button type="button" class="bm-line bm-back" @click="showTemplates = false">
+              <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
+              <span>Modelos</span>
+            </button>
+            <div class="bm-tpls">
+              <button v-for="t in BOARD_TEMPLATES" :key="t.key" type="button" class="bd-tpl" @click="applyTemplate(t)">
+                <strong>{{ t.name }}</strong><span>{{ t.desc }}</span>
+              </button>
+            </div>
+          </template>
+        </div>
+      </Transition>
+
+      <div class="bm-tools" role="toolbar" aria-label="Ferramentas do mural">
+        <button
+          v-for="t in MAIN_TOOLS" :key="t.k" type="button" class="bm-tool" :class="{ on: tool === t.k && !moreOpen }" :aria-label="t.l" :aria-pressed="tool === t.k"
+          @click="moreOpen = false; setTool(t.k)"
+        >
+          <svg viewBox="0 0 24 24" v-html="t.icon" />
+        </button>
+        <button
+          type="button" class="bm-tool" :class="{ on: moreOpen || !!extraActive }" :aria-label="extraActive ? `${extraActive.l} (mais ferramentas)` : 'Mais ferramentas'"
+          :aria-expanded="moreOpen" @click="toggleMore"
+        >
+          <svg v-if="extraActive && !moreOpen" viewBox="0 0 24 24" v-html="extraActive.icon" />
+          <svg v-else viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="19" cy="12" r="1.3" /></svg>
+        </button>
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useIsMobile } from '@/components/mobile/useIsMobile'
 import { storeToRefs } from 'pinia'
 import { boardApi, tasksApi, type BoardColor, type BoardData, type BoardItemData, type BoardType } from '@/api/projects'
 import { BOARD_TEMPLATES, type BoardTemplate } from '@/components/board/boardTemplates'
@@ -248,8 +360,16 @@ const clone = <T,>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(
 const BOX_TYPES = new Set<BoardType>(['note', 'shape', 'text', 'list', 'section'])
 const MIN: Partial<Record<BoardType, [number, number]>> = { note: [80, 60], shape: [40, 40], text: [60, 20], list: [160, 100], section: [200, 150] }
 
+/* Celular: 4 ferramentas fixas na barra de baixo; o resto fica no "…" */
+const MAIN_TOOLS = TOOLS.filter(t => ['move', 'note', 'pen', 'eraser'].includes(t.k))
+const EXTRA_TOOLS = TOOLS.filter(t => ['text', 'list', 'arrow', 'section', 'shape'].includes(t.k))
+const COLOR_TOOLS = new Set<Tool>(['note', 'shape', 'text', 'list', 'arrow', 'section', 'pen'])
+const PINCH_HINT_KEY = 'acadflow:board-pinch-hint'
+
 const route = useRoute()
+const router = useRouter()
 const toast = useToast()
+const isMobile = useIsMobile()
 const projectId = Number(route.params.id)
 const presence = useProjectPresence(projectId)
 const projectsStore = useProjectsStore()
@@ -316,6 +436,37 @@ function setTool(t: Tool) {
 function pickColor(c: BoardColor) {
   color.value = c
   if (selItem.value && canEdit(selItem.value)) void patchSel({ color: c })
+}
+
+/* ── celular: barra de baixo, painel "…" e dica ─────────────────── */
+const moreOpen = ref(false)
+const extraActive = computed(() => EXTRA_TOOLS.find(t => t.k === tool.value) ?? null)
+/** O que aparece no balão acima da barra (nada na ferramenta Mover). */
+const balloon = computed<'colors' | 'eraser' | null>(() => (tool.value === 'eraser' ? 'eraser' : COLOR_TOOLS.has(tool.value) ? 'colors' : null))
+function toggleMore() { moreOpen.value = !moreOpen.value; showTemplates.value = false }
+function closeMore() { moreOpen.value = false; showTemplates.value = false }
+function pickExtra(t: Tool) { setTool(t); closeMore() }
+function goBack() {
+  // Veio de outra tela do app: volta para ela; abriu o mural direto: vai para o Kanban
+  if (window.history.state?.back) router.back()
+  else void router.push(`/projects/${projectId}/kanban`)
+}
+const showPinchHint = ref(false)
+let hintTimer = 0
+/** "Dois dedos para mover e dar zoom": aparece nas 3 primeiras vezes (ou até a pessoa usar a pinça). */
+function maybeShowPinchHint() {
+  let seen = 0
+  try { seen = Number(localStorage.getItem(PINCH_HINT_KEY)) || 0 } catch { /* sem armazenamento: mostra mesmo assim */ }
+  if (seen >= 3) return
+  try { localStorage.setItem(PINCH_HINT_KEY, String(seen + 1)) } catch { /* idem */ }
+  showPinchHint.value = true
+  hintTimer = window.setTimeout(() => { showPinchHint.value = false }, 5000)
+}
+function pinchLearned() {
+  if (!showPinchHint.value) return
+  showPinchHint.value = false
+  clearTimeout(hintTimer)
+  try { localStorage.setItem(PINCH_HINT_KEY, '3') } catch { /* tudo bem */ }
 }
 
 /* ── coordenadas e zoom ─────────────────────────────────────────── */
@@ -527,9 +678,77 @@ function boxAt(clientX: number, clientY: number): number | null {
   return null
 }
 
+/* ── dois dedos (toque): mover o quadro e dar zoom ──────────────────
+   Só ponteiros de toque entram aqui; mouse e caneta seguem o caminho de sempre.
+   Um dedo usa a ferramenta; o segundo dedo cancela o que o primeiro começou
+   e vira pinça. Depois da pinça, o dedo que sobrar não faz nada até soltar. */
+const touches = new Map<number, { x: number; y: number }>()
+let pinch: { d0: number; mx: number; my: number; vx: number; vy: number; vz: number } | null = null
+let pinchLock = false
+/** No toque, criar (post-it, forma…) espera o dedo soltar: assim a pinça não cria nada sem querer. */
+let tapCreate: { t: Tool; x: number; y: number; cx: number; cy: number } | null = null
+
+function pinchFrame() {
+  const [a, b] = [...touches.values()]
+  const r = stage.value!.getBoundingClientRect()
+  return { d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top }
+}
+function startPinch() {
+  cancelSingle()
+  const f = pinchFrame()
+  pinch = { d0: f.d, mx: f.mx, my: f.my, vx: view.x, vy: view.y, vz: view.z }
+  pinchLock = true
+  pinchLearned()
+}
+function movePinch() {
+  if (!pinch || touches.size < 2) return
+  const f = pinchFrame()
+  const z = Math.max(0.2, Math.min(2.5, pinch.vz * (f.d / pinch.d0)))
+  // O ponto do quadro que estava entre os dedos continua entre os dedos
+  const wx = (pinch.mx - pinch.vx) / pinch.vz, wy = (pinch.my - pinch.vy) / pinch.vz
+  view.z = z; view.x = f.mx - wx * z; view.y = f.my - wy * z
+}
+/** Desfaz o que o primeiro dedo começou (traço, seta, arrastar, tamanho), sem salvar nada. */
+function cancelSingle() {
+  activePointer = null; pan = null; tapCreate = null
+  if (drawing) {
+    const key = drawing.key
+    drawing = null
+    if (penFrame) { cancelAnimationFrame(penFrame); penFrame = 0 }
+    penOn.value = false
+    penPath.value?.setAttribute('d', '')
+    presence.whisper('board', { op: 'ink', key, points: [] }) // some também na tela dos colegas
+  }
+  if (arrowDraft.value) arrowDraft.value = null
+  if (drag.value) {
+    const d = drag.value
+    drag.value = null
+    for (const id of d.ids) { const it = byId.value.get(id), s = d.start.get(id); if (it && s) { it.data.x = s.x; it.data.y = s.y } }
+    const main = byId.value.get(d.main)
+    if (main && d.moved) presence.whisper('board', { op: 'patch', id: main.id, data: { x: main.data.x, y: main.data.y } })
+  }
+  if (resizing.value) {
+    const r = resizing.value, it = byId.value.get(r.id)
+    resizing.value = null
+    if (it) { it.data.w = r.w0; it.data.h = r.h0; presence.whisper('board', { op: 'patch', id: it.id, data: { w: r.w0, h: r.h0 } }) }
+  }
+  // A borracha já pode ter apagado algo: fecha a passada normalmente (dá para desfazer)
+  if (erasing) { erasing = false; void finishErase().catch(() => {}) }
+}
+
 async function onDown(e: PointerEvent) {
+  if (e.pointerType === 'touch') {
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (touches.size === 1) { pinch = null; pinchLock = false }
+    else {
+      try { stage.value?.setPointerCapture(e.pointerId) } catch { /* ponteiro já solto */ }
+      startPinch()
+      return
+    }
+  }
   if (e.button !== 0 && e.button !== 1) return
   showTemplates.value = false
+  moreOpen.value = false
   if (editing.value && !(e.target as HTMLElement).closest('.editing, .bd-section-input')) commitEditing()
   const el = targetOf(e), id = idOf(el), w = toWorld(e)
   capture(e)
@@ -544,7 +763,10 @@ async function onDown(e: PointerEvent) {
   }
   if (tool.value === 'eraser') { erasing = true; eraseLast = null; eraseStep(e); return }
   if (tool.value === 'arrow') { arrowDraft.value = { x1: w.x, y1: w.y, x2: w.x, y2: w.y, from: boxAt(e.clientX, e.clientY) }; return }
-  if (tool.value !== 'move') { await createAt(tool.value, w.x, w.y); return }
+  if (tool.value !== 'move') {
+    if (e.pointerType === 'touch') { tapCreate = { t: tool.value, x: w.x, y: w.y, cx: e.clientX, cy: e.clientY }; return }
+    await createAt(tool.value, w.x, w.y); return
+  }
 
   // Ferramenta Mover
   if (el?.dataset.handle === 'resize' && id && canEdit(byId.value.get(id))) {
@@ -582,6 +804,11 @@ function liveWhisper(id: number, data: Partial<BoardData>) {
   presence.whisper('board', { op: 'patch', id, data })
 }
 function onMove(e: PointerEvent) {
+  if (e.pointerType === 'touch' && touches.has(e.pointerId)) {
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pinch) { movePinch(); return }
+    if (pinchLock) return
+  }
   if (activePointer !== null && e.pointerId !== activePointer) return
   sendCursor(e)
   const w = toWorld(e)
@@ -745,10 +972,25 @@ async function finishErase() {
 }
 
 async function onUp(e?: PointerEvent) {
+  if (e?.pointerType === 'touch' && touches.has(e.pointerId)) {
+    touches.delete(e.pointerId)
+    if (pinch || pinchLock) {
+      // Ainda com dois dedos (de três): continua a pinça com eles; com um só, espera soltar
+      if (touches.size >= 2) startPinch()
+      else pinch = null
+      if (!touches.size) pinchLock = false
+      return
+    }
+  }
   if (e && activePointer !== null && e.pointerId !== activePointer) return
   activePointer = null; pan = null
   try {
-    if (erasing) { erasing = false; await finishErase() }
+    if (tapCreate) {
+      const t = tapCreate
+      tapCreate = null
+      // Só cria se foi um toque (o dedo não andou)
+      if (e && e.type === 'pointerup' && Math.hypot(e.clientX - t.cx, e.clientY - t.cy) < 12) await createAt(t.t, t.x, t.y)
+    } else if (erasing) { erasing = false; await finishErase() }
     else if (resizing.value) {
       const r = resizing.value, it = byId.value.get(r.id)
       resizing.value = null
@@ -901,6 +1143,7 @@ async function toTask(it: BoardItemData) {
 /* ── modelos ────────────────────────────────────────────────────── */
 async function applyTemplate(t: BoardTemplate) {
   showTemplates.value = false
+  moreOpen.value = false
   const c = viewCenter()
   const members = (currentProject.value?.members ?? []).map(m => m.name.split(' ')[0])
   const { items: list, arrows: links } = t.build(c.x, c.y, { members, project: currentProject.value?.name ?? 'Projeto' })
@@ -945,6 +1188,9 @@ function onKey(e: KeyboardEvent) {
 
 let tick = 0
 onMounted(async () => {
+  // Celular: o mural ocupa a tela toda e a barra de baixo do app some (CSS abaixo, só < 1024px)
+  document.documentElement.classList.add('board-fullscreen')
+  if (isMobile.value) maybeShowPinchHint()
   addEventListener('keydown', onKey)
   tick = window.setInterval(() => { for (const id in remoteCursors) if (Date.now() - remoteCursors[id].at > 8000) delete remoteCursors[id] }, 3000)
   // Abrindo o mural direto: carrega o projeto (membros e quem é líder)
@@ -952,7 +1198,8 @@ onMounted(async () => {
   try { items.value = (await boardApi.list(projectId)).data } catch { toast.error('Não foi possível carregar o mural.') } finally { loaded.value = true }
   await nextTick(); fit()
 })
-onBeforeUnmount(() => { commitEditing(); removeEventListener('keydown', onKey); clearInterval(tick) })
+onBeforeUnmount(() => { commitEditing(); removeEventListener('keydown', onKey); clearInterval(tick); clearTimeout(hintTimer) })
+onUnmounted(() => { document.documentElement.classList.remove('board-fullscreen') })
 </script>
 
 <style scoped>
@@ -1090,4 +1337,133 @@ onBeforeUnmount(() => { commitEditing(); removeEventListener('keydown', onKey); 
 .bd-empty span { display: block; margin-top: 0.3rem; font-size: 12px; color: rgb(var(--d-500)); }
 .bd-online { position: absolute; right: 0.9rem; bottom: 0.9rem; z-index: 5; }
 :global(html[data-theme="light"] .bd-stage) { background-color: #fbfaff; }
+
+/* ═════════════════════════════════════════════════════════════════
+   CELULAR (< 1024px): mural em tela cheia, ferramentas embaixo
+   ═════════════════════════════════════════════════════════════════ */
+.bd-wrap.is-mobile {
+  --bm-top: calc(env(safe-area-inset-top) + 10px);
+  --bm-bottom: calc(env(safe-area-inset-bottom) + 12px);
+  --bm-above: calc(var(--bm-bottom) + 68px); /* logo acima da barra de ferramentas */
+  position: fixed; inset: 0; z-index: 40; height: auto; min-height: 0;
+  background: rgb(var(--d-900)); touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.is-mobile .bd-stage { border: 0; border-radius: 0; }
+.is-mobile .bd-empty { max-width: calc(100% - 3rem); }
+.is-mobile .bd-resize { right: -11px; bottom: -11px; width: 22px; height: 22px; border-radius: 6px; }
+
+/* Ações do item selecionado: no celular, num balão acima da barra */
+.is-mobile .bd-actions {
+  left: 50%; top: auto; bottom: var(--bm-above); max-width: calc(100% - 20px); padding: 0.35rem; border-radius: 1.1rem;
+  overflow-x: auto; scrollbar-width: none; touch-action: pan-x; animation: bm-in 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.is-mobile .bd-actions::-webkit-scrollbar { display: none; }
+.is-mobile .bd-act { flex: 0 0 auto; height: 40px; min-width: 40px; border-radius: 0.75rem; font-size: 13px; }
+.is-mobile .bd-act.icon { width: 40px; }
+.is-mobile .bd-actions .bd-color.sm { width: 26px; height: 26px; margin: 0 2px; }
+
+/* Topo: voltar, quem está online, desfazer */
+.bm-top {
+  position: absolute; top: var(--bm-top); left: 10px; right: 10px; z-index: 30;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none;
+}
+.bm-top > * { pointer-events: auto; }
+.bm-icon {
+  display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 14px; color: rgb(var(--ink-strong));
+  background: rgb(var(--d-800) / 0.9); border: 1px solid rgb(var(--d-700)); backdrop-filter: blur(12px);
+  box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.6); transition: transform 0.15s;
+}
+.bm-icon:active { transform: scale(0.92); }
+.bm-icon:disabled { opacity: 0.4; }
+.bm-icon svg, .bm-tool svg, .bm-more svg, .bm-pill svg, .bm-shape svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bm-online { min-width: 0; }
+@media (max-width: 400px) { .bm-online :deep(.online-label) { display: none; } }
+
+.bm-hint {
+  position: absolute; top: calc(var(--bm-top) + 56px); left: 50%; translate: -50% 0; z-index: 29; pointer-events: none; white-space: nowrap;
+  padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; color: rgb(var(--d-300));
+  background: rgb(var(--d-800) / 0.9); border: 1px solid rgb(var(--d-700)); backdrop-filter: blur(12px);
+}
+
+/* Barra de ferramentas flutuante embaixo */
+.bm-tools {
+  position: absolute; left: 50%; bottom: var(--bm-bottom); translate: -50% 0; z-index: 32; width: min(420px, calc(100% - 20px));
+  display: flex; align-items: center; justify-content: space-around; padding: 8px; border-radius: 22px;
+  background: rgb(var(--d-900) / 0.92); border: 1px solid rgb(var(--d-700)); backdrop-filter: blur(16px);
+  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.75);
+}
+.bm-tool {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; color: rgb(var(--d-300));
+  transition: transform 0.15s, background-color 0.2s, color 0.2s;
+}
+.bm-tool:active { transform: scale(0.9); }
+.bm-tool.on { color: #fff; background: linear-gradient(135deg, rgb(var(--accent-500)), #ff5fa2); box-shadow: 0 10px 20px -10px #ff5fa2; }
+
+/* Balão de cores / forma / borracha */
+.bm-balloon {
+  position: absolute; left: 50%; bottom: var(--bm-above); translate: -50% 0; z-index: 31; max-width: calc(100% - 20px);
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 24px;
+  background: rgb(var(--d-900) / 0.94); border: 1px solid rgb(var(--d-700)); backdrop-filter: blur(16px);
+  box-shadow: 0 16px 36px -18px rgb(0 0 0 / 0.75); animation: bm-in 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.bm-balloon.b-eraser { flex-direction: row; gap: 4px; padding: 5px; }
+.bm-row { display: flex; align-items: center; gap: 2px; }
+.bm-swatch { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; }
+.bm-swatch i { width: 22px; height: 22px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); transition: transform 0.15s, box-shadow 0.15s; }
+.bm-swatch.on i { transform: scale(1.05); box-shadow: 0 0 0 2px rgb(var(--d-900)), 0 0 0 4px rgb(var(--ink-strong)); }
+.bm-shape { display: grid; place-items: center; width: 44px; height: 36px; border-radius: 12px; color: rgb(var(--d-300)); }
+.bm-shape.on, .bm-pill.on { color: #fff; background: rgb(var(--accent-500) / 0.55); }
+.bm-pill { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: rgb(var(--d-300)); }
+.bm-pill svg { width: 18px; height: 18px; }
+
+/* Painel "…" */
+.bm-scrim { position: absolute; inset: 0; z-index: 30; background: rgb(0 0 0 / 0.25); }
+.bm-more {
+  position: absolute; left: 50%; bottom: var(--bm-above); translate: -50% 0; z-index: 31; width: min(420px, calc(100% - 20px));
+  max-height: calc(100% - var(--bm-above) - var(--bm-top) - 60px); overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 22px;
+  background: rgb(var(--d-900) / 0.97); border: 1px solid rgb(var(--d-700)); backdrop-filter: blur(18px);
+  box-shadow: 0 24px 50px -20px rgb(0 0 0 / 0.8);
+}
+.bm-more-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.bm-more-tool {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px; border-radius: 16px;
+  font-size: 11.5px; font-weight: 700; color: rgb(var(--d-300)); background: rgb(var(--d-800) / 0.8); border: 1px solid rgb(var(--d-700) / 0.8);
+}
+.bm-more-tool.on { color: #fff; border-color: transparent; background: linear-gradient(135deg, rgb(var(--accent-500)), #ff5fa2); }
+.bm-line {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 14px; font-size: 14px; font-weight: 700;
+  color: rgb(var(--ink-strong)); background: rgb(var(--d-800) / 0.8); border: 1px solid rgb(var(--d-700) / 0.8); text-align: left;
+}
+.bm-line .bm-chev { margin-left: auto; color: rgb(var(--d-400)); }
+.bm-line.danger { color: #f87171; }
+.bm-back { background: transparent; border-color: transparent; padding-left: 4px; }
+.bm-zoom { display: flex; align-items: center; gap: 6px; }
+.bm-zoom .bm-icon { box-shadow: none; }
+.bm-zoom > span { min-width: 3.2rem; text-align: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(var(--d-400)); }
+.bm-fit {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1; height: 44px; border-radius: 14px; font-size: 13.5px; font-weight: 700;
+  color: rgb(var(--ink-strong)); background: rgb(var(--d-800) / 0.8); border: 1px solid rgb(var(--d-700) / 0.8);
+}
+.bm-tpls { display: grid; gap: 6px; }
+.bm-tpls .bd-tpl { min-height: 52px; }
+
+@keyframes bm-in { from { opacity: 0; transform: translateY(8px) scale(0.96); } }
+.bm-pop-enter-active { transition: opacity 0.2s, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.bm-pop-leave-active { transition: opacity 0.15s, transform 0.15s; }
+.bm-pop-enter-from, .bm-pop-leave-to { opacity: 0; transform: translateY(10px) scale(0.97); }
+.bm-fade-enter-active, .bm-fade-leave-active { transition: opacity 0.3s; }
+.bm-fade-enter-from, .bm-fade-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .bm-balloon, .is-mobile .bd-actions { animation: none; }
+  .bm-pop-enter-active, .bm-pop-leave-active { transition: opacity 0.15s; }
+  .bm-pop-enter-from, .bm-pop-leave-to { transform: none; }
+}
+</style>
+
+<!-- Não-scoped: com o mural aberto no celular, a barra de baixo do app some (a classe sai ao fechar o mural). -->
+<style>
+@media (max-width: 1023.98px) {
+  html.board-fullscreen .mtb { display: none !important; }
+}
 </style>

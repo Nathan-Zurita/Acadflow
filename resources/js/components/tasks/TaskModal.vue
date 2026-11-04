@@ -2,10 +2,15 @@
   <Teleport to="body">
     <div class="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
       @click.self="$emit('close')">
-      <div class="tm-card w-full max-w-2xl bg-dark-800 border border-dark-700 rounded-t-3xl sm:rounded-2xl shadow-2xl animate-slide-up flex flex-col">
+      <div
+        class="tm-card w-full max-w-2xl bg-dark-800 border border-dark-700 rounded-t-3xl sm:rounded-2xl shadow-2xl animate-slide-up flex flex-col"
+        :style="pullY ? { transform: `translateY(${pullY}px)`, transition: 'none' } : undefined"
+      >
+        <!-- Celular: puxe pela alça (ou pelo topo) para fechar -->
+        <span class="tm-handle sm:hidden" aria-hidden="true" @pointerdown="onPull" />
 
         <!-- Header -->
-        <div class="flex items-center justify-between px-6 py-4 border-b border-dark-700 flex-shrink-0">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-dark-700 flex-shrink-0" @pointerdown="onPull">
           <h2 class="font-semibold text-strong">{{ isEdit ? 'Editar Tarefa' : 'Nova Tarefa' }}</h2>
           <button aria-label="Fechar" @click="$emit('close')" class="p-1 rounded-lg hover:bg-dark-700 text-dark-400">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -536,6 +541,24 @@ const defaultColumns: KanbanColumnDef[] = [
 const statusOptions = computed<KanbanColumnDef[]>(() => props.columns?.length ? props.columns : defaultColumns)
 const emit = defineEmits<{ close: []; saved: []; roulette: [task: Task] }>()
 
+// Celular: puxar a janela para baixo pela alça ou pelo topo fecha
+const pullY = ref(0)
+function onPull(e: PointerEvent) {
+  if (window.innerWidth >= 640 || (e.target as HTMLElement).closest('button')) return
+  const y0 = e.clientY
+  const move = (ev: PointerEvent) => { pullY.value = Math.max(0, ev.clientY - y0) }
+  const up = () => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', up)
+    window.removeEventListener('pointercancel', up)
+    if (pullY.value > 110) emit('close')
+    else pullY.value = 0
+  }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', up)
+  window.addEventListener('pointercancel', up)
+}
+
 const store         = useTasksStore()
 const projectsStore = useProjectsStore()
 const authStore     = useAuthStore()
@@ -1047,9 +1070,12 @@ const { timeAgo } = useTimeAgo()
 
 <style scoped>
 /* Computador: janela no centro. Celular: painel que sobe de baixo, com os botões sempre à vista. */
+.tm-handle { display: none; flex: none; width: 42px; height: 5px; margin: 10px auto -4px; border-radius: 999px; background: rgb(var(--d-600)); touch-action: none; }
+.tm-card { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 .tm-card { max-height: 90vh; max-height: 90dvh; }
 @media (max-width: 639px) {
   .tm-card { max-height: 94dvh; border-bottom: 0; }
+  .tm-handle { display: block; }
   .tm-actions {
     position: sticky; bottom: 0; z-index: 2; margin: 0 -1.25rem -1.25rem; padding: 14px 1.25rem calc(14px + env(safe-area-inset-bottom));
     background: linear-gradient(to bottom, rgb(var(--d-800) / 0), rgb(var(--d-800)) 35%);

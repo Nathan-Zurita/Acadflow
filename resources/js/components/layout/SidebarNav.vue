@@ -114,6 +114,7 @@ const groups = computed<{ key: string; label: string; items: Item[] }[]>(() => {
     },
     {
       key: 'team', label: 'Equipe', items: [
+        { to: `${base}/conversa`, icon: 'notes', label: 'Conversa do grupo' },
         { to: `${base}/members`, icon: 'users', label: 'Membros' },
         { to: `${base}/raio-x`, icon: 'sparkles', label: 'Raio-X do grupo' },
         { to: `${base}/ideias`, icon: 'crown', label: 'Ideias do grupo' },

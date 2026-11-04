@@ -1,5 +1,24 @@
 ﻿<template>
   <div class="space-y-6 stagger-in">
+    <!-- Celular: título grande + espaço usado; filtros em pílulas -->
+    <div v-if="isMobile" class="fm-head">
+      <div class="fm-bar">
+        <h1 class="font-display fm-title">Arquivos</h1>
+        <span class="fm-sub">{{ attachments.length }} arquivo{{ attachments.length !== 1 ? 's' : '' }} · {{ formatSize(totalSize) }}</span>
+      </div>
+      <div v-if="attachments.length > 8" class="relative mb-2.5">
+        <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-500 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <input v-model="searchQuery" aria-label="Buscar arquivos" placeholder="Buscar arquivos..." class="fm-search" />
+      </div>
+      <div class="fm-pills" role="group" aria-label="Filtrar por tipo">
+        <button v-for="ft in mobileFilters" :key="ft.value" type="button" class="fm-pill" :class="{ on: filterType === ft.value }"
+          :aria-pressed="filterType === ft.value" @click="filterType = ft.value">{{ ft.label }}</button>
+      </div>
+    </div>
+
+    <template v-else>
     <div class="flex items-center justify-between">
       <div>
         <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Arquivos</h1>
@@ -46,17 +65,40 @@
       </button>
     </div>
 
-    <!-- Upload progress -->
+    <!-- Upload progress (no celular ele aparece junto dos botões de baixo) -->
     <div v-if="uploading" class="card">
       <div class="flex items-center gap-3">
         <div class="w-4 h-4 border-2 border-accent-500/30 border-t-accent-500 rounded-full animate-spin flex-shrink-0" />
         <span class="text-sm text-dark-300">Enviando arquivo...</span>
       </div>
     </div>
+    </template>
 
     <!-- Files grid -->
-    <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 stagger-in">
+    <div v-if="loading && isMobile" class="fm-grid">
+      <Skeleton v-for="i in 6" :key="i" h="8.5rem" rounded="rounded-2xl" />
+    </div>
+    <div v-else-if="loading" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 stagger-in">
       <Skeleton v-for="i in 6" :key="i" h="14rem" rounded="rounded-xl" />
+    </div>
+
+    <!-- Celular: grade de 2 colunas com miniatura, nome e "autor · quando" -->
+    <div v-else-if="filtered.length && isMobile" class="fm-grid">
+      <div v-for="a in filtered" :key="a.id" class="fm-card">
+        <button type="button" class="fm-open" :aria-label="`Abrir ${a.name}`" @click="openFile = a">
+          <span class="fm-thumb" :class="thumbKind(a)">
+            <img v-if="isImage(a)" :src="a.url" :alt="''" loading="lazy" />
+            <template v-else>{{ thumbLabel(a) }}</template>
+          </span>
+          <span class="fm-info">
+            <b>{{ a.name }}</b>
+            <span>{{ [a.uploader?.name?.split(' ')[0], whenShort(a.created_at)].filter(Boolean).join(' · ') }}</span>
+          </span>
+        </button>
+        <button type="button" class="fm-del" :aria-label="`Excluir ${a.name}`" @click="deleteFile(a.id)">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+        </button>
+      </div>
     </div>
 
     <!-- Estante 3D: cada arquivo é um livro (as imagens, porta-retratos) -->
@@ -150,7 +192,40 @@
         </button>
       </template>
     </EmptyState>
+
+    <!-- Celular: espaço para os botões fixos não cobrirem o último arquivo -->
+    <div v-if="isMobile" class="fm-spacer" aria-hidden="true" />
   </div>
+
+  <!-- Celular: Câmera / Galeria / Arquivo fixos embaixo, acima da barra do app -->
+  <Teleport to="body">
+    <div v-if="isMobile" class="fm-up" :class="{ busy: uploading }">
+      <div v-if="uploading" class="fm-progress" role="status">
+        <span class="fm-progress-t">
+          <span class="fm-spin" aria-hidden="true" />
+          Enviando {{ uploadingName || 'arquivo' }}...
+        </span>
+        <span class="fm-progress-bar" aria-hidden="true"><i /></span>
+      </div>
+      <div class="fm-up-btns">
+        <button type="button" class="pri" :disabled="uploading" @click="cameraInput?.click()">
+          <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+          Câmera
+        </button>
+        <button type="button" :disabled="uploading" @click="galleryInput?.click()">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-9 9" /></svg>
+          Galeria
+        </button>
+        <button type="button" :disabled="uploading" @click="anyInput?.click()">
+          <svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></svg>
+          Arquivo
+        </button>
+      </div>
+      <input ref="cameraInput" type="file" accept="image/*" capture="environment" class="fm-hidden-input" tabindex="-1" aria-hidden="true" @change="onMobilePick($event, true)" />
+      <input ref="galleryInput" type="file" accept="image/*" class="fm-hidden-input" tabindex="-1" aria-hidden="true" @change="onMobilePick($event, false)" />
+      <input ref="anyInput" type="file" class="fm-hidden-input" tabindex="-1" aria-hidden="true" @change="onMobilePick($event, false)" />
+    </div>
+  </Teleport>
 
   <!-- Upload Modal -->
   <Teleport to="body">
@@ -237,7 +312,7 @@
       <div class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-dark-700 bg-dark-800 shadow-2xl" role="dialog" aria-modal="true" :aria-label="openFile.name">
         <div class="flex items-center gap-3 border-b border-dark-700 px-5 py-3">
           <p class="min-w-0 flex-1 truncate font-semibold text-strong">{{ openFile.name }}</p>
-          <a :href="openFile.url" target="_blank" rel="noopener" class="btn-secondary">Abrir em nova aba</a>
+          <a :href="openFile.url" target="_blank" rel="noopener" class="btn-secondary">{{ isMobile ? 'Abrir' : 'Abrir em nova aba' }}</a>
           <a :href="attachmentsApi.downloadUrl(projectId, openFile.id)" class="btn-primary">Baixar</a>
           <button aria-label="Fechar" class="rounded-lg p-1.5 text-dark-400 hover:bg-dark-700 hover:text-strong" @click="openFile = null">
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -282,6 +357,21 @@ const fileTypeFilters = [
   { value: 'doc',   label: 'Documentos' },
   { value: 'video', label: 'Vídeos' },
 ]
+
+// Celular: abaixo de 1024px a página usa grade de 2 colunas e botões de envio embaixo.
+const mobileMq = window.matchMedia('(max-width: 1023px)')
+const isMobile = ref(mobileMq.matches)
+const onMobileMq = (e: MediaQueryListEvent) => { isMobile.value = e.matches }
+mobileMq.addEventListener('change', onMobileMq)
+onBeforeUnmount(() => mobileMq.removeEventListener('change', onMobileMq))
+
+const mobileFilters = [
+  { value: '',      label: 'Tudo' },
+  { value: 'image', label: 'Imagens' },
+  { value: 'pdf',   label: 'PDF' },
+  { value: 'doc',   label: 'Docs' },
+]
+const totalSize = computed(() => attachments.value.reduce((s, a) => s + (a.size || 0), 0))
 
 const filtered = computed(() => {
   let list = attachments.value
@@ -333,20 +423,61 @@ function onDrop(e: DragEvent) {
   if (f) selectedFile.value = f
 }
 
-async function handleUpload() {
-  if (!selectedFile.value) return
+/**
+ * Envio único da página (janela de upload no computador e botões Câmera /
+ * Galeria / Arquivo no celular): mesmo limite, mesmas mensagens, mesmo aviso
+ * de "enviando". O servidor aceita até 50 MB (e o plano do dono pode limitar
+ * menos; nesse caso a mensagem dele é mostrada).
+ */
+const MAX_UPLOAD_MB = 50
+const uploadingName = ref('')
+const errMsg = (e: unknown, fallback: string) => (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? fallback
+
+async function uploadFile(file: File, name?: string): Promise<boolean> {
+  if (file.size > MAX_UPLOAD_MB * 1048576) {
+    toast.error(`Esse arquivo tem ${formatSize(file.size)}. O limite é ${MAX_UPLOAD_MB} MB.`)
+    return false
+  }
   uploading.value = true
+  uploadingName.value = name || file.name
   try {
-    const res = await attachmentsApi.upload(projectId, selectedFile.value, undefined, uploadName.value.trim() || undefined)
+    const res = await attachmentsApi.upload(projectId, file, undefined, name)
     attachments.value.unshift(res.data)
-    closeUploadModal()
     toast.success('Arquivo enviado com sucesso.')
-  } catch {
-    toast.error('Erro ao enviar arquivo.')
+    return true
+  } catch (e) {
+    toast.error(errMsg(e, 'Erro ao enviar arquivo.'))
+    return false
   } finally {
     uploading.value = false
-    if (fileInput.value) fileInput.value.value = ''
+    uploadingName.value = ''
   }
+}
+
+async function handleUpload() {
+  if (!selectedFile.value || uploading.value) return
+  const ok = await uploadFile(selectedFile.value, uploadName.value.trim() || undefined)
+  if (ok) closeUploadModal()
+  if (fileInput.value) fileInput.value.value = ''
+}
+
+/* ── Celular: Câmera / Galeria / Arquivo enviam direto ── */
+const cameraInput = ref<HTMLInputElement | null>(null)
+const galleryInput = ref<HTMLInputElement | null>(null)
+const anyInput = ref<HTMLInputElement | null>(null)
+
+// Foto da câmera chega como "image.jpg" no iPhone: dá um nome com data e hora.
+function cameraName() {
+  const d = new Date(), p = (n: number) => String(n).padStart(2, '0')
+  return `Foto ${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()} ${p(d.getHours())}h${p(d.getMinutes())}`
+}
+
+async function onMobilePick(e: Event, fromCamera: boolean) {
+  const input = e.target as HTMLInputElement
+  const f = input.files?.[0]
+  input.value = ''
+  if (!f || uploading.value) return
+  await uploadFile(f, fromCamera ? cameraName() : undefined)
 }
 
 function deleteFile(id: number) {
@@ -390,6 +521,35 @@ function fileIconColor(mime: string) {
   return 'text-dark-400'
 }
 
+/** Miniatura do celular: imagem de verdade ou a sigla colorida do tipo. */
+function thumbKind(a: Attachment) {
+  const m = a.mime_type, ext = a.name.split('.').pop()?.toLowerCase() ?? ''
+  if (isImage(a)) return 'img'
+  if (isPdf(a)) return 'pdf'
+  if (m.includes('sheet') || m.includes('excel') || ['xls', 'xlsx', 'csv', 'ods'].includes(ext)) return 'xls'
+  if (m.includes('presentation') || m.includes('powerpoint') || ['ppt', 'pptx', 'odp', 'key'].includes(ext)) return 'ppt'
+  if (m.includes('word') || m.includes('document') || ['doc', 'docx', 'odt', 'rtf', 'txt'].includes(ext)) return 'doc'
+  if (isVideo(a)) return 'vid'
+  return 'other'
+}
+function thumbLabel(a: Attachment) {
+  const k = thumbKind(a)
+  return k === 'other' ? fileExt(a.name) : k === 'vid' ? 'VÍDEO' : k.toUpperCase()
+}
+/** "hoje", "ontem", "3 dias", "2 sem", "4 meses" */
+function whenShort(iso: string) {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+  const days = Math.round((start(new Date()) - start(d)) / 86400000)
+  if (days <= 0) return 'hoje'
+  if (days === 1) return 'ontem'
+  if (days < 7) return `${days} dias`
+  if (days < 30) return `${Math.floor(days / 7)} sem`
+  if (days < 365) { const m = Math.floor(days / 30); return `${m} ${m === 1 ? 'mês' : 'meses'}` }
+  const y = Math.floor(days / 365); return `${y} ano${y === 1 ? '' : 's'}`
+}
+
 function formatSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`
@@ -411,9 +571,9 @@ const openFile = ref<Attachment | null>(null)
 function syncShelf() {
   shelf.value?.setFiles(filtered.value.map(a => ({ id: a.id, name: a.name, mime: a.mime_type, size: a.size, url: a.url })))
 }
-watch([view, () => filtered.value.map(a => a.id).join(), loading], async () => {
+watch([view, () => filtered.value.map(a => a.id).join(), loading, isMobile], async () => {
   await nextTick()
-  if (view.value !== 'shelf' || !shelfEl.value) { shelf.value?.destroy(); shelf.value = null; return }
+  if (view.value !== 'shelf' || isMobile.value || !shelfEl.value) { shelf.value?.destroy(); shelf.value = null; return }
   if (!shelf.value) {
     try {
       shelf.value = new Bookshelf(shelfEl.value, {
@@ -439,4 +599,62 @@ onBeforeUnmount(() => shelf.value?.destroy())
 }
 .fp-tip strong { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fp-tip span { font-size: 11px; color: rgb(255 255 255 / 0.7); }
+
+/* ── Celular (< 1024px) ─────────────────────────────── */
+.fm-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem; margin: 0.25rem 0 0.75rem; }
+.fm-title { font-size: 30px; font-weight: 800; line-height: 1.05; letter-spacing: -0.01em; color: rgb(var(--ink-strong)); }
+.fm-sub { padding-bottom: 4px; font-size: 12.5px; font-weight: 600; color: rgb(var(--d-400)); white-space: nowrap; }
+.fm-search { width: 100%; min-height: 44px; padding: 0 12px 0 36px; border-radius: 14px; font-size: 16px; color: rgb(var(--ink-strong)); background: rgb(var(--d-800)); border: 1px solid rgb(var(--d-700)); outline: none; }
+.fm-search:focus { border-color: rgb(var(--accent-500)); }
+.fm-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.fm-pills::-webkit-scrollbar { display: none; }
+.fm-pill { flex: none; min-height: 38px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: rgb(var(--d-300)); background: rgb(var(--d-800)); border: 1px solid rgb(var(--d-700)); transition: background 0.2s, border-color 0.2s, color 0.2s; }
+.fm-pill.on { color: rgb(var(--ink-strong)); background: rgb(var(--accent-500) / 0.22); border-color: rgb(var(--accent-500)); }
+
+.fm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fm-card { position: relative; overflow: hidden; border-radius: 16px; background: rgb(var(--d-800)); border: 1px solid rgb(var(--d-700)); }
+.fm-open { display: block; width: 100%; text-align: left; transition: transform 0.15s; }
+.fm-open:active { transform: scale(0.98); }
+.fm-thumb { display: grid; place-items: center; height: 92px; overflow: hidden; font-size: 14px; font-weight: 800; letter-spacing: 0.04em; color: rgb(var(--d-300)); background: rgb(var(--d-900)); }
+.fm-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.fm-thumb.img { background: linear-gradient(135deg, rgb(245 158 11 / 0.33), rgb(255 95 162 / 0.27)); }
+.fm-thumb.pdf { background: rgb(239 68 68 / 0.2); color: #fca5a5; }
+.fm-thumb.doc { background: rgb(14 165 233 / 0.2); color: #7dd3fc; }
+.fm-thumb.xls { background: rgb(34 197 94 / 0.2); color: #86efac; }
+.fm-thumb.ppt { background: rgb(245 158 11 / 0.2); color: #fcd34d; }
+.fm-thumb.vid { background: rgb(123 77 255 / 0.22); color: #c4b5fd; }
+:global(html[data-theme="light"] .fm-thumb.pdf) { color: #dc2626; }
+:global(html[data-theme="light"] .fm-thumb.doc) { color: #0284c7; }
+:global(html[data-theme="light"] .fm-thumb.xls) { color: #16a34a; }
+:global(html[data-theme="light"] .fm-thumb.ppt) { color: #d97706; }
+:global(html[data-theme="light"] .fm-thumb.vid) { color: #6d28d9; }
+.fm-info { display: block; padding: 8px 10px 10px; min-width: 0; }
+.fm-info b { display: block; font-size: 12.5px; font-weight: 700; color: rgb(var(--ink-strong)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fm-info span { display: block; margin-top: 1px; font-size: 11px; font-weight: 600; color: rgb(var(--d-400)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fm-del { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; color: #fff; background: rgb(10 7 24 / 0.55); backdrop-filter: blur(6px); }
+.fm-del svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fm-del:active { background: rgb(239 68 68 / 0.8); }
+/* Altura dos botões fixos (56) + folga (10) + respiro */
+.fm-spacer { height: 76px; }
+
+.fm-up { position: fixed; left: 12px; right: 12px; bottom: calc(var(--mtb-top) + 10px); z-index: 40; display: grid; gap: 8px; }
+@media (min-width: 1024px) { .fm-up { display: none; } }
+.fm-up-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fm-up-btns button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; border-radius: 16px; font-size: 13.5px; font-weight: 800;
+  color: rgb(var(--ink-strong)); background: rgb(var(--d-800) / 0.92); border: 1px solid rgb(var(--d-700)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 14px 30px -18px rgb(0 0 0 / 0.6); transition: transform 0.15s, opacity 0.2s;
+}
+.fm-up-btns button:active { transform: scale(0.96); }
+.fm-up-btns button:disabled { opacity: 0.55; }
+.fm-up-btns button.pri { color: #fff; border: 0; background: linear-gradient(135deg, #7b4dff, #ff5fa2); box-shadow: 0 14px 28px -14px #ff5fa2; }
+.fm-up-btns svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fm-progress { display: grid; gap: 7px; padding: 10px 12px; border-radius: 14px; background: rgb(var(--d-800) / 0.95); border: 1px solid rgb(var(--d-700)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.fm-progress-t { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12.5px; font-weight: 700; color: rgb(var(--ink-strong)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fm-spin { width: 14px; height: 14px; flex: none; border-radius: 999px; border: 2px solid rgb(var(--accent-500) / 0.3); border-top-color: rgb(var(--accent-500)); animation: fm-spin 0.8s linear infinite; }
+@keyframes fm-spin { to { transform: rotate(360deg); } }
+.fm-progress-bar { position: relative; display: block; height: 4px; overflow: hidden; border-radius: 9px; background: rgb(var(--d-700)); }
+.fm-progress-bar i { position: absolute; top: 0; bottom: 0; width: 40%; border-radius: 9px; background: linear-gradient(90deg, #7b4dff, #ff5fa2); animation: fm-indet 1.1s ease-in-out infinite; }
+@keyframes fm-indet { from { left: -40%; } to { left: 100%; } }
+.fm-hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
 </style>

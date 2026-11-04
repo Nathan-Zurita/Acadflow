@@ -20,19 +20,25 @@
       </button>
 
       <RouterLink
-        :to="projectTab.to" class="mtb-tab" :class="{ on: activeIndex === 2 }"
+        to="/avisos" class="mtb-tab" :class="{ on: activeIndex === 2 }"
         :aria-current="activeIndex === 2 ? 'page' : undefined" @click="tap"
       >
-        <span class="mtb-icon"><AnimatedIcon :name="projectTab.icon" :active="activeIndex === 2" :size="22" /></span>
-        <span class="mtb-label">{{ projectTab.label }}</span>
+        <span class="mtb-icon">
+          <svg class="mtb-svg" :class="{ ringing }" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10 21h4" /></svg>
+          <span v-if="notif.unread" class="mtb-badge">{{ notif.unread > 99 ? '99+' : notif.unread }}</span>
+        </span>
+        <span class="mtb-label">Avisos</span>
       </RouterLink>
 
-      <button type="button" class="mtb-tab" aria-label="Abrir o menu completo" @click="tap(); $emit('menu')">
+      <RouterLink
+        to="/voce" class="mtb-tab" :class="{ on: activeIndex === 3 }"
+        :aria-current="activeIndex === 3 ? 'page' : undefined" @click="tap"
+      >
         <span class="mtb-icon">
-          <svg class="mtb-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
+          <UserAvatar v-if="auth.user" :user="auth.user" class="mtb-av h-6 w-6 rounded-full text-[11px]" />
         </span>
-        <span class="mtb-label">Menu</span>
-      </button>
+        <span class="mtb-label">Você</span>
+      </RouterLink>
     </div>
   </nav>
 
@@ -74,17 +80,6 @@
           </button>
         </div>
 
-        <!-- Sem projeto aberto: escolhe em qual criar a tarefa -->
-        <Transition name="mtb-fade">
-          <div v-if="picking" class="mtb-pick">
-            <p class="mtb-pick-title">Criar a tarefa em qual projeto?</p>
-            <p v-if="!projects.projects.length" class="mtb-pick-empty">{{ projects.loading ? 'Carregando…' : 'Você ainda não tem projetos.' }}</p>
-            <button v-for="p in projects.projects" :key="p.id" type="button" class="mtb-pick-item" @click="openTaskIn(p.id)">
-              <span class="mtb-pick-dot" />{{ p.name }}
-            </button>
-          </div>
-        </Transition>
-
         <!-- Instalar como app -->
         <button v-if="canInstall" type="button" class="mtb-install" @click="installApp">
           <img src="/pwa/icon-192.png" alt="" width="40" height="40">
@@ -98,6 +93,8 @@
       </section>
     </Transition>
   </Teleport>
+
+  <QuickTaskSheet :open="quickOpen" :initial-project-id="project?.id ?? null" @close="quickOpen = false" />
 </template>
 
 <script setup lang="ts">
@@ -108,13 +105,17 @@ import { useShortcuts } from '@/composables/useShortcuts'
 import { usePwa } from '@/composables/usePwa'
 import { useToast } from '@/composables/useToast'
 import AnimatedIcon from '@/components/ui/AnimatedIcon.vue'
+import UserAvatar from '@/components/ui/UserAvatar.vue'
+import QuickTaskSheet from '@/components/mobile/QuickTaskSheet.vue'
+import { useNotificationsStore } from '@/stores/notifications'
+import { useAuthStore } from '@/stores/auth'
 
 /**
  * Navegação do celular: Início, Tarefas, + (criar), Kanban do projeto aberto e
  * Menu. Some ao rolar para baixo e volta ao rolar para cima, para dar espaço.
  */
-const props = defineProps<{ myTasksCount: number; scrollEl: HTMLElement | null }>()
-defineEmits<{ (e: 'menu'): void }>()
+const props = defineProps<{ scrollEl: HTMLElement | null }>()
+
 
 const route = useRoute()
 const router = useRouter()
@@ -130,20 +131,26 @@ const shortName = computed(() => {
 })
 
 const leftTabs = computed(() => [
-  { key: 'home', to: '/', icon: 'home', label: 'Início' },
-  { key: 'tasks', to: '/my-tasks', icon: 'task', label: 'Tarefas', badge: props.myTasksCount },
+  { key: 'home', to: '/', icon: 'home', label: 'Hoje', badge: 0 },
+  { key: 'projects', to: '/projects', icon: 'folder', label: 'Projetos', badge: 0 },
 ])
-const projectTab = computed(() => project.value
-  ? { to: `/projects/${project.value.id}/kanban`, icon: 'kanban', label: 'Kanban' }
-  : { to: '/projects', icon: 'folder', label: 'Projetos' })
 
-// Posição do destaque: 0 Início, 1 Tarefas, 2 Kanban/Projetos, 3 Menu (nenhum)
+// Posição do destaque: 0 Hoje, 1 Projetos, 2 Avisos, 3 Você
 const activeIndex = computed(() => {
   const p = route.path
-  if (p === '/') return 0
-  if (p.startsWith('/my-tasks')) return 1
-  if (p.startsWith('/projects')) return 2
+  if (p === '/' || p.startsWith('/my-tasks')) return 0
+  if (p.startsWith('/projects')) return 1
+  if (p.startsWith('/avisos')) return 2
+  if (p.startsWith('/voce') || p.startsWith('/settings')) return 3
   return -1
+})
+
+// Aviso novo chegando: o sino balança
+const notif = useNotificationsStore()
+const auth = useAuthStore()
+const ringing = ref(false)
+watch(() => notif.unread, (n, old) => {
+  if (n > (old ?? 0)) { ringing.value = true; setTimeout(() => { ringing.value = false }, 900) }
 })
 
 function tap() { navigator.vibrate?.(8) }
@@ -170,7 +177,7 @@ const sheetOpen = ref(false)
 const sheetEl = ref<HTMLElement | null>(null)
 const dragY = ref(0)
 function toggleSheet() { tap(); sheetOpen.value = !sheetOpen.value }
-function closeSheet() { sheetOpen.value = false; dragY.value = 0; picking.value = false }
+function closeSheet() { sheetOpen.value = false; dragY.value = 0 }
 function onSheetDown(e: PointerEvent) {
   // Arrasta para fechar só pela alça/topo (o resto rola normalmente)
   if ((e.target as HTMLElement).closest("button, a") || (sheetEl.value?.scrollTop ?? 0) > 0 || e.clientY - (sheetEl.value?.getBoundingClientRect().top ?? 0) > 70) return
@@ -187,20 +194,11 @@ function onSheetDown(e: PointerEvent) {
 }
 
 function go(path: string) { closeSheet(); router.push(path) }
-const picking = ref(false)
+// Nova tarefa: painel rápido por cima do teclado (o projeto aberto já vem escolhido)
+const quickOpen = ref(false)
 function newTask() {
-  if (project.value) return openTaskIn(project.value.id)
-  // Nenhum projeto aberto: com um só, vai direto; com vários, pergunta qual.
-  picking.value = true
-  if (!projects.projects.length) {
-    projects.fetchProjects().then(() => { if (projects.projects.length === 1) openTaskIn(projects.projects[0].id) }).catch(() => {})
-  } else if (projects.projects.length === 1) openTaskIn(projects.projects[0].id)
-}
-function openTaskIn(id: number) {
   closeSheet()
-  const kanban = `/projects/${id}/kanban`
-  if (route.path === kanban) window.dispatchEvent(new CustomEvent('acadflow:new-task'))
-  else router.push({ path: kanban, query: { nova: '1' } })
+  quickOpen.value = true
 }
 function newProject() {
   closeSheet()
@@ -260,6 +258,8 @@ onBeforeUnmount(() => {
   display: grid; place-items: center; font-size: 10px; font-weight: 800; color: #fff; background: #ff5fa2; box-shadow: 0 0 0 2px rgb(var(--d-900));
 }
 .mtb-menu, .mtb-svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mtb-svg.ringing { transform-origin: 50% 10%; animation: mtb-swing 0.9s ease-in-out; }
+@keyframes mtb-swing { 20% { transform: rotate(14deg); } 40% { transform: rotate(-11deg); } 60% { transform: rotate(7deg); } 80% { transform: rotate(-4deg); } }
 .mtb-fab {
   position: relative; z-index: 2; justify-self: center; display: grid; place-items: center; width: 54px; height: 54px; margin-top: -18px; border-radius: 19px;
   color: #fff; background: linear-gradient(135deg, rgb(var(--accent-500)), #ff5fa2);

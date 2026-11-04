@@ -1,5 +1,59 @@
 <template>
-  <div class="space-y-5">
+  <div class="rh-page">
+    <!-- Celular, durante o ensaio: relógio grande no centro e botões enormes embaixo -->
+    <section v-if="mobileLive && live" class="rh-m" :class="[`m-${ringMood}`, { paused: !!live.paused_at }]" aria-label="Ensaio em andamento">
+      <div class="rh-m-top">
+        <button type="button" class="rh-m-icon" aria-label="Voltar" @click="goBack">
+          <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
+        </button>
+        <span class="rh-m-chip">Ensaio · {{ Math.min(cur.i + 1, speakers.length) }} de {{ speakers.length }}</span>
+        <button type="button" class="rh-m-end" :disabled="busy" @click="act('stop')">Terminar</button>
+      </div>
+
+      <div class="rh-m-ring" :class="{ warn: remaining <= 10 && remaining > 0 && cur.k <= 1, over: cur.k > 1 }" :style="{ '--p': ringPct }" role="timer">
+        <div class="rh-m-ring-in">
+          <span v-if="current && current.user_id === meId && !cur.finished" class="rh-you">Sua vez</span>
+          <b class="rh-m-time font-display">{{ ringTime }}</b>
+          <span class="rh-m-who">{{ ringLabel }}</span>
+        </div>
+      </div>
+
+      <p class="rh-m-next">
+        <template v-if="cur.finished">Todo mundo falou. Fechando o ensaio…</template>
+        <template v-else-if="cur.k > 1 && !data?.plan.auto">Passou do tempo, passe a vez quando terminar</template>
+        <template v-else-if="next">Depois: <b>{{ firstName(next.user_id) }}</b><template v-if="next.topic"> · {{ next.topic }}</template></template>
+        <template v-else>Última parte</template>
+      </p>
+
+      <ol ref="peopleEl" class="rh-m-people" aria-label="Ordem de quem fala">
+        <li
+          v-for="(s, i) in speakers" :key="`${s.user_id}-${i}`" class="rh-m-sp"
+          :class="{ done: i < cur.i, on: i === cur.i && !cur.finished, me: s.user_id === meId }"
+        >
+          <i>
+            <svg v-if="i < cur.i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" /></svg>
+            <template v-else>{{ firstName(s.user_id).charAt(0).toUpperCase() }}</template>
+          </i>
+          <span>{{ s.user_id === meId ? 'Você' : firstName(s.user_id) }}</span>
+        </li>
+      </ol>
+
+      <div class="rh-m-actions">
+        <button
+          type="button" class="rh-m-pause" :disabled="busy || cur.finished" :aria-label="live.paused_at ? 'Continuar' : 'Pausar'"
+          @click="act(live.paused_at ? 'resume' : 'pause')"
+        >
+          <svg v-if="live.paused_at" viewBox="0 0 24 24" class="fill"><path d="M8 5v14l11-7z" /></svg>
+          <svg v-else viewBox="0 0 24 24" class="fill"><rect x="6" y="5" width="4" height="14" rx="1.2" /><rect x="14" y="5" width="4" height="14" rx="1.2" /></svg>
+        </button>
+        <button type="button" class="rh-m-next-btn" :disabled="busy || cur.finished" @click="act('next')">
+          {{ next ? 'Passar a vez' : 'Encerrar a última parte' }}
+          <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+        </button>
+      </div>
+    </section>
+
+    <div v-show="!mobileLive" class="space-y-5">
     <!-- Cabeçalho -->
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
@@ -138,12 +192,14 @@
         <p v-else class="text-sm text-dark-500">Quando vocês terminarem um ensaio, o tempo de cada um aparece aqui para comparar com o combinado.</p>
       </section>
     </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { useIsMobile } from '@/components/mobile/useIsMobile'
 import { rehearsalApi, type RehearsalAction, type RehearsalData, type RehearsalLive, type RehearsalSpeaker } from '@/api/projects'
 import { RehearsalStage, type StageLabel } from '@/components/orb/rehearsal'
 import { MASCOT_KINDS, type MascotKind } from '@/components/orb/mascotRigs'
@@ -203,6 +259,43 @@ function segFill(i: number) {
   return i === cur.value.i ? Math.min(1, cur.value.k) : 0
 }
 
+/* ── celular durante o ensaio ───────────────────────────────────── */
+const router = useRouter()
+const isMobile = useIsMobile()
+/** Celular com ensaio rolando: troca o palco 3D pelo relógio grande. */
+const mobileLive = computed(() => isMobile.value && !!live.value)
+/** Quanto do anel ainda está aceso (o tempo que falta de quem fala), de 0 a 100. */
+const ringPct = computed(() => (cur.value.finished ? 0 : cur.value.k > 1 ? 100 : Math.round((1 - cur.value.k) * 1000) / 10))
+const ringMood = computed(() => (cur.value.k > 1 ? 'late' : moodOf(cur.value.k)))
+const ringTime = computed(() => {
+  if (cur.value.finished || !current.value) return '0:00'
+  return cur.value.k > 1 ? `+${fmt(cur.value.t - current.value.seconds)}` : fmt(remaining.value)
+})
+const ringLabel = computed(() => {
+  if (cur.value.finished) return 'Fim do ensaio'
+  if (live.value?.paused_at) return 'Pausado'
+  if (!current.value) return ''
+  const who = current.value.user_id === meId ? 'Você está falando' : `${firstName(current.value.user_id)} falando`
+  return current.value.topic ? `${who} · ${current.value.topic}` : who
+})
+const peopleEl = ref<HTMLElement | null>(null)
+// Quem fala agora fica no meio da fileira de avatares
+watch(() => cur.value.i, async () => {
+  if (!mobileLive.value) return
+  await nextTick()
+  const box = peopleEl.value, el = box?.querySelector<HTMLElement>('.rh-m-sp.on')
+  if (box && el) box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' })
+})
+// Celular: vibra quando faltam 10 segundos
+watch(remaining, (r, prev) => {
+  if (!mobileLive.value || live.value?.paused_at || cur.value.finished || cur.value.k > 1) return
+  if (prev > 10 && r <= 10 && r > 0) navigator.vibrate?.([70, 60, 70])
+})
+function goBack() {
+  if (window.history.state?.back) router.back()
+  else void router.push(`/projects/${projectId}`)
+}
+
 /* ── 3D ─────────────────────────────────────────────────────────── */
 const stageEl = ref<HTMLElement | null>(null)
 const stage = shallowRef<RehearsalStage | null>(null)
@@ -221,6 +314,26 @@ function syncStage() {
   stage.value?.setSpeakers(plan.speakers.map((s, i) => ({ key: `${s.user_id}-${i}`, kind: kindOf(s.user_id) })))
 }
 watch(() => plan.speakers.map(s => s.user_id).join(','), syncStage)
+/** Cria o palco 3D (não no celular durante o ensaio: lá ele some e não gasta bateria). */
+function mountStage() {
+  if (stage.value || !stageEl.value || mobileLive.value) return
+  try {
+    stage.value = new RehearsalStage(stageEl.value, {
+      state: () => {
+        const d = derive(live.value, Date.now() + offset)
+        return { active: live.value ? d.i : -1, k: d.k, paused: !!live.value?.paused_at, finished: !!live.value && d.finished }
+      },
+      onFrame: placeLabels,
+    })
+    syncStage()
+  } catch { /* sem WebGL: fica o cronômetro e a lista */ }
+}
+function unmountStage() {
+  stage.value?.destroy()
+  stage.value = null
+}
+let mounted = false
+watch(mobileLive, m => { if (!mounted) return; if (m) unmountStage(); else mountStage() }, { flush: 'post' })
 
 /* ── dados e ao vivo ────────────────────────────────────────────── */
 function apply(d: Pick<RehearsalData, 'plan' | 'live' | 'last'> & Partial<RehearsalData>, fromServer: boolean) {
@@ -230,7 +343,7 @@ function apply(d: Pick<RehearsalData, 'plan' | 'live' | 'last'> & Partial<Rehear
   // Não atropela o que estou editando agora
   if (!saveTimer) { plan.auto = d.plan.auto; plan.speakers = d.plan.speakers.map(s => ({ ...s })) }
   nowMs.value = Date.now() + offset
-  if (wasLive && !d.live && d.last) celebrate()
+  if (wasLive && !d.live && d.last) void celebrate()
 }
 async function load() {
   try { const { data: d } = await rehearsalApi.get(projectId); apply(d, true) } catch { toast.error('Não foi possível abrir o ensaio.') } finally { loaded.value = true }
@@ -281,15 +394,23 @@ function splitEvenly() {
 }
 
 /* ── efeitos ────────────────────────────────────────────────────── */
-function celebrate() {
-  const r = stageEl.value?.getBoundingClientRect()
-  if (!r) return
-  ;[0.25, 0.5, 0.75].forEach((x, i) => setTimeout(() => confetti(r.left + r.width * x, r.top + r.height * 0.35, 70), 150 + i * 170))
+async function celebrate() {
+  // No celular o palco acabou de reaparecer (estava escondido no ensaio): espera a tela atualizar
+  await nextTick()
+  let r = stageEl.value?.getBoundingClientRect()
+  if (!r || !r.width) r = new DOMRect(0, 0, innerWidth, innerHeight)
+  const box = r
+  ;[0.25, 0.5, 0.75].forEach((x, i) => setTimeout(() => confetti(box.left + box.width * x, box.top + box.height * 0.35, 70), 150 + i * 170))
 }
-// Passou a vez para mim: aviso (e vibra no celular)
+// Passou a vez para mim: aviso (e vibra no celular). No celular, vibra também a cada troca de vez.
 watch(() => (live.value && !cur.value.finished ? cur.value.i : -1), (i, prev) => {
   if (i < 0 || i === prev) return
-  if (plan.speakers[i]?.user_id === meId) { toast.info('Sua vez de falar!'); navigator.vibrate?.(180) }
+  const mine = plan.speakers[i]?.user_id === meId
+  if (mine) toast.info('Sua vez de falar!')
+  if (isMobile.value) {
+    if (mine) navigator.vibrate?.([160, 80, 160])
+    else if (prev !== undefined && prev >= 0) navigator.vibrate?.(120)
+  } else if (mine) navigator.vibrate?.(180)
 })
 // Acabou o tempo de todo mundo (passagem automática): alguém fecha o ensaio no servidor
 watch(() => !!live.value && cur.value.finished, fin => {
@@ -307,18 +428,8 @@ onMounted(async () => {
   await load()
   totalMinutes.value = Math.max(1, Math.round(totalPlanned.value / 60))
   await nextTick()
-  if (stageEl.value) {
-    try {
-      stage.value = new RehearsalStage(stageEl.value, {
-        state: () => {
-          const d = derive(live.value, Date.now() + offset)
-          return { active: live.value ? d.i : -1, k: d.k, paused: !!live.value?.paused_at, finished: !!live.value && d.finished }
-        },
-        onFrame: placeLabels,
-      })
-      syncStage()
-    } catch { /* sem WebGL: fica o cronômetro e a lista */ }
-  }
+  mounted = true
+  mountStage()
   tick = setInterval(() => { nowMs.value = Date.now() + offset }, 200)
   addEventListener('keydown', onKey)
   addEventListener('focus', load)
@@ -328,7 +439,8 @@ onBeforeUnmount(() => {
   removeEventListener('keydown', onKey)
   removeEventListener('focus', load)
   if (saveTimer) void flushSave()
-  stage.value?.destroy()
+  mounted = false
+  unmountStage()
 })
 </script>
 
@@ -394,4 +506,101 @@ onBeforeUnmount(() => {
 .rh-cmp i.over { background: #f87171; }
 
 :global(html[data-theme="light"] .rh-stage) { background: radial-gradient(90% 75% at 50% 55%, rgb(123 77 255 / 0.14), transparent 65%), #f6f3ff; }
+
+/* ═════════════════════════════════════════════════════════════════
+   CELULAR (< 1024px)
+   ═════════════════════════════════════════════════════════════════ */
+/* Montando a ordem: tudo com alvo de toque de pelo menos 44px */
+@media (max-width: 1023.98px) {
+  .rh-page .input { min-height: 44px; }
+  .rh-page .btn-primary, .rh-page .btn-secondary { min-height: 44px; }
+  .rh-toggle { min-height: 44px; }
+  .rh-toggle input { width: 1.25rem; height: 1.25rem; flex: 0 0 auto; }
+  .rh-time button { width: 44px; height: 44px; font-size: 18px; }
+  .rh-move button { width: 44px; height: 44px; border-radius: 0.75rem; }
+  .rh-move svg { width: 18px; height: 18px; }
+  .rh-n { width: 1.9rem; height: 1.9rem; }
+}
+
+/* Durante o ensaio: relógio em anel no centro */
+.rh-m {
+  --c1: rgb(var(--accent-500)); --c2: #ff5fa2;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding-bottom: 84px; /* espaço para os botões fixos embaixo */
+  min-height: calc(100dvh - 12rem);
+}
+.rh-m.m-warn { --c1: #f59e0b; --c2: #fbbf24; }
+.rh-m.m-late { --c1: #ef4444; --c2: #f87171; }
+.rh-m-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+.rh-m-icon {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: rgb(var(--ink-strong));
+  background: rgb(var(--d-800)); border: 1px solid rgb(var(--d-700));
+}
+.rh-m-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.rh-m-chip {
+  padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 800; white-space: nowrap;
+  color: rgb(var(--accent-300)); background: rgb(var(--accent-500) / 0.18); border: 1px solid rgb(var(--accent-500) / 0.35);
+}
+.rh-m-end { min-width: 44px; height: 44px; padding: 0 12px; border-radius: 14px; font-size: 13px; font-weight: 700; color: rgb(var(--d-400)); }
+.rh-m-end:disabled { opacity: 0.5; }
+
+.rh-m-ring {
+  position: relative; display: grid; place-items: center; width: min(74vw, 300px); aspect-ratio: 1; margin: 22px auto 14px; border-radius: 50%;
+  background: conic-gradient(var(--c1) 0%, var(--c2) calc(var(--p) * 1%), rgb(var(--d-700) / 0.55) calc(var(--p) * 1%) 100%);
+  box-shadow: 0 30px 60px -30px color-mix(in srgb, var(--c2) 70%, transparent);
+  transition: box-shadow 0.4s;
+}
+.rh-m-ring::before {
+  content: ''; position: absolute; inset: 13px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c1) 22%, rgb(var(--d-800))), rgb(var(--d-900)) 75%);
+}
+.rh-m-ring-in { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 12%; }
+.rh-m-time {
+  display: block; font-size: clamp(56px, 19vw, 80px); font-weight: 800; line-height: 1; letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums; color: rgb(var(--ink-strong));
+}
+.rh-m.m-warn .rh-m-time { color: #f59e0b; }
+.rh-m.m-late .rh-m-time { color: #ef4444; }
+.rh-m-ring.warn .rh-m-time { animation: rh-pulse 1s ease-in-out infinite; }
+.rh-m-ring.over .rh-m-time { animation: rh-pulse 0.6s ease-in-out infinite; }
+.rh-m.paused .rh-m-time { opacity: 0.45; animation: none; }
+.rh-m-who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; color: rgb(var(--d-300)); }
+.rh-m-next { min-height: 1.4em; padding: 0 8px; font-size: 14px; color: rgb(var(--d-400)); }
+.rh-m-next b { color: rgb(var(--ink-strong)); }
+
+.rh-m-people {
+  display: flex; gap: 10px; max-width: 100%; margin: 20px auto 0; padding: 6px 6px 8px; overflow-x: auto; scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.rh-m-people::-webkit-scrollbar { display: none; }
+.rh-m-sp { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 54px; scroll-snap-align: center; font-size: 11px; font-weight: 700; color: rgb(var(--d-400)); }
+.rh-m-sp span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rh-m-sp i {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; font-style: normal; font-size: 15px; font-weight: 800;
+  color: rgb(var(--ink-strong)); background: rgb(var(--d-700)); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s;
+}
+.rh-m-sp i svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.rh-m-sp.done i { color: #fff; background: #22c55e; }
+.rh-m-sp.done { color: rgb(var(--d-500)); }
+.rh-m-sp.on { color: rgb(var(--ink-strong)); }
+.rh-m-sp.on i { color: #fff; background: linear-gradient(135deg, rgb(var(--accent-500)), #ff5fa2); box-shadow: 0 0 0 3px rgb(255 95 162 / 0.35); transform: scale(1.12); }
+
+/* Botões enormes, fixos embaixo (acima da barra do app) */
+.rh-m-actions {
+  position: fixed; left: 14px; right: 14px; bottom: calc(var(--mtb-top) + 10px); z-index: 40;
+  display: grid; grid-template-columns: 56px 1fr; gap: 8px; max-width: 520px; margin: 0 auto;
+}
+.rh-m-actions button { height: 56px; border-radius: 18px; transition: transform 0.15s; }
+.rh-m-actions button:active:not(:disabled) { transform: scale(0.96); }
+.rh-m-actions button:disabled { opacity: 0.5; }
+.rh-m-pause { display: grid; place-items: center; color: rgb(var(--ink-strong)); background: rgb(var(--d-800)); border: 1px solid rgb(var(--d-700)); box-shadow: 0 14px 30px -18px rgb(0 0 0 / 0.7); }
+.rh-m-pause svg { width: 22px; height: 22px; fill: currentColor; }
+.rh-m-next-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; font-weight: 800; color: #fff;
+  background: linear-gradient(135deg, rgb(var(--accent-500)), #ff5fa2); box-shadow: 0 16px 32px -14px #ff5fa2;
+}
+.rh-m-next-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) {
+  .rh-m-ring.warn .rh-m-time, .rh-m-ring.over .rh-m-time { animation: none; }
+}
 </style>

@@ -691,6 +691,17 @@ onMounted(async () => {
     openNewTask()
     router.replace({ query: { ...route.query, nova: undefined } })
   }
+  // Vindo de um aviso, do "Hoje" ou da conversa (?tarefa=ID): abre a tarefa quando carregar.
+  const wanted = Number(route.query.tarefa)
+  if (wanted) {
+    router.replace({ query: { ...route.query, tarefa: undefined } })
+    let found = false
+    const stop = watch(() => store.tasks, list => {
+      const t = !found && list.find(x => x.id === wanted)
+      if (t) { found = true; selectedTask.value = t }
+    }, { immediate: true })
+    setTimeout(() => stop(), 8000)
+  }
 
   if (realtime.enabled) {
     realtime.privateChannel(`project.${projectId}`)?.listen('.task.changed', onTaskChanged)

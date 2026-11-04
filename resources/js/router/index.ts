@@ -89,12 +89,22 @@ const router = createRouter({
         {
           path: '',
           name: 'dashboard',
-          component: () => import('@/Pages/dashboard/DashboardPage.vue'),
+          component: () => import('@/Pages/dashboard/HomeSwitch.vue'),
         },
         {
           path: 'my-tasks',
           name: 'my-tasks',
           component: () => import('@/Pages/MyTasksPage.vue'),
+        },
+        {
+          path: 'avisos',
+          name: 'notifications',
+          component: () => import('@/Pages/mobile/NotificationsPage.vue'),
+        },
+        {
+          path: 'voce',
+          name: 'you',
+          component: () => import('@/Pages/mobile/YouPage.vue'),
         },
         {
           path: 'calendar',
@@ -131,6 +141,12 @@ const router = createRouter({
           component: () => import('@/Pages/projects/KanbanPage.vue'),
         },
         {
+          // Celular: as tarefas do projeto em lista, agrupadas por coluna
+          path: 'projects/:id/lista',
+          name: 'project-list',
+          component: () => import('@/Pages/mobile/ProjectListPage.vue'),
+        },
+        {
           path: 'projects/:id/members',
           name: 'project-members',
           component: () => import('@/Pages/projects/MembersPage.vue'),
@@ -160,6 +176,11 @@ const router = createRouter({
           path: 'projects/:id/ideias',
           name: 'project-ideas',
           component: () => import('@/Pages/projects/IdeasPage.vue'),
+        },
+        {
+          path: 'projects/:id/conversa',
+          name: 'project-chat',
+          component: () => import('@/Pages/projects/ChatPage.vue'),
         },
         {
           path: 'projects/:id/ensaio',

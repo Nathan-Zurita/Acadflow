@@ -133,6 +133,11 @@ class Project extends Model
         return $this->hasMany(Poll::class);
     }
 
+    public function messages(): HasMany
+    {
+        return $this->hasMany(ProjectMessage::class);
+    }
+
     public function boardItems(): HasMany
     {
         return $this->hasMany(BoardItem::class);
