@@ -65,6 +65,43 @@ function send(vars: GoatCounterVars) {
   }
 }
 
+/* ── De onde veio (cartazes com QR) ──────────────────────────────
+ * O link do cartaz traz utm_source=cartaz&utm_content=<lugar>. Guardamos o
+ * lugar no navegador (só esse texto, nada pessoal) para, se a pessoa criar a
+ * conta depois, contar "cadastro-<lugar>" e saber qual cartaz funciona. */
+const ORIGIN_KEY = 'af-origem'
+try {
+  const q = new URLSearchParams(location.search)
+  const src = q.get('utm_source'), place = q.get('utm_content')
+  if (src && !localStorage.getItem(ORIGIN_KEY)) {
+    localStorage.setItem(ORIGIN_KEY, `${src}${place ? `-${place}` : ''}`.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40))
+  }
+} catch { /* navegador sem localStorage: só não rastreia */ }
+
+export function trackEvent(name: string) {
+  if (!endpoint) return
+  const vars: GoatCounterVars = { path: name, title: name, event: true }
+  ready ? send(vars) : queue.push(vars)
+}
+
+/** Conta nova criada: registra o evento com a origem (se veio de um cartaz). */
+export function trackSignup() {
+  let origin = ''
+  try { origin = localStorage.getItem(ORIGIN_KEY) ?? '' } catch { /* sem origem */ }
+  trackEvent(origin ? `cadastro-${origin}` : 'cadastro')
+}
+
+// Conta nova pelo Google volta com ?bemvindo=1 (ver GoogleAuthController)
+try {
+  const q = new URLSearchParams(location.search)
+  if (q.get('bemvindo') === '1') {
+    trackSignup()
+    q.delete('bemvindo')
+    const rest = q.toString()
+    history.replaceState(history.state, '', location.pathname + (rest ? `?${rest}` : '') + location.hash)
+  }
+} catch { /* ignora */ }
+
 export function trackPageview(to: RouteLocationNormalized) {
   if (!endpoint) return
   const record = to.matched[to.matched.length - 1]

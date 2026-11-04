@@ -46,7 +46,8 @@ class GoogleAuthController extends Controller
         $user = User::where('google_id', $googleUser->getId())->first()
             ?? User::where('email', $googleUser->getEmail())->first();
 
-        if (! $user) {
+        $isNew = ! $user;
+        if ($isNew) {
             $user = User::create([
                 'name'              => $googleUser->getName() ?: ($googleUser->getNickname() ?: 'Usuário'),
                 'email'             => $googleUser->getEmail(),
@@ -94,6 +95,9 @@ class GoogleAuthController extends Controller
         $request->session()->regenerate();
         $user->recordLogin($request->ip());
 
-        return redirect($request->session()->pull('auth.google_redirect', '/'));
+        // Conta nova volta com ?bemvindo=1: o navegador conta o cadastro na estatística anônima (de qual cartaz veio)
+        $to = $request->session()->pull('auth.google_redirect', '/');
+
+        return redirect($isNew ? $to.(str_contains($to, '?') ? '&' : '?').'bemvindo=1' : $to);
     }
 }

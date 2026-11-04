@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { authApi } from '@/api/auth'
 import type { User } from '@/types'
 import { currentReferral } from '@/composables/referral'
+import { trackSignup } from '@/analytics'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
@@ -46,6 +47,7 @@ export const useAuthStore = defineStore('auth', () => {
       if (refCode) payload.append('ref', refCode) // "Indique e ganhe"
 
       const { data } = await authApi.register(payload)
+      trackSignup()
       user.value = data.user
       return data.user
     } finally {

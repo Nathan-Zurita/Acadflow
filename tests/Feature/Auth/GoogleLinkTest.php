@@ -57,12 +57,12 @@ test('google login returns to the invite link it started from', function () {
     $this->get('/api/auth/google/redirect?redirect=/invite/abc123');
     fakeGoogleUser('convidado@gmail.com');
 
-    $this->get('/api/auth/google/callback')->assertRedirect('/invite/abc123');
+    $this->get('/api/auth/google/callback')->assertRedirect('/invite/abc123?bemvindo=1'); // conta nova: conta o cadastro
 });
 
 test('google login ignores external redirect targets', function () {
     $this->get('/api/auth/google/redirect?redirect=//evil.com');
     fakeGoogleUser('alguem@gmail.com');
 
-    $this->get('/api/auth/google/callback')->assertRedirect('/');
+    $this->get('/api/auth/google/callback')->assertRedirect('/?bemvindo=1');
 });
