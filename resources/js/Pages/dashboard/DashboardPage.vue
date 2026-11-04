@@ -30,7 +30,7 @@
           </div>
         </div>
         <UniverseView
-          class="h-[360px] sm:h-[480px] lg:h-[560px]"
+          class="-mt-10 h-[310px] sm:mt-0 sm:h-[480px] lg:h-[560px]"
           :projects="universeProjects" :overall="overall"
           :hint="universeProjects.length ? 'Role para dar zoom · botão direito ou Shift move · clique num planeta para entrar' : ''"
           :open="openProject"

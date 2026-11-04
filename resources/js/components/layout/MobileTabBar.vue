@@ -1,6 +1,6 @@
 <template>
   <!-- Barra de baixo do celular: as telas do dia a dia num toque, e o + no meio -->
-  <nav class="mtb lg:hidden" :class="{ tucked: hidden && !sheetOpen }" aria-label="Navegação do celular">
+  <nav class="mtb lg:hidden" :class="{ tucked: hidden && !sheetOpen, raised: sheetOpen }" aria-label="Navegação do celular">
     <div class="mtb-bar">
       <span class="mtb-blob" :style="{ '--n': Math.max(activeIndex, 0), '--gap': activeIndex >= 2 ? '72px' : '0px', opacity: activeIndex < 0 ? 0 : 1 }" aria-hidden="true" />
 
@@ -222,12 +222,14 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .mtb {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; /* abaixo das janelas (z-50), acima do conteúdo */
   padding: 0 12px calc(10px + env(safe-area-inset-bottom));
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 .mtb.tucked { transform: translateY(calc(100% + 10px)); }
+/* Com o painel do + aberto, a barra fica por cima dele (o + vira o X de fechar) */
+.mtb.raised { z-index: 60; }
 .mtb-bar {
   --w: calc((100% - 72px) / 4);
   position: relative; display: grid; grid-template-columns: 1fr 1fr 72px 1fr 1fr; align-items: center;

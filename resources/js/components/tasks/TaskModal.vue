@@ -1,8 +1,8 @@
 ﻿<template>
   <Teleport to="body">
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
+    <div class="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
       @click.self="$emit('close')">
-      <div class="w-full max-w-2xl bg-dark-800 border border-dark-700 rounded-2xl shadow-2xl animate-slide-up max-h-[90vh] flex flex-col">
+      <div class="tm-card w-full max-w-2xl bg-dark-800 border border-dark-700 rounded-t-3xl sm:rounded-2xl shadow-2xl animate-slide-up flex flex-col">
 
         <!-- Header -->
         <div class="flex items-center justify-between px-6 py-4 border-b border-dark-700 flex-shrink-0">
@@ -53,7 +53,7 @@
         <div class="flex-1 overflow-y-auto">
 
           <!-- ── Form tab ─────────────────────────────────── -->
-          <div v-if="activeTab === 'form'" class="p-6 space-y-4">
+          <div v-if="activeTab === 'form'" class="p-5 sm:p-6 space-y-4">
             <div>
               <label class="label" for="tm-title">Título *</label>
               <input id="tm-title" v-model="form.title" class="input" placeholder="Título da tarefa" />
@@ -227,7 +227,7 @@
 
             <p v-if="error" class="text-sm text-red-400 bg-red-400/10 border border-red-400/20 rounded-lg px-3 py-2">{{ error }}</p>
 
-            <div class="flex gap-3 pt-2">
+            <div class="tm-actions flex gap-3 pt-2">
               <button type="button" @click="$emit('close')" class="btn-secondary flex-1 justify-center">Cancelar</button>
               <button @click="submit" :disabled="saving" class="btn-primary flex-1 justify-center">
                 <span v-if="saving" class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1046,6 +1046,15 @@ const { timeAgo } = useTimeAgo()
 </script>
 
 <style scoped>
+/* Computador: janela no centro. Celular: painel que sobe de baixo, com os botões sempre à vista. */
+.tm-card { max-height: 90vh; max-height: 90dvh; }
+@media (max-width: 639px) {
+  .tm-card { max-height: 94dvh; border-bottom: 0; }
+  .tm-actions {
+    position: sticky; bottom: 0; z-index: 2; margin: 0 -1.25rem -1.25rem; padding: 14px 1.25rem calc(14px + env(safe-area-inset-bottom));
+    background: linear-gradient(to bottom, rgb(var(--d-800) / 0), rgb(var(--d-800)) 35%);
+  }
+}
 /* Expansão suave (para baixo) do painel de membros alocados */
 .member-expand-enter-active,
 .member-expand-leave-active {

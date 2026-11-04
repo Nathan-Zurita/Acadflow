@@ -578,3 +578,18 @@ html[data-theme="light"] .glass-soft { background: rgb(255 255 255 / 0.6); borde
   50% { box-shadow: 0 0 0 4px rgb(239 68 68 / 0.18), 0 10px 28px -12px rgb(239 68 68 / 0.6); border-color: rgb(239 68 68 / 0.85); }
 }
 @media (prefers-reduced-motion: reduce) { .kb-final .kc-late { animation: none; border-color: rgb(239 68 68 / 0.7); } }
+
+/* =====================================================================
+   CELULAR (iPhone/Android): campos que não estouram e sem zoom ao digitar
+   ===================================================================== */
+/* O iPhone dá zoom em campos com letra menor que 16px: no celular, 16px. */
+@media (max-width: 640px) {
+  .input, input.input, select.input, textarea.input { font-size: 16px; }
+}
+/* Data/hora no iPhone têm largura própria e passavam da borda; e vazias ficavam baixinhas. */
+input[type="date"], input[type="time"], input[type="datetime-local"] {
+  -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; min-height: 2.6rem;
+}
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value,
+input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
