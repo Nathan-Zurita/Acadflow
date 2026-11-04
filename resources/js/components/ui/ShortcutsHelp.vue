@@ -51,25 +51,39 @@ const { helpOpen, closeHelp } = useShortcuts()
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const mod = isMac ? '⌘' : 'Ctrl'
 
-const sections = computed(() => [
-  {
-    title: 'Geral',
-    rows: [
-      { label: 'Busca global', keys: [mod, 'K'] },
-      { label: 'Buscar', keys: ['/'] },
-      { label: 'Criar (nova tarefa / projeto)', keys: ['N'] },
-      { label: 'Mostrar atalhos', keys: ['?'] },
-      { label: 'Fechar modais', keys: ['Esc'] },
-      { label: 'Salvar (em telas de edição)', keys: [mod, 'S'] },
-    ],
-  },
-  {
-    title: 'Navegação',
-    rows: [
-      { label: 'Ir para Dashboard, Projetos, Calendário…', keys: [mod, 'K'] },
-    ],
-  },
-])
+const sections = computed(() => {
+  // Reavalia a cada abertura: N e [ mudam conforme a tela (computador ou celular).
+  const desktop = helpOpen.value && window.matchMedia('(min-width: 1024px)').matches
+  return [
+    {
+      title: 'Geral',
+      rows: [
+        { label: 'Buscar e fazer qualquer coisa', keys: [mod, 'K'] },
+        { label: 'Buscar', keys: ['/'] },
+        desktop
+          ? { label: 'Nova tarefa', keys: ['N'] }
+          : { label: 'Abrir a busca para criar', keys: ['N'] },
+        ...(desktop ? [{ label: 'Recolher ou abrir o menu', keys: ['['] }] : []),
+        { label: 'Mostrar atalhos', keys: ['?'] },
+        { label: 'Fechar janela ou painel', keys: ['Esc'] },
+        { label: 'Salvar (em telas de edição)', keys: [mod, 'S'] },
+      ],
+    },
+    ...(desktop ? [{
+      title: 'Nova tarefa',
+      rows: [
+        { label: 'Trocar o projeto', keys: ['Tab'] },
+        { label: 'Criar a tarefa', keys: ['Enter'] },
+      ],
+    }] : []),
+    {
+      title: 'Navegação',
+      rows: [
+        { label: 'Ir para Dashboard, Projetos, Calendário…', keys: [mod, 'K'] },
+      ],
+    },
+  ]
+})
 </script>
 
 <style scoped>

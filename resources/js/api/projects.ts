@@ -1,9 +1,26 @@
 import api from './client'
 import type { Project, ProjectDashboard, MemberStats, Task, Attachment, Meeting, ProjectNote, ProjectWebhook, ProjectColumn, CalendarTask } from '@/types'
 
+/**
+ * Ritmo do grupo (só em GET /projects/{id}): `time` = fração do prazo que já
+ * passou, `work` = fração do trabalho feito (revisão conta metade), ambos 0..1.
+ * `diff_days` > 0 = adiantados, < 0 = atrás do ritmo. Datas em AAAA-MM-DD.
+ * Nulo quando o projeto não tem data de entrega.
+ */
+export interface ProjectPace {
+  time: number
+  work: number
+  diff_days: number
+  days_left: number
+  span_days: number
+  start: string
+  end: string
+}
+export type ProjectWithPace = Project & { pace: ProjectPace | null }
+
 export const projectsApi = {
   list: () => api.get<Project[]>('/projects'),
-  get: (id: number) => api.get<Project>(`/projects/${id}`),
+  get: (id: number) => api.get<ProjectWithPace>(`/projects/${id}`),
   create: (data: Partial<Project>) => api.post<Project>('/projects', data),
   update: (id: number, data: Partial<Project>) => api.put<Project>(`/projects/${id}`, data),
   delete: (id: number) => api.delete(`/projects/${id}`),

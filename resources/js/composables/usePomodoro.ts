@@ -65,7 +65,10 @@ async function onPhaseEnd() {
   state.phaseEndedAt = Date.now()
   if (state.phase === 'work') {
     state.completedCycles++
-    try { await timeApi.log(state.projectId, state.taskId, POMODORO.work) } catch { /* sem conexão: segue */ }
+    // Pomodoro solto (sem tarefa ligada, ex.: a ampulheta do Início) não tem onde registrar o tempo
+    if (state.taskId) {
+      try { await timeApi.log(state.projectId, state.taskId, POMODORO.work) } catch { /* sem conexão: segue */ }
+    }
     setPhase(state.completedCycles % POMODORO.sessionsBeforeLong === 0 ? 'long-break' : 'short-break')
   } else {
     setPhase('work')

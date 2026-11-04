@@ -57,6 +57,7 @@
                       <span class="block truncate text-sm text-dark-100">{{ entry.item.label }}</span>
                       <span v-if="entry.item.sub" class="block truncate text-xs text-dark-500">{{ entry.item.sub }}</span>
                     </span>
+                    <kbd v-if="entry.item.kbd" class="cp-kbd cp-key">{{ entry.item.kbd }}</kbd>
                     <svg class="cp-enter h-4 w-4 flex-shrink-0 text-accent-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10l-5 5 5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>
                   </button>
                 </div>
@@ -66,7 +67,8 @@
               <div v-else class="flex flex-col items-center justify-center px-6 py-12 text-center">
                 <svg class="h-8 w-8 text-dark-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                 <p class="mt-3 text-sm text-dark-400">Nenhum resultado para <span class="font-medium text-dark-200">"{{ query }}"</span></p>
-                <p class="mt-1 text-xs text-dark-600">Tente outro termo.</p>
+                <p v-if="canCreateFromQuery" class="mt-1 text-xs text-dark-500"><kbd class="cp-kbd">Enter</kbd> cria uma tarefa com esse nome.</p>
+                <p v-else class="mt-1 text-xs text-dark-600">Tente outro termo.</p>
               </div>
             </div>
 
@@ -88,6 +90,8 @@ import { ref, computed, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useShortcuts } from '@/composables/useShortcuts'
 import { useOnboarding } from '@/composables/useOnboarding'
+import { usePomodoro } from '@/composables/usePomodoro'
+import { useTheme } from '@/composables/useTheme'
 import { searchApi, type GlobalSearchResults } from '@/api/projects'
 
 interface Cmd {
@@ -96,12 +100,16 @@ interface Cmd {
   label: string
   sub?: string
   icon: string
+  /** Atalho de teclado mostrado à direita (só no computador). */
+  kbd?: string
   run: () => void
 }
 
 const router = useRouter()
-const { paletteOpen, closePalette, openHelp } = useShortcuts()
+const { paletteOpen, closePalette, openHelp, openQuickTask, toggleSidebar } = useShortcuts()
 const { openTour } = useOnboarding()
+const pomodoro = usePomodoro()
+const { isDark, toggle: toggleTheme } = useTheme()
 
 const query = ref('')
 const loading = ref(false)
@@ -115,8 +123,21 @@ function go(path: string) {
   router.push(path)
 }
 
+function startPomodoro() {
+  closePalette()
+  if (!pomodoro.state.running) {
+    if (pomodoro.state.phase !== 'work') pomodoro.reset()
+    pomodoro.start()
+  }
+  pomodoro.openFocus()
+}
+
 const staticCommands = computed<Cmd[]>(() => [
-  { id: 'act-new-project', group: 'Ações', label: 'Novo projeto', sub: 'Criar um projeto', icon: 'plus', run: () => { closePalette(); router.push({ path: '/projects', query: { new: '1' } }) } },
+  { id: 'act-new-task', group: 'Ações', label: 'Nova tarefa', sub: 'Criar uma tarefa rápida', icon: 'plus', kbd: 'N', run: () => openQuickTask() },
+  { id: 'act-pomodoro', group: 'Ações', label: 'Começar Pomodoro de 25 min', sub: pomodoro.state.running ? `Em andamento · ${pomodoro.display.value}` : 'Abre o modo foco', icon: 'timer', run: startPomodoro },
+  { id: 'act-theme', group: 'Ações', label: 'Trocar tema claro / escuro', sub: isDark.value ? 'Agora: escuro' : 'Agora: claro', icon: isDark.value ? 'sun' : 'moon', run: () => { closePalette(); toggleTheme() } },
+  { id: 'act-sidebar', group: 'Ações', label: 'Recolher ou abrir o menu', icon: 'sidebar', kbd: '[', run: () => { closePalette(); toggleSidebar() } },
+  { id: 'act-new-project', group: 'Ações', label: 'Novo projeto', sub: 'Criar um projeto', icon: 'folder-plus', run: () => { closePalette(); router.push({ path: '/projects', query: { new: '1' } }) } },
   { id: 'act-help', group: 'Ações', label: 'Ver atalhos de teclado', icon: 'keyboard', run: () => { closePalette(); openHelp() } },
   { id: 'act-tour', group: 'Ações', label: 'Rever tour de boas-vindas', icon: 'sparkles', run: () => { closePalette(); openTour() } },
   { id: 'nav-dashboard', group: 'Navegação', label: 'Dashboard', icon: 'home', run: () => go('/') },
@@ -126,11 +147,22 @@ const staticCommands = computed<Cmd[]>(() => [
   { id: 'nav-settings', group: 'Navegação', label: 'Configurações', icon: 'settings', run: () => go('/settings') },
 ])
 
-const q = computed(() => query.value.trim().toLowerCase())
+// Nova tarefa rápida e recolher o menu são do computador; no celular ficam o + e a gaveta.
+const DESKTOP_ONLY = new Set(['act-new-task', 'act-sidebar'])
+const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches
+
+const q = computed(() => normalize(query.value.trim()))
+
+function normalize(s: string) {
+  return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+}
 
 const filteredStatic = computed(() => {
-  if (!q.value) return staticCommands.value
-  return staticCommands.value.filter(c => c.label.toLowerCase().includes(q.value) || c.sub?.toLowerCase().includes(q.value))
+  // `paletteOpen` entra aqui para reavaliar o tamanho da tela a cada abertura.
+  const desktop = paletteOpen.value && isDesktop()
+  const list = staticCommands.value.filter(c => desktop || !DESKTOP_ONLY.has(c.id))
+  if (!q.value) return list
+  return list.filter(c => normalize(c.label).includes(q.value) || normalize(c.sub ?? '').includes(q.value))
 })
 
 const dynamicItems = computed<Cmd[]>(() => {
@@ -169,8 +201,13 @@ function move(dir: number) {
 }
 
 function runActive() {
-  flat.value[activeIndex.value]?.run()
+  const item = flat.value[activeIndex.value]
+  if (item) { item.run(); return }
+  // Nada encontrado: no computador, Enter vira uma tarefa com esse nome.
+  if (canCreateFromQuery.value && !loading.value) openQuickTask(query.value.trim())
 }
+
+const canCreateFromQuery = computed(() => !!query.value.trim() && paletteOpen.value && isDesktop())
 
 function scrollActiveIntoView() {
   nextTick(() => {
@@ -234,6 +271,11 @@ function iconPath(name: string): string {
     keyboard: 'M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
     user: 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
     sparkles: 'M12 3l1.9 4.6L18.5 9.5 14 11.4 12 16l-2-4.6L5.5 9.5 10 7.6 12 3z',
+    'folder-plus': 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM12 11v5M9.5 13.5h5',
+    timer: 'M10 2h4M12 14l3-3M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16z',
+    sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42',
+    moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
+    sidebar: 'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 4v16',
   }
   return icons[name] ?? icons.task
 }
@@ -285,6 +327,7 @@ function iconPath(name: string): string {
   color: rgb(var(--d-400));
 }
 
+.cp-key { flex-shrink: 0; min-width: 1.4rem; padding: 0.1rem 0.4rem; font-size: 11px; font-weight: 600; color: rgb(var(--d-300)); }
 .cp-fade-enter-active, .cp-fade-leave-active { transition: opacity 0.2s ease; }
 .cp-fade-enter-from, .cp-fade-leave-to { opacity: 0; }
 .cp-pop-enter-active { transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.28s ease; }

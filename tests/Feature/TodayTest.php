@@ -30,3 +30,21 @@ it('não mostra projetos de quem não é do grupo', function () {
 
     $this->actingAs(User::factory()->create())->getJson('/api/today')->assertOk()->assertJsonCount(0, 'deliveries');
 });
+
+it('mostra o ritmo do grupo e quem está em cada entrega', function () {
+    [$leader, $project] = createLeaderAndProject();
+    $project->forceFill(['created_at' => now()->subDays(13), 'deadline' => now()->addDays(7)->toDateString(), 'status' => 'active'])->save();
+
+    Task::factory()->create(['project_id' => $project->id, 'created_by' => $leader->id, 'status' => 'done']);
+    Task::factory()->count(3)->create(['project_id' => $project->id, 'created_by' => $leader->id, 'status' => 'backlog']);
+
+    $d = $this->actingAs($leader)->getJson('/api/today')->assertOk()->json('deliveries.0');
+
+    // 13 de 20 dias já passaram (65%) e só 25% do trabalho foi feito: 8 dias atrás do ritmo
+    expect($d['pace']['diff_days'])->toBe(-8)
+        ->and($d['pace']['days_left'])->toBe(7)
+        ->and($d['total_tasks'])->toBe(4)
+        ->and($d['done_tasks'])->toBe(1)
+        ->and($d['members'])->toHaveCount(1)
+        ->and($d['members'][0]['id'])->toBe($leader->id);
+});

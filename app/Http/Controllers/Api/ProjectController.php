@@ -9,6 +9,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Services\NotificationService;
 use App\Services\ProjectService;
+use App\Support\ProjectPace;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -60,7 +61,12 @@ class ProjectController extends Controller
         $this->authorize('view', $project);
         $project->load(['owner', 'members', 'tags']);
 
-        return response()->json($this->projectResource($project, $request->user()->id));
+        // Ritmo do grupo (prazo que passou x trabalho feito): só aqui, não na
+        // listagem, para não fazer uma consulta a mais por projeto.
+        return response()->json([
+            ...$this->projectResource($project, $request->user()->id),
+            'pace' => ProjectPace::for($project),
+        ]);
     }
 
     public function update(UpdateProjectRequest $request, Project $project): JsonResponse

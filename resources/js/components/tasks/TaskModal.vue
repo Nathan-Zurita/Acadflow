@@ -1,9 +1,12 @@
 ﻿<template>
   <Teleport to="body">
-    <div class="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
+    <!-- Computador (≥1024px): vira um painel que desliza da direita (estilos no fim do arquivo) -->
+    <div class="tm-wrap fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
       @click.self="$emit('close')">
       <div
+        ref="cardEl"
         class="tm-card w-full max-w-2xl bg-dark-800 border border-dark-700 rounded-t-3xl sm:rounded-2xl shadow-2xl animate-slide-up flex flex-col"
+        role="dialog" aria-modal="true" :aria-label="isEdit ? 'Editar tarefa' : 'Nova tarefa'" tabindex="-1"
         :style="pullY ? { transform: `translateY(${pullY}px)`, transition: 'none' } : undefined"
       >
         <!-- Celular: puxe pela alça (ou pelo topo) para fechar -->
@@ -58,7 +61,7 @@
         <div class="flex-1 overflow-y-auto">
 
           <!-- ── Form tab ─────────────────────────────────── -->
-          <div v-if="activeTab === 'form'" class="p-5 sm:p-6 space-y-4">
+          <div v-if="activeTab === 'form'" class="tm-form p-5 sm:p-6 space-y-4">
             <div>
               <label class="label" for="tm-title">Título *</label>
               <input id="tm-title" v-model="form.title" class="input" placeholder="Título da tarefa" />
@@ -270,7 +273,7 @@
           </div>
 
           <!-- ── Comments tab (WhatsApp-style) ───────────── -->
-          <div v-if="activeTab === 'comments'" class="flex flex-col h-[60vh] sm:h-[460px]">
+          <div v-if="activeTab === 'comments'" class="tm-comments flex flex-col h-[60vh] sm:h-[460px]">
 
             <!-- Presence / typing bar -->
             <div class="flex items-center justify-between px-3 py-1.5 border-b border-dark-700/50 bg-dark-800/40 text-[11px] min-h-[28px] flex-shrink-0">
@@ -522,6 +525,8 @@ import { validateFields } from '@/composables/useFormValidation'
 import type { Task, TaskStatus, Attachment, Comment, ChecklistItem, KanbanColumnDef } from '@/types'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import { useTimeAgo } from '@/composables/useTimeAgo'
+import { useShortcuts } from '@/composables/useShortcuts'
+import { useConfirm } from '@/composables/useConfirm'
 
 const props = defineProps<{
   projectId: number
@@ -558,6 +563,36 @@ function onPull(e: PointerEvent) {
   window.addEventListener('pointerup', up)
   window.addEventListener('pointercancel', up)
 }
+
+// Computador: painel ao lado. O foco vai para o painel e Esc fecha
+// (sem atropelar a busca, a nova tarefa rápida ou um diálogo de confirmação).
+const cardEl = ref<HTMLElement | null>(null)
+const desktopPanel = () => window.matchMedia('(min-width: 1024px)').matches
+const { paletteOpen, helpOpen, quickTaskOpen } = useShortcuts()
+const { state: confirmState } = useConfirm()
+let focusBefore: HTMLElement | null = null
+function onPanelKeydown(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || e.defaultPrevented || !desktopPanel()) return
+  if (paletteOpen.value || helpOpen.value || quickTaskOpen.value || confirmState.value.open) return
+  // Num campo de texto, o primeiro Esc só sai do campo (não perde o que foi digitado).
+  const el = document.activeElement as HTMLElement | null
+  if (el && cardEl.value?.contains(el) && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) {
+    el.blur()
+    cardEl.value?.focus({ preventScroll: true })
+    return
+  }
+  emit('close')
+}
+onMounted(() => {
+  document.addEventListener('keydown', onPanelKeydown)
+  if (!desktopPanel()) return
+  focusBefore = document.activeElement as HTMLElement | null
+  nextTick(() => cardEl.value?.focus({ preventScroll: true }))
+})
+onUnmounted(() => {
+  document.removeEventListener('keydown', onPanelKeydown)
+  if (focusBefore?.isConnected) focusBefore.focus({ preventScroll: true })
+})
 
 const store         = useTasksStore()
 const projectsStore = useProjectsStore()
@@ -1080,6 +1115,41 @@ const { timeAgo } = useTimeAgo()
     position: sticky; bottom: 0; z-index: 2; margin: 0 -1.25rem -1.25rem; padding: 14px 1.25rem calc(14px + env(safe-area-inset-bottom));
     background: linear-gradient(to bottom, rgb(var(--d-800) / 0), rgb(var(--d-800)) 35%);
   }
+}
+/* Computador: painel à direita, a página continua à vista atrás de um véu leve.
+   Fica aqui (e não em utilitários do Tailwind) porque o CSS com escopo vence as classes. */
+.tm-card:focus { outline: none; }
+@media (min-width: 1024px) {
+  .tm-wrap {
+    align-items: stretch; justify-content: flex-end; padding: 12px; padding-right: max(12px, env(safe-area-inset-right));
+    background: rgb(8 6 20 / 0.35); backdrop-filter: none; -webkit-backdrop-filter: none;
+    animation: tm-veil-in 0.3s ease both;
+  }
+  .tm-card {
+    width: min(500px, calc(100vw - 24px)); max-width: none; height: 100%; max-height: none;
+    border-radius: 22px; border-color: rgb(var(--d-600) / 0.7); background: rgb(var(--d-900));
+    box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.5);
+    animation: tm-drawer-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .tm-card > .flex-1 { min-height: 0; }
+  .tm-comments { height: 100%; }
+  /* Formulário ocupa o painel todo: Cancelar/Salvar ficam no pé, como na prévia. */
+  .tm-form { display: flex; flex-direction: column; min-height: 100%; }
+  .tm-card .tm-form > .tm-actions { margin-top: auto; }
+  /* Botões do formulário sempre à vista no pé do painel */
+  .tm-actions {
+    position: sticky; bottom: 0; z-index: 2; margin: 0 -1.5rem -1.5rem; padding: 14px 1.5rem 1.25rem;
+    background: linear-gradient(to bottom, rgb(var(--d-900) / 0), rgb(var(--d-900)) 35%);
+  }
+}
+@media (min-width: 1024px) {
+  html[data-theme="light"] .tm-wrap { background: rgb(40 24 90 / 0.16); }
+  html[data-theme="light"] .tm-card { box-shadow: 0 30px 70px -24px rgb(60 30 140 / 0.35); }
+}
+@keyframes tm-veil-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tm-drawer-in { from { transform: translateX(calc(100% + 24px)); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .tm-wrap, .tm-card { animation-duration: 0.01ms !important; }
 }
 /* Expansão suave (para baixo) do painel de membros alocados */
 .member-expand-enter-active,

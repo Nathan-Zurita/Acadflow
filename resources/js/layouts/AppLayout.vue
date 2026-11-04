@@ -7,7 +7,7 @@
     <aside
       :class="['fixed inset-y-0 left-0 z-[70] flex flex-col bg-dark-900/85 backdrop-blur-lg border-r border-dark-700/60 transition-all duration-300 lg:static lg:translate-x-0',
         sidebarOpen ? 'translate-x-0' : '-translate-x-full',
-        sidebarCollapsed ? 'w-16' : 'w-64']"
+        collapsed ? 'w-16' : 'w-64']"
     >
       <!-- Logo + collapse toggle -->
       <div class="flex items-center gap-3 px-4 py-4 border-b border-dark-700/60 flex-shrink-0">
@@ -15,10 +15,10 @@
           <span class="absolute -inset-1 rounded-full bg-accent-500/25 blur-md animate-glow-pulse" aria-hidden="true" />
           <img src="/imagem/acadflow.png" alt="AcadFlow" class="relative h-8 w-8 object-contain" />
         </span>
-        <template v-if="!sidebarCollapsed">
+        <template v-if="!collapsed">
           <span class="font-bold text-strong text-sm tracking-wide">AcadFlow</span>
           <!-- Desktop: collapse -->
-          <button aria-label="Recolher menu lateral" @click="sidebarCollapsed = true"
+          <button aria-label="Recolher menu lateral" title="Recolher menu ( [ )" @click="setSidebarCollapsed(true)"
             class="ml-auto p-1 rounded-lg text-dark-500 hover:text-dark-300 hover:bg-dark-800 transition-colors hidden lg:flex">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7M18 19l-7-7 7-7" />
@@ -32,7 +32,7 @@
             </svg>
           </button>
         </template>
-        <button aria-label="Expandir menu lateral" v-else @click="sidebarCollapsed = false"
+        <button aria-label="Expandir menu lateral" title="Abrir menu ( [ )" v-else @click="setSidebarCollapsed(false)"
           class="mx-auto p-1 rounded-lg text-dark-500 hover:text-dark-300 hover:bg-dark-800 transition-colors hidden lg:flex">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M6 5l7 7-7 7" />
@@ -41,12 +41,12 @@
       </div>
 
       <!-- Navegação (grupos do projeto e destaque que desliza: SidebarNav) -->
-      <SidebarNav :collapsed="sidebarCollapsed" :my-tasks-count="myTasksCount" />
+      <SidebarNav :collapsed="collapsed" :my-tasks-count="myTasksCount" />
 
       <!-- Configurações -->
       <div class="px-2 py-3 border-t border-dark-700/60 flex-shrink-0">
         <div class="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-dark-800 cursor-pointer transition-colors"
-          :class="[sidebarCollapsed ? 'justify-center' : '', isSettingsActive ? 'bg-accent-600/20 text-accent-400' : 'text-dark-300']"
+          :class="[collapsed ? 'justify-center' : '', isSettingsActive ? 'bg-accent-600/20 text-accent-400' : 'text-dark-300']"
           title="Configurações"
           @click="router.push('/settings')">
           <svg class="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -54,7 +54,7 @@
               d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
-          <span v-if="!sidebarCollapsed" class="text-sm font-medium">Configurações</span>
+          <span v-if="!collapsed" class="text-sm font-medium">Configurações</span>
         </div>
       </div>
     </aside>
@@ -62,6 +62,8 @@
     <ConfirmDialog />
     <CommandPalette />
     <ShortcutsHelp />
+    <!-- Computador: nova tarefa rápida (tecla N, Ctrl+K ou a mesa do Início) -->
+    <QuickTaskModal />
     <OnboardingTour />
 
     <!-- Overlay mobile -->
@@ -196,6 +198,7 @@ import Toast from '@/components/ui/Toast.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import CommandPalette from '@/components/ui/CommandPalette.vue'
 import ShortcutsHelp from '@/components/ui/ShortcutsHelp.vue'
+import QuickTaskModal from '@/components/tasks/QuickTaskModal.vue'
 import AppAmbience from '@/components/ui/AppAmbience.vue'
 import OnboardingTour from '@/components/ui/OnboardingTour.vue'
 import { useShortcuts } from '@/composables/useShortcuts'
@@ -210,12 +213,19 @@ const { requestPermission, notify: browserNotify } = useBrowserNotifications()
 const router = useRouter()
 const route = useRoute()
 const sidebarOpen = ref(false)
-const sidebarCollapsed = ref(false)
 const mainEl = ref<HTMLElement | null>(null)
 const myTasksCount = ref(0)
 
 // Atalhos globais + Busca Global (Ctrl+K)
-const { install: installShortcuts, uninstall: uninstallShortcuts, openPalette } = useShortcuts()
+// Menu recolhido é compartilhado (tecla [ e Ctrl+K) e fica salvo no navegador.
+const { install: installShortcuts, uninstall: uninstallShortcuts, openPalette, sidebarCollapsed, setSidebarCollapsed } = useShortcuts()
+// Recolher só vale no computador: no celular o menu é a gaveta de sempre.
+const desktopMq = window.matchMedia('(min-width: 1024px)')
+const isDesktop = ref(desktopMq.matches)
+const onDesktopChange = (e: MediaQueryListEvent) => { isDesktop.value = e.matches }
+desktopMq.addEventListener('change', onDesktopChange)
+onUnmounted(() => desktopMq.removeEventListener('change', onDesktopChange))
+const collapsed = computed(() => sidebarCollapsed.value && isDesktop.value)
 const { maybeAutoStart } = useOnboarding()
 useCardFx()
 const searchHint = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl K'
