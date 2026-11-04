@@ -48,7 +48,9 @@ class GoogleAuthController extends Controller
 
         $isNew = ! $user;
         if ($isNew) {
-            $user = User::create([
+            // forceCreate: email_verified_at não é "fillable" e o create() o descartava
+            // em silêncio — a conta caía na tela do código sem nenhum código enviado.
+            $user = User::forceCreate([
                 'name'              => $googleUser->getName() ?: ($googleUser->getNickname() ?: 'Usuário'),
                 'email'             => $googleUser->getEmail(),
                 'google_id'         => $googleUser->getId(),

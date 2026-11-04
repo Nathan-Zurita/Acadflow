@@ -68,3 +68,20 @@ it('anota os acessos (no máximo um a cada 30 min) e apaga os de mais de 6 meses
     $this->artisan('access-logs:prune')->assertSuccessful();
     expect(AccessLog::count())->toBe(1);
 });
+
+test('subscribing records the contract date that starts the 7-day withdrawal window', function () {
+    $user = User::factory()->create();
+    $this->mock(\App\Services\AsaasService::class, function ($m) {
+        $m->shouldReceive('ensureCustomer')->andReturn('cus_1');
+        $m->shouldReceive('createSubscription')->andReturn(['id' => 'sub_1']);
+        $m->shouldReceive('firstInvoiceUrl')->andReturn('https://pagar');
+    });
+
+    $this->actingAs($user)
+        ->postJson('/api/subscriptions', ['plan' => 'pro', 'cycle' => 'monthly', 'cpf_cnpj' => '52998224725'])
+        ->assertOk();
+
+    // plan_contracted_at não era "fillable": o update() o descartava e o
+    // arrependimento respondia sempre "o prazo já passou".
+    expect($user->fresh()->plan_contracted_at)->not->toBeNull();
+});

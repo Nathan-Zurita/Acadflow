@@ -66,3 +66,16 @@ test('google login ignores external redirect targets', function () {
 
     $this->get('/api/auth/google/callback')->assertRedirect('/?bemvindo=1');
 });
+
+test('new google account starts verified and needs no email code', function () {
+    fakeGoogleUser('novo@gmail.com');
+
+    $this->get('/api/auth/google/callback')->assertRedirect('/?bemvindo=1');
+
+    // email_verified_at não é "fillable": com create() ele era descartado em silêncio
+    // e a conta caía na tela do código sem nenhum código enviado.
+    $user = User::where('email', 'novo@gmail.com')->first();
+    expect($user->hasVerifiedEmail())->toBeTrue();
+
+    $this->getJson('/api/dashboard')->assertOk();
+});

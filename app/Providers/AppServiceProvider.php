@@ -8,6 +8,7 @@ use App\Models\Task;
 use App\Observers\TaskObserver;
 use App\Policies\ProjectPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -25,6 +26,11 @@ class AppServiceProvider extends ServiceProvider
         Task::observe(TaskObserver::class);
 
         Event::subscribe(AuthEventSubscriber::class);
+
+        // Fora de produção, campo fora do $fillable em create()/update() vira erro
+        // em vez de sumir em silêncio (foi assim que a conta do Google nascia sem
+        // e-mail confirmado e a data da assinatura não era gravada).
+        Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction());
 
         $this->configureRateLimiting();
     }

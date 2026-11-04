@@ -33,6 +33,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'pending_plan',
         'plan_cycle',
         'plan_expires_at',
+        'plan_contracted_at',
         'asaas_customer_id',
         'asaas_subscription_id',
         'cpf_cnpj',
