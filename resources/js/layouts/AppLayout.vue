@@ -40,45 +40,8 @@
         </button>
       </div>
 
-      <!-- Navigation -->
-      <nav class="flex-1 px-2 py-4 space-y-0.5 overflow-y-auto overflow-x-hidden">
-        <NavItem to="/" icon="home" :label="sidebarCollapsed ? '' : 'Dashboard'" :exact="true" :collapsed="sidebarCollapsed" />
-        <NavItem to="/my-tasks" icon="task" :label="sidebarCollapsed ? '' : 'Minhas Tarefas'" :collapsed="sidebarCollapsed">
-          <template #badge>
-            <span v-if="myTasksCount > 0 && !sidebarCollapsed"
-              class="ml-auto text-[10px] font-bold bg-accent-600 text-white rounded-full px-1.5 py-0.5 leading-none min-w-[18px] text-center">
-              {{ myTasksCount > 99 ? '99+' : myTasksCount }}
-            </span>
-          </template>
-        </NavItem>
-        <NavItem to="/projects" icon="folder" :label="sidebarCollapsed ? '' : 'Projetos'" :collapsed="sidebarCollapsed" />
-        <NavItem to="/calendar" icon="calendar" :label="sidebarCollapsed ? '' : 'Calendário'" :collapsed="sidebarCollapsed" />
-
-        <!-- Current project sub-nav -->
-        <template v-if="currentProject && !sidebarCollapsed">
-          <div class="mt-4 mb-2 mx-1 px-3 py-2 rounded-lg bg-accent-600/10 border border-accent-500/25">
-            <p class="text-[10px] font-semibold text-accent-400/80 uppercase tracking-wider">Projeto:</p>
-            <p class="text-sm font-bold text-strong truncate leading-tight">{{ currentProject.name }}</p>
-          </div>
-          <div class="ml-2 pl-3 border-l border-dark-700">
-            <NavItem v-if="isLeaderOfCurrentProject" :to="`/projects/${currentProject.id}`" icon="chart" label="Visão Geral" :exact="true" />
-            <NavItem :to="`/projects/${currentProject.id}/kanban`" icon="kanban" label="Kanban" />
-            <NavItem :to="`/projects/${currentProject.id}/members`" icon="users" label="Membros" />
-            <NavItem :to="`/projects/${currentProject.id}/raio-x`" icon="sparkles" label="Raio-X do grupo" />
-            <NavItem :to="`/projects/${currentProject.id}/ideias`" icon="crown" label="Ideias do grupo" />
-            <NavItem :to="`/projects/${currentProject.id}/mural`" icon="board" label="Mural">
-              <template v-if="currentProject.plan_access?.board === false" #badge><span class="nav-pro">Pro</span></template>
-            </NavItem>
-            <NavItem :to="`/projects/${currentProject.id}/ensaio`" icon="baton" label="Ensaio da apresentação">
-              <template v-if="currentProject.plan_access?.rehearsal === false" #badge><span class="nav-pro">Pro</span></template>
-            </NavItem>
-            <NavItem :to="`/projects/${currentProject.id}/files`" icon="paperclip" label="Arquivos" />
-            <NavItem :to="`/projects/${currentProject.id}/meetings`" icon="calendar" label="Reuniões" />
-            <NavItem :to="`/projects/${currentProject.id}/notes`" icon="notes" label="Notas" />
-            <NavItem v-if="isLeaderOfCurrentProject" :to="`/projects/${currentProject.id}/settings`" icon="settings" label="Configurações" />
-          </div>
-        </template>
-      </nav>
+      <!-- Navegação (grupos do projeto e destaque que desliza: SidebarNav) -->
+      <SidebarNav :collapsed="sidebarCollapsed" :my-tasks-count="myTasksCount" />
 
       <!-- Configurações -->
       <div class="px-2 py-3 border-t border-dark-700/60 flex-shrink-0">
@@ -196,7 +159,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useProjectsStore } from '@/stores/projects'
@@ -216,7 +179,7 @@ import { useRealtimeStore } from '@/stores/realtime'
 import { useBrowserNotifications } from '@/composables/useBrowserNotifications'
 import { dashboardApi } from '@/api/projects'
 import echo from '@/echo'
-import NavItem from '@/components/ui/NavItem.vue'
+import SidebarNav from '@/components/layout/SidebarNav.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import NotificationBell from '@/components/ui/NotificationBell.vue'
 import Toast from '@/components/ui/Toast.vue'
@@ -258,12 +221,8 @@ function lockedFeature(r: RouteLocationNormalizedLoaded): 'board' | 'rehearsal' 
   return p.plan_access?.[f] === false ? f : null
 }
 
-const isLeaderOfCurrentProject = computed(() => {
-  if (!currentProject.value) return false
-  if (currentProject.value.is_owner) return true
-  const uid = auth.user?.id
-  return currentProject.value.members.some(m => m.id === uid && m.role === 'leader')
-})
+// No celular o menu é uma gaveta: fecha sozinho ao escolher uma tela.
+watch(() => route.path, () => { sidebarOpen.value = false })
 
 const currentDate = computed(() =>
   new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date())
@@ -359,8 +318,4 @@ async function handleLogout() {
 }
 @media (min-width: 640px) { .free-pro-chip { display: inline-flex; } }
 .free-pro-chip.ending { background: linear-gradient(135deg, #f59e0b, #ef4444); }
-.nav-pro {
-  margin-left: auto; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: 0.02em; color: #fff;
-  background: linear-gradient(135deg, #7b4dff, #ff5fa2);
-}
 </style>
