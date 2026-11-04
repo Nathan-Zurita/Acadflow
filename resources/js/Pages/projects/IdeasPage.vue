@@ -108,6 +108,7 @@ import { confetti } from '@/components/orb/confetti'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useProjectPresence } from '@/composables/useProjectPresence'
 import { useToast } from '@/composables/useToast'
+import { undoableDelete } from '@/composables/useUndoDelete'
 import { useProjectsStore } from '@/stores/projects'
 import { useFreePro } from '@/composables/useFreePro'
 
@@ -250,14 +251,25 @@ async function closePoll() {
   presence.sendPoll(p.id)
 }
 
-async function removePoll() {
+function removePoll() {
   const p = active.value
-  if (!p || !confirm(`Apagar a votação "${p.title}"?`)) return
-  const ok = await run(() => pollsApi.remove(projectId, p.id), 'Não foi possível apagar a votação.')
-  if (ok === null) return
-  polls.value = polls.value.filter(x => x.id !== p.id)
-  activeId.value = sortedPolls.value[0]?.id ?? null
-  presence.sendPoll(p.id)
+  if (!p) return
+  undoableDelete({
+    message: `Votação "${p.title}" apagada.`,
+    remove: () => {
+      polls.value = polls.value.filter(x => x.id !== p.id)
+      activeId.value = sortedPolls.value[0]?.id ?? null
+    },
+    restore: () => {
+      if (!polls.value.some(x => x.id === p.id)) polls.value = [p, ...polls.value]
+      activeId.value = p.id
+    },
+    commit: async () => {
+      await pollsApi.remove(projectId, p.id)
+      presence.sendPoll(p.id)
+    },
+    error: 'Não foi possível apagar a votação. Ela voltou.',
+  })
 }
 
 function celebrate() {

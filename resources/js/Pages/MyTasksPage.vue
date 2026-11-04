@@ -194,7 +194,7 @@ import { useRouter } from 'vue-router'
 import { dashboardApi, tasksApi } from '@/api/projects'
 import { useRealtimeStore } from '@/stores/realtime'
 import { useToast } from '@/composables/useToast'
-import { useConfirm } from '@/composables/useConfirm'
+import { undoableDelete } from '@/composables/useUndoDelete'
 import TaskModal from '@/components/tasks/TaskModal.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -364,20 +364,16 @@ function goToKanban(task: any) {
   router.push(`/projects/${task.project.id}/kanban`)
 }
 
-async function deleteTask(task: any) {
-  const { confirm } = useConfirm()
-  if (!await confirm({ message: `Excluir a tarefa "${task.title}"? Esta ação não pode ser desfeita.`, variant: 'danger' })) return
-  // Remoção otimista — o broadcast confirma para os demais usuários
-  const before = allTasks.value
-  allTasks.value = allTasks.value.filter(t => t.id !== task.id)
+function deleteTask(task: any) {
   if (selectedTask.value?.id === task.id) selectedTask.value = null
-  try {
-    await tasksApi.delete(task.project.id, task.id)
-    toast.success('Tarefa excluída.')
-  } catch {
-    allTasks.value = before
-    toast.error('Erro ao excluir a tarefa.')
-  }
+  let before = allTasks.value
+  undoableDelete({
+    message: `"${task.title}" excluída.`,
+    remove: () => { before = allTasks.value; allTasks.value = allTasks.value.filter(t => t.id !== task.id) },
+    restore: () => { allTasks.value = before.some(t => t.id === task.id) ? before : [...allTasks.value, task] },
+    commit: () => tasksApi.delete(task.project.id, task.id),
+    error: 'Não foi possível excluir a tarefa. Ela voltou para a lista.',
+  })
 }
 
 function onTaskSaved() {

@@ -152,7 +152,7 @@ import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { useProjectsStore } from '@/stores/projects'
 import { useToast } from '@/composables/useToast'
-import { useConfirm } from '@/composables/useConfirm'
+import { undoableDelete } from '@/composables/useUndoDelete'
 import { useMarkdown } from '@/composables/useMarkdown'
 import { notesApi } from '@/api/projects'
 import Icon from '@/components/ui/Icon.vue'
@@ -311,17 +311,23 @@ async function saveNote(note: ProjectNote | null = selected.value) {
   }
 }
 
-async function deleteNote(note: ProjectNote) {
-  const { confirm } = useConfirm()
-  if (!await confirm({ message: `Remover "${note.title}"?`, confirmText: 'Remover', variant: 'danger' })) return
-  try {
-    await notesApi.delete(projectId, note.id)
-    notes.value = notes.value.filter(n => n.id !== note.id)
-    if (selected.value?.id === note.id) selected.value = notes.value[0] ?? null
-    toast.success('Nota removida.')
-  } catch {
-    toast.error('Erro ao remover nota.')
-  }
+function deleteNote(note: ProjectNote) {
+  const index = notes.value.findIndex(n => n.id === note.id)
+  undoableDelete({
+    message: `Nota "${note.title}" removida.`,
+    remove: () => {
+      notes.value = notes.value.filter(n => n.id !== note.id)
+      if (selected.value?.id === note.id) selected.value = notes.value[0] ?? null
+    },
+    restore: () => {
+      const list = [...notes.value]
+      list.splice(Math.max(0, index), 0, note)
+      notes.value = list
+      selected.value = note
+    },
+    commit: () => notesApi.delete(projectId, note.id),
+    error: 'Não foi possível remover a nota. Ela voltou.',
+  })
 }
 
 const { timeAgo } = useTimeAgo()

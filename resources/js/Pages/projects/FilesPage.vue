@@ -261,7 +261,7 @@ import { useRoute } from 'vue-router'
 import { attachmentsApi } from '@/api/projects'
 import { useProjectsStore } from '@/stores/projects'
 import { useToast } from '@/composables/useToast'
-import { useConfirm } from '@/composables/useConfirm'
+import { undoableDelete } from '@/composables/useUndoDelete'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import type { Attachment } from '@/types'
@@ -269,7 +269,6 @@ import type { Attachment } from '@/types'
 const route = useRoute()
 const projectId = Number(route.params.id)
 const toast = useToast()
-const { confirm } = useConfirm()
 const projectsStore = useProjectsStore()
 const loading = ref(true)
 const uploading = ref(false)
@@ -350,11 +349,21 @@ async function handleUpload() {
   }
 }
 
-async function deleteFile(id: number) {
-  if (!await confirm({ message: 'Excluir este arquivo?', variant: 'danger' })) return
-  await attachmentsApi.delete(projectId, id)
-  attachments.value = attachments.value.filter(a => a.id !== id)
-  toast.success('Arquivo excluído.')
+function deleteFile(id: number) {
+  const index = attachments.value.findIndex(a => a.id === id)
+  const file = attachments.value[index]
+  if (!file) return
+  undoableDelete({
+    message: `"${file.name}" excluído.`,
+    remove: () => { attachments.value = attachments.value.filter(a => a.id !== id) },
+    restore: () => {
+      const list = [...attachments.value]
+      list.splice(Math.max(0, index), 0, file)
+      attachments.value = list
+    },
+    commit: () => attachmentsApi.delete(projectId, id),
+    error: 'Não foi possível excluir o arquivo. Ele voltou.',
+  })
 }
 
 function isImage(a: Attachment) { return a.mime_type.startsWith('image/') }

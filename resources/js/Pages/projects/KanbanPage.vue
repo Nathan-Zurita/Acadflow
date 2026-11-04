@@ -90,8 +90,20 @@
     </div>
     <p v-if="!selectedTask && !showCreate" class="hidden lg:block text-[10px] text-dark-600">Pressione <kbd class="px-1 py-0.5 rounded bg-dark-700 text-dark-400 font-mono">N</kbd> para nova tarefa</p>
 
+    <!-- Celular: abas das colunas (uma coluna por vez, deslizando) -->
+    <div class="kb-pager sm:hidden" role="tablist" aria-label="Colunas do Kanban">
+      <span class="kb-pager-glow" :style="pagerGlow" aria-hidden="true" />
+      <button
+        v-for="(col, i) in columns" :key="col.status" :ref="el => { pagerEls[i] = el as HTMLElement | null }"
+        type="button" role="tab" class="kb-pager-tab" :class="{ on: activeCol === i }" :aria-selected="activeCol === i"
+        @click="goToColumn(i)"
+      >
+        {{ col.label }}<span class="kb-pager-n">{{ (board[col.status] ?? []).length }}</span>
+      </button>
+    </div>
+
     <!-- Board -->
-    <div ref="boardRef" class="kanban-board min-h-[60vh]" style="-webkit-overflow-scrolling:touch" @pointermove="shareCursor" @pointerleave="presence.sendCursor(null)" @click.capture="swallowClick">
+    <div ref="boardRef" class="kanban-board min-h-[60vh]" :class="{ 'kb-final': ['final', 'today', 'late'].includes(dlPhase) }" style="-webkit-overflow-scrolling:touch" @pointermove="shareCursor" @pointerleave="presence.sendCursor(null)" @click.capture="swallowClick" @scroll.passive="onBoardScroll">
       <KanbanColumn
         v-for="col in columns" :key="col.status"
         :column="col"
@@ -160,12 +172,12 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useTasksStore } from '@/stores/tasks'
 import { useProjectsStore } from '@/stores/projects'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
-import { useConfirm } from '@/composables/useConfirm'
+import { undoableDelete } from '@/composables/useUndoDelete'
 import { useRealtime } from '@/composables/useRealtime'
 import { confetti } from '@/components/orb/confetti'
 import ProjectHud from '@/components/orb/ProjectHud.vue'
@@ -185,6 +197,7 @@ import TaskModal from '@/components/tasks/TaskModal.vue'
 import AiPlanModal from '@/components/tasks/AiPlanModal.vue'
 
 const route         = useRoute()
+const router        = useRouter()
 const store         = useTasksStore()
 const projectsStore = useProjectsStore()
 const authStore     = useAuthStore()
@@ -361,6 +374,39 @@ function onKeyDown(e: KeyboardEvent) {
 // antes de qualquer handler do SortableJS e não podem ser bloqueados), e um
 // laço de rAF rola o quadro na horizontal e o container de scroll vertical.
 const boardRef = ref<HTMLElement | null>(null)
+
+// ── Celular: uma coluna por vez. As abas acompanham o deslizar e levam à coluna. ──
+const activeCol = ref(0)
+const pagerEls = ref<(HTMLElement | null)[]>([])
+const pagerGlow = ref<Record<string, string | number>>({ opacity: 0 })
+function updateGlow() {
+  const el = pagerEls.value[activeCol.value]
+  pagerGlow.value = el ? { width: `${el.offsetWidth}px`, transform: `translateX(${el.offsetLeft}px)` } : { opacity: 0 }
+}
+watch([activeCol, () => columns.value.length], () => nextTick(updateGlow))
+onMounted(() => nextTick(updateGlow))
+function colEls(): HTMLElement[] {
+  return Array.from(boardRef.value?.querySelectorAll<HTMLElement>(':scope > [data-col-status]') ?? [])
+}
+function onBoardScroll() {
+  const board = boardRef.value
+  const cols = colEls()
+  if (!board || !cols.length) return
+  const mid = board.scrollLeft + board.clientWidth / 2
+  let best = 0
+  cols.forEach((c, i) => { if (Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) < Math.abs(cols[best].offsetLeft + cols[best].offsetWidth / 2 - mid)) best = i })
+  if (best !== activeCol.value) {
+    activeCol.value = best
+    navigator.vibrate?.(6)
+    pagerEls.value[best]?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
+  }
+}
+function goToColumn(i: number) {
+  const col = colEls()[i]
+  if (!col || !boardRef.value) return
+  const pad = parseFloat(getComputedStyle(boardRef.value).paddingLeft) || 0
+  boardRef.value.scrollTo({ left: col.offsetLeft - pad, behavior: 'smooth' })
+}
 let dragRAF: number | null = null
 let isDragging = false
 let ptrX = -1        // -1 = posição ainda desconhecida (evita rolagem espúria)
@@ -639,6 +685,12 @@ onMounted(async () => {
     await projectsStore.fetchProject(projectId)
   }
   document.addEventListener('keydown', onKeyDown)
+  // "Nova tarefa" do + do celular (aqui mesmo ou vindo de outra tela com ?nova=1)
+  window.addEventListener('acadflow:new-task', openNewTask)
+  if (route.query.nova) {
+    openNewTask()
+    router.replace({ query: { ...route.query, nova: undefined } })
+  }
 
   if (realtime.enabled) {
     realtime.privateChannel(`project.${projectId}`)?.listen('.task.changed', onTaskChanged)
@@ -652,6 +704,7 @@ onUnmounted(() => {
   stopPolling()
   document.removeEventListener('visibilitychange', onVisibilityChange)
   document.removeEventListener('keydown', onKeyDown)
+  window.removeEventListener('acadflow:new-task', openNewTask)
   onDragEnd() // garante remoção dos listeners de autoscroll e do rAF
   // useRealtime sai dos canais automaticamente no onUnmounted
 })
@@ -709,22 +762,23 @@ function handleApprovalChange(taskId: number, status: string, note?: string) {
   task.rejection_note  = note ?? null
 }
 
-async function deleteTask(task: Task) {
-  const { confirm } = useConfirm()
-  if (!await confirm({ message: `Excluir a tarefa "${task.title}"? Esta ação não pode ser desfeita.`, variant: 'danger' })) return
-  const before = [...store.tasks]
-  store.removeTask(task.id)
+function deleteTask(task: Task) {
   if (selectedTask.value?.id === task.id) closeModal()
-  try {
-    await tasksApi.delete(projectId, task.id)
-    toast.success('Tarefa excluída.')
-  } catch {
-    store.tasks = before
-    toast.error('Erro ao excluir a tarefa.')
-  }
+  undoableDelete({
+    message: `"${task.title}" excluída.`,
+    remove: () => store.removeTask(task.id),
+    restore: () => store.upsertTask(task),
+    commit: () => tasksApi.delete(projectId, task.id),
+    error: 'Não foi possível excluir a tarefa. Ela voltou para o quadro.',
+  })
 }
 
 function openTask(task: Task) { selectedTask.value = task }
+
+function openNewTask() {
+  createStatus.value = columns.value[0]?.status ?? 'backlog'
+  showCreate.value = true
+}
 
 function handleQuickAdd(status: TaskStatus) {
   createStatus.value = status

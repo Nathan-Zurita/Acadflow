@@ -2,8 +2,16 @@
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>AcadFlow</title>
+    {{-- App instalável (PWA): ícone na tela inicial, tela cheia, aviso de sem internet --}}
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#0b0a14">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AcadFlow">
+    <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png">
     <meta name="description" content="AcadFlow: Kanban, calendário, reuniões e uma IA que transforma o enunciado em tarefas. Organização acadêmica para o seu grupo.">
     <link rel="icon" type="image/png" href="/imagem/acadflow.png">
     {{-- Prévia do link (WhatsApp, Instagram, Discord…): o convite traz o próprio projeto --}}

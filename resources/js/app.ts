@@ -3,6 +3,10 @@ import { createInertiaApp } from '@inertiajs/vue3'
 import { createPinia } from 'pinia'
 import VueApexCharts from 'vue3-apexcharts'
 import router from './router'
+import { setupPwa } from './composables/usePwa'
+
+// App instalável no celular (service worker + convite de instalação)
+setupPwa()
 
 const pages = import.meta.glob('./Pages/**/*.vue')
 

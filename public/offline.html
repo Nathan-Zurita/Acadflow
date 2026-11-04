@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a14">
+<title>AcadFlow · sem conexão</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body {
+    display: grid; place-items: center; padding: 24px; box-sizing: border-box; text-align: center;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #f4f2ff;
+    background: radial-gradient(90% 60% at 50% 0%, #2a1650, #0b0a14 70%);
+  }
+  .orb { width: 92px; height: 92px; margin: 0 auto 22px; border-radius: 28px; background: url(/pwa/icon-192.png) center/cover; box-shadow: 0 18px 50px -14px #7b4dff; animation: float 4s ease-in-out infinite; }
+  h1 { margin: 0 0 8px; font-size: 22px; }
+  p { margin: 0 auto 22px; max-width: 300px; color: #b8b2d6; font-size: 15px; line-height: 1.5; }
+  button { border: 0; padding: 13px 22px; border-radius: 14px; font-size: 15px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #7b4dff, #ff5fa2); }
+  @keyframes float { 50% { transform: translateY(-8px); } }
+</style>
+</head>
+<body>
+  <main>
+    <div class="orb" aria-hidden="true"></div>
+    <h1>Sem internet agora</h1>
+    <p>Assim que a conexão voltar, o AcadFlow abre de onde você parou.</p>
+    <button type="button" onclick="location.reload()">Tentar de novo</button>
+  </main>
+  <script>window.addEventListener('online', () => location.reload())</script>
+</body>
+</html>

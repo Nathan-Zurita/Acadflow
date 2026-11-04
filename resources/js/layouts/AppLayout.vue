@@ -5,7 +5,7 @@
 
     <!-- Sidebar -->
     <aside
-      :class="['fixed inset-y-0 left-0 z-50 flex flex-col bg-dark-900/85 backdrop-blur-lg border-r border-dark-700/60 transition-all duration-300 lg:static lg:translate-x-0',
+      :class="['fixed inset-y-0 left-0 z-[70] flex flex-col bg-dark-900/85 backdrop-blur-lg border-r border-dark-700/60 transition-all duration-300 lg:static lg:translate-x-0',
         sidebarOpen ? 'translate-x-0' : '-translate-x-full',
         sidebarCollapsed ? 'w-16' : 'w-64']"
     >
@@ -66,7 +66,7 @@
 
     <!-- Overlay mobile -->
     <div v-if="sidebarOpen" @click="sidebarOpen = false"
-      class="fixed inset-0 z-40 bg-black/50 lg:hidden" />
+      class="fixed inset-0 z-[65] bg-black/50 backdrop-blur-[2px] lg:hidden" />
 
     <!-- Main content -->
     <div class="relative z-10 flex-1 flex flex-col min-w-0 overflow-hidden">
@@ -124,7 +124,9 @@
       </header>
 
       <!-- Page content -->
-      <main class="flex-1 overflow-y-auto p-4 sm:p-6">
+      <main ref="mainEl" class="app-main flex-1 overflow-y-auto p-4 sm:p-6">
+        <!-- Reta final: nos 3 últimos dias antes da entrega, o que falta e com quem -->
+        <FinalStretch v-if="finalStretchProject" :project="finalStretchProject" />
         <RouterView v-slot="{ Component, route: r }">
           <!-- Só opacity + transform (compositor/GPU) — fluido em hardware modesto. -->
           <transition
@@ -155,6 +157,8 @@
     <!-- Modo foco imersivo (Pomodoro em tela cheia) -->
     <FocusMode />
     <TermsUpdateModal />
+    <!-- Celular: barra de baixo com o + no meio -->
+    <MobileTabBar :my-tasks-count="myTasksCount" :scroll-el="mainEl" @menu="sidebarOpen = true" />
   </div>
 </template>
 
@@ -180,6 +184,8 @@ import { useBrowserNotifications } from '@/composables/useBrowserNotifications'
 import { dashboardApi } from '@/api/projects'
 import echo from '@/echo'
 import SidebarNav from '@/components/layout/SidebarNav.vue'
+import MobileTabBar from '@/components/layout/MobileTabBar.vue'
+import FinalStretch from '@/components/projects/FinalStretch.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import NotificationBell from '@/components/ui/NotificationBell.vue'
 import Toast from '@/components/ui/Toast.vue'
@@ -201,6 +207,7 @@ const router = useRouter()
 const route = useRoute()
 const sidebarOpen = ref(false)
 const sidebarCollapsed = ref(false)
+const mainEl = ref<HTMLElement | null>(null)
 const myTasksCount = ref(0)
 
 // Atalhos globais + Busca Global (Ctrl+K)
@@ -220,6 +227,13 @@ function lockedFeature(r: RouteLocationNormalizedLoaded): 'board' | 'rehearsal' 
   if (!f || !p || String(p.id) !== String(r.params.id)) return null
   return p.plan_access?.[f] === false ? f : null
 }
+
+// Reta final aparece nas telas do projeto, menos nas de tela cheia (mural, ensaio) e configurações.
+const finalStretchProject = computed(() => {
+  const p = currentProject.value
+  if (!p || !route.path.startsWith(`/projects/${p.id}`) || /\/(mural|ensaio|settings)$/.test(route.path)) return null
+  return p
+})
 
 // No celular o menu é uma gaveta: fecha sozinho ao escolher uma tela.
 watch(() => route.path, () => { sidebarOpen.value = false })
@@ -312,6 +326,9 @@ async function handleLogout() {
 </script>
 
 <style scoped>
+/* Espaço para a barra de baixo do celular */
+.app-main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+@media (min-width: 1024px) { .app-main { padding-bottom: 1.5rem; } }
 .free-pro-chip {
   display: none; align-items: center; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap;
   color: #fff; background: linear-gradient(135deg, #7b4dff, #ff5fa2); box-shadow: 0 6px 18px -10px #ff5fa2;

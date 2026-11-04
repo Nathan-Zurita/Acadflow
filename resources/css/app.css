@@ -385,6 +385,35 @@ html[data-theme="light"] {
   }
 }
 
+
+/* =====================================================================
+   KANBAN NO CELULAR — uma coluna por vez, deslizando, com abas no topo
+   ===================================================================== */
+.kanban-board { position: relative; }
+.kb-pager {
+  position: sticky; top: -1rem; z-index: 6; display: flex; gap: 4px; margin: 0 -1rem 4px; padding: 10px 1rem;
+  overflow-x: auto; scrollbar-width: none; background: rgb(var(--d-950) / 0.82);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.kb-pager::-webkit-scrollbar { display: none; }
+.kb-pager-glow {
+  position: absolute; left: 0; top: 10px; height: calc(100% - 20px); border-radius: 999px; pointer-events: none;
+  background: linear-gradient(135deg, rgb(var(--accent-500)), #ff5fa2); box-shadow: 0 8px 20px -10px #ff5fa2;
+  transition: transform 0.45s cubic-bezier(0.34, 1.3, 0.64, 1), width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kb-pager-tab {
+  position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px;
+  font-size: 13px; font-weight: 700; white-space: nowrap; color: rgb(var(--d-400)); -webkit-tap-highlight-color: transparent; transition: color 0.25s;
+}
+.kb-pager-tab.on { color: #fff; }
+.kb-pager-n { min-width: 18px; padding: 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 800; text-align: center; background: rgb(var(--d-800)); color: rgb(var(--d-300)); transition: background-color 0.25s, color 0.25s; }
+.kb-pager-tab.on .kb-pager-n { background: rgb(255 255 255 / 0.22); color: #fff; }
+@media (max-width: 639px) {
+  .kanban-board { gap: 12px; margin: 0 -1rem; padding: 0 1rem 1rem; scroll-snap-type: x mandatory; scroll-padding-left: 1rem; scrollbar-width: none; }
+  .kanban-board::-webkit-scrollbar { display: none; }
+  /* A próxima coluna aparece um pouquinho na beirada: dá para ver que tem mais */
+  .kanban-board > [data-col-status] { width: calc(100vw - 3.5rem); scroll-snap-align: start; scroll-snap-stop: always; }
+}
 /* =====================================================================
    KANBAN DRAG — arraste suave, fácil e agradável
    Classes aplicadas pelo SortableJS (vuedraggable). Ficam fora de @layer
@@ -541,3 +570,11 @@ html[data-theme="light"] .glass-soft { background: rgb(255 255 255 / 0.6); borde
 }
 @keyframes card-nudge-tag { 0% { opacity: 0; transform: translateY(6px) scale(0.8); } 15%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .card-nudged { animation: none; } }
+
+/* Reta final: tarefas atrasadas pulsam em vermelho no Kanban */
+.kb-final .kc-late { animation: kc-late 2s ease-in-out infinite; }
+@keyframes kc-late {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(239 68 68 / 0); border-color: rgb(239 68 68 / 0.45); }
+  50% { box-shadow: 0 0 0 4px rgb(239 68 68 / 0.18), 0 10px 28px -12px rgb(239 68 68 / 0.6); border-color: rgb(239 68 68 / 0.85); }
+}
+@media (prefers-reduced-motion: reduce) { .kb-final .kc-late { animation: none; border-color: rgb(239 68 68 / 0.7); } }

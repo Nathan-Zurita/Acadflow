@@ -129,7 +129,7 @@ import { storeToRefs } from 'pinia'
 import { useProjectsStore } from '@/stores/projects'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
-import { useConfirm } from '@/composables/useConfirm'
+import { undoableDelete } from '@/composables/useUndoDelete'
 import { meetingsApi } from '@/api/projects'
 import MeetingCard from '@/components/ui/MeetingCard.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
@@ -214,16 +214,19 @@ async function saveForm() {
   }
 }
 
-async function deleteMeeting(m: Meeting) {
-  const { confirm } = useConfirm()
-  if (!await confirm({ message: `Remover "${m.title}"?`, confirmText: 'Remover', variant: 'danger' })) return
-  try {
-    await meetingsApi.delete(projectId, m.id)
-    meetings.value = meetings.value.filter(x => x.id !== m.id)
-    toast.success('Reunião removida.')
-  } catch {
-    toast.error('Erro ao remover reunião.')
-  }
+function deleteMeeting(m: Meeting) {
+  const index = meetings.value.findIndex(x => x.id === m.id)
+  undoableDelete({
+    message: `Reunião "${m.title}" removida.`,
+    remove: () => { meetings.value = meetings.value.filter(x => x.id !== m.id) },
+    restore: () => {
+      const list = [...meetings.value]
+      list.splice(Math.max(0, index), 0, m)
+      meetings.value = list
+    },
+    commit: () => meetingsApi.delete(projectId, m.id),
+    error: 'Não foi possível remover a reunião. Ela voltou.',
+  })
 }
 
 onMounted(async () => {

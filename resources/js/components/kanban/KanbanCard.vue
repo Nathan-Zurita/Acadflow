@@ -1,7 +1,7 @@
 ﻿<template>
   <div
     class="bg-dark-800 border rounded-lg p-3 cursor-grab active:cursor-grabbing transition-all duration-150 group select-none hover:shadow-lg hover:shadow-black/20"
-    :class="cardBorderClass"
+    :class="[cardBorderClass, { 'kc-late': task.is_overdue && task.status !== 'done' }]"
     @click.self="$emit('click')"
   >
     <!-- Approval banner (pending) -->
