@@ -80,7 +80,7 @@ defineExpose({ absorb, surprise: (text?: string) => buddy.value?.surprise(text) 
 .hud-overdue { display: block; color: #f87171; font-weight: 600; }
 /* Celular: menor e acima da barra de baixo */
 @media (max-width: 1023px) {
-  .project-hud { right: 0.75rem; bottom: calc(92px + env(safe-area-inset-bottom)); width: 6.4rem; padding: 0.35rem 0.35rem 0.5rem; border-radius: 1.2rem; }
+  .project-hud { right: 0.75rem; bottom: calc(var(--mtb-top) + 10px); width: 6.4rem; padding: 0.35rem 0.35rem 0.5rem; border-radius: 1.2rem; }
   .hud-orb { height: 5.2rem; }
   .hud-caption { font-size: 10.5px; }
   .hud-mascot { width: 5rem; height: 5rem; bottom: -0.3rem; }
@@ -98,6 +98,6 @@ defineExpose({ absorb, surprise: (text?: string) => buddy.value?.surprise(text) 
 }
 .hud-small { width: 6.5rem; right: 0.75rem; bottom: 0.75rem; }
 .hud-small .hud-orb { height: 5.25rem; }
-@media (max-width: 1023px) { .hud-small { bottom: calc(92px + env(safe-area-inset-bottom)); } }
+@media (max-width: 1023px) { .hud-small { bottom: calc(var(--mtb-top) + 10px); } }
 @media (prefers-reduced-motion: reduce) { .hud-alert, .hud-bump { animation: none; } }
 </style>

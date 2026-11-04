@@ -593,3 +593,12 @@ input[type="date"], input[type="time"], input[type="datetime-local"] {
 input[type="date"]::-webkit-date-and-time-value,
 input[type="time"]::-webkit-date-and-time-value,
 input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+
+/* Barra de baixo do celular: encosta quase na linha de gesto do iPhone (como no
+   Instagram). Quem fica por cima dela (avisos, bolinha do projeto, fim das
+   telas) usa --mtb-top, a altura que ela ocupa a partir do fim da tela. */
+:root {
+  --mtb-gap: max(6px, calc(env(safe-area-inset-bottom) - 22px));
+  --mtb-h: 58px;
+  --mtb-top: calc(var(--mtb-gap) + var(--mtb-h));
+}

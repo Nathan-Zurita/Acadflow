@@ -53,7 +53,7 @@ function classes(type: string) {
 </script>
 
 <style scoped>
-.toast-stack { left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); }
+.toast-stack { left: 12px; right: 12px; bottom: calc(var(--mtb-top) + 10px); }
 @media (min-width: 640px) { .toast-stack { left: auto; right: 24px; } }
 @media (min-width: 1024px) { .toast-stack { bottom: 24px; } }
 .toast-action {

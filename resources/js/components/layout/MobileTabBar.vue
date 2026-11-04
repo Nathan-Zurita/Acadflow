@@ -223,7 +223,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .mtb {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; /* abaixo das janelas (z-50), acima do conteúdo */
-  padding: 0 12px calc(10px + env(safe-area-inset-bottom));
+  padding: 0 10px var(--mtb-gap);
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
@@ -233,14 +233,14 @@ onBeforeUnmount(() => {
 .mtb-bar {
   --w: calc((100% - 72px) / 4);
   position: relative; display: grid; grid-template-columns: 1fr 1fr 72px 1fr 1fr; align-items: center;
-  height: 64px; max-width: 520px; margin: 0 auto; padding: 0 4px; border-radius: 22px; pointer-events: auto;
+  height: var(--mtb-h); max-width: 520px; margin: 0 auto; padding: 0 4px; border-radius: 22px; pointer-events: auto;
   background: rgb(var(--d-900) / 0.82); border: 1px solid rgb(var(--d-700) / 0.8);
   backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
   box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.05);
 }
 /* Bolha que desliza até a aba ativa (pula o + do meio) */
 .mtb-blob {
-  position: absolute; top: 8px; left: 4px; width: calc((100% - 80px) / 4); height: 48px; border-radius: 16px;
+  position: absolute; top: 6px; left: 4px; width: calc((100% - 80px) / 4); height: calc(var(--mtb-h) - 12px); border-radius: 16px;
   background: radial-gradient(120% 120% at 50% 0%, rgb(var(--accent-500) / 0.32), rgb(var(--accent-500) / 0.1));
   box-shadow: inset 0 0 0 1px rgb(var(--accent-500) / 0.28);
   transform: translateX(calc(var(--n) * 100% + var(--gap)));
@@ -261,7 +261,7 @@ onBeforeUnmount(() => {
 }
 .mtb-menu, .mtb-svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .mtb-fab {
-  position: relative; z-index: 2; justify-self: center; display: grid; place-items: center; width: 58px; height: 58px; margin-top: -22px; border-radius: 20px;
+  position: relative; z-index: 2; justify-self: center; display: grid; place-items: center; width: 54px; height: 54px; margin-top: -18px; border-radius: 19px;
   color: #fff; background: linear-gradient(135deg, rgb(var(--accent-500)), #ff5fa2);
   box-shadow: 0 14px 30px -10px #ff5fa2, 0 0 0 5px rgb(var(--d-950)); -webkit-tap-highlight-color: transparent;
   transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 0.35s;
@@ -277,7 +277,7 @@ onBeforeUnmount(() => {
 .mtb-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 59; max-width: 560px; margin: 0 auto;
   max-height: 88vh; overflow-y: auto; overscroll-behavior: contain;
-  padding: 10px 16px calc(96px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0;
+  padding: 10px 16px calc(var(--mtb-top) + 18px); border-radius: 26px 26px 0 0;
   background: rgb(var(--d-900)); border: 1px solid rgb(var(--d-700)); border-bottom: 0; box-shadow: 0 -20px 60px -20px rgb(0 0 0 / 0.6);
   transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }

@@ -327,7 +327,7 @@ async function handleLogout() {
 
 <style scoped>
 /* Espaço para a barra de baixo do celular */
-.app-main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.app-main { padding-bottom: calc(var(--mtb-top) + 24px); }
 @media (min-width: 1024px) { .app-main { padding-bottom: 1.5rem; } }
 .free-pro-chip {
   display: none; align-items: center; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap;
