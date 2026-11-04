@@ -130,7 +130,7 @@
             {{ plan.limits.polls == null ? 'Votações de ideias ilimitadas' : `${plan.limits.polls} votações de ideias por projeto` }}
           </li>
           <li
-            v-for="f in ([['board', 'Mural do grupo'], ['rehearsal', 'Ensaio da apresentação'], ['live_cursors', 'Cursores dos colegas ao vivo']] as const)"
+            v-for="f in ([['board', 'Mural do grupo'], ['rehearsal', 'Ensaio da apresentação'], ['report', 'Relatório para o professor (PDF)'], ['live_cursors', 'Cursores dos colegas ao vivo']] as const)"
             :key="f[0]" class="flex items-center gap-2" :class="plan.features?.[f[0]] ? '' : 'text-dark-500'"
           >
             <Icon

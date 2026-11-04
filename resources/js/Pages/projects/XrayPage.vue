@@ -29,6 +29,11 @@
               {{ saving ? 'Gerando…' : canShare ? 'Mandar no grupo' : 'Baixar imagem' }}
             </button>
             <button v-if="canShare" type="button" class="btn-secondary" :disabled="!data?.has_activity || saving" @click="download">Baixar imagem</button>
+            <!-- Folha em PDF para entregar ao professor (Pro) -->
+            <RouterLink :to="`/projects/${route.params.id}/relatorio`" class="btn-secondary">
+              Relatório para o professor
+              <span v-if="reportLocked" class="xr-pro">Pro</span>
+            </RouterLink>
           </div>
         </div>
 
@@ -114,8 +119,12 @@ import { renderXrayImage } from '@/components/orb/xrayImage'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import { useToast } from '@/composables/useToast'
+import { useProjectsStore } from '@/stores/projects'
 
 const route = useRoute()
+const projects = useProjectsStore()
+// Relatório para o professor é do Pro (plano do dono do grupo)
+const reportLocked = computed(() => projects.currentProject?.plan_access?.report === false)
 const toast = useToast()
 const projectId = Number(route.params.id)
 const data = ref<GroupXray | null>(null)
@@ -228,6 +237,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.xr-pro { margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #7b4dff, #ff5fa2); }
 .xr-blob { position: absolute; border-radius: 9999px; filter: blur(70px); pointer-events: none; opacity: 0.3; }
 .xr-blob-1 { width: 420px; height: 420px; right: -80px; top: -140px; background: rgb(var(--accent-500)); }
 .xr-blob-2 { width: 320px; height: 320px; left: -120px; bottom: -160px; background: #ff5fa2; opacity: 0.18; }

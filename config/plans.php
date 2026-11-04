@@ -46,6 +46,7 @@ return [
                 'live_cursors' => false, // cursores dos colegas no Kanban e no mural
                 'board'        => false, // mural
                 'rehearsal'    => false, // ensaio da apresentação
+                'report'       => false, // relatório de contribuição para o professor
             ],
         ],
 
@@ -69,6 +70,7 @@ return [
                 'live_cursors' => true,
                 'board'        => true,
                 'rehearsal'    => true,
+                'report'       => true,
             ],
         ],
 
@@ -92,6 +94,7 @@ return [
                 'live_cursors' => true,
                 'board'        => true,
                 'rehearsal'    => true,
+                'report'       => true,
             ],
         ],
 

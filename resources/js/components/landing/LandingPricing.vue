@@ -66,7 +66,7 @@ interface CatalogPlan {
   key: string; name: string; description: string
   prices: { monthly: number; annual: number }
   limits: Record<'projects' | 'members' | 'ai_per_month' | 'ai_pdf_pages' | 'storage_mb' | 'file_mb' | 'polls', number | null>
-  features: { live_cursors?: boolean; board?: boolean; rehearsal?: boolean }
+  features: { live_cursors?: boolean; board?: boolean; rehearsal?: boolean; report?: boolean }
 }
 
 const plans = ref<CatalogPlan[]>([])
@@ -89,6 +89,7 @@ function featuresOf(p: CatalogPlan) {
     { on: true, text: l.polls === null ? 'Ideias do grupo: votações ilimitadas' : `Ideias do grupo: ${l.polls} votações por projeto` },
     { on: !!p.features.board, text: 'Mural do grupo para desenhar junto' },
     { on: !!p.features.rehearsal, text: 'Ensaio da apresentação com relógio do grupo' },
+    { on: !!p.features.report, text: 'Relatório de contribuição em PDF para o professor' },
     { on: !!p.features.live_cursors, text: 'Cursores dos colegas ao vivo no Kanban e no mural' },
   ]
 }

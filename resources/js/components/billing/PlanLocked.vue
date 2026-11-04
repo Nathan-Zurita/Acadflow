@@ -16,6 +16,15 @@
           <span class="pl-cursor c1"><i />Ana</span>
           <span class="pl-cursor c2"><i />Léo</span>
         </template>
+        <template v-else-if="feature === 'report'">
+          <div class="pl-doc">
+            <b>Relatório de contribuição</b>
+            <div v-for="(r, i) in DOC_ROWS" :key="i" class="pl-doc-row" :style="{ '--i': i }">
+              <span>{{ r.name }}</span><i><s :style="{ width: `${r.share * 2.4}%` }" /></i><em>{{ r.share }}%</em>
+            </div>
+            <span class="pl-doc-code">AF-7K2Q-9MXD</span>
+          </div>
+        </template>
         <template v-else>
           <div class="pl-podium">
             <div v-for="(n, i) in ['Ana', 'Léo', 'Bia', 'Rui']" :key="n" class="pl-ped" :style="{ '--i': i }">
@@ -77,7 +86,7 @@ import { useAuthStore } from '@/stores/auth'
  * No lugar do mural e do ensaio quando o plano do dono do grupo não inclui o
  * recurso. Nada é apagado: assinando o Pro, tudo volta como estava.
  */
-const props = defineProps<{ feature: 'board' | 'rehearsal'; project: Project }>()
+const props = defineProps<{ feature: 'board' | 'rehearsal' | 'report'; project: Project }>()
 
 const copy = {
   board: {
@@ -98,6 +107,15 @@ const copy = {
       'No fim, quanto cada um falou de verdade',
     ],
   },
+  report: {
+    title: 'Relatório de contribuição',
+    subtitle: 'Uma folha em PDF para entregar ao professor: quanto cada um participou e quem fez cada tarefa.',
+    benefits: [
+      'Participação de cada membro, com tarefas, prazos e horas de foco',
+      'Lista de quem fez cada tarefa e se foi no prazo',
+      'Código de verificação para o professor conferir a folha',
+    ],
+  },
 }
 
 const { trialAvailable, starting, startTrial } = useFreePro()
@@ -106,6 +124,7 @@ const auth = useAuthStore()
 const trialUsed = computed(() => auth.user?.trial_available === false && !auth.user?.free_pro)
 
 const info = computed(() => copy[props.feature])
+const DOC_ROWS = [{ name: 'Ana', share: 34 }, { name: 'Léo', share: 27 }, { name: 'Bia', share: 22 }, { name: 'Rui', share: 17 }]
 const ownerName = computed(() => props.project.owner?.name?.split(' ')[0] ?? '')
 </script>
 
@@ -141,6 +160,19 @@ const ownerName = computed(() => props.project.owner?.name?.split(' ')[0] ?? '')
 .pl-cursor.c1 i { background: #ff5fa2; }
 .pl-cursor.c2 { left: 62%; top: 26%; animation: pl-walk2 8s ease-in-out infinite; }
 .pl-cursor.c2 i { background: #22c55e; }
+
+/* Relatório */
+.pl-doc {
+  position: absolute; left: 50%; top: 26px; width: 300px; max-width: 80%; translate: -50% 0; display: grid; gap: 9px; padding: 16px 18px 14px;
+  border-radius: 10px; background: #fff; color: #16131f; box-shadow: 0 24px 40px -22px rgb(0 0 0 / 0.6); rotate: -2deg; animation: pl-float 6s ease-in-out infinite;
+}
+.pl-doc b { font-size: 13px; padding-bottom: 6px; border-bottom: 2px solid #7b4dff; }
+.pl-doc-row { display: grid; grid-template-columns: 34px 1fr 32px; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; }
+.pl-doc-row i { height: 6px; border-radius: 99px; background: #f1eef8; overflow: hidden; }
+.pl-doc-row s { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #7b4dff, #ff5fa2); transform-origin: left; animation: pl-grow 4s ease-out infinite; animation-delay: calc(var(--i) * 0.15s); }
+.pl-doc-row em { font-style: normal; text-align: right; color: #6b6880; }
+.pl-doc-code { justify-self: end; font: 700 10px ui-monospace, monospace; color: #6b6880; }
+@keyframes pl-grow { 0% { transform: scaleX(0); } 30%, 100% { transform: scaleX(1); } }
 
 /* Ensaio */
 .pl-podium { position: absolute; inset: 0 0 46px; display: flex; align-items: flex-end; justify-content: center; gap: 18px; }

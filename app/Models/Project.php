@@ -69,6 +69,7 @@ class Project extends Model
         return [
             'board' => $this->allows('board'),
             'rehearsal' => $this->allows('rehearsal'),
+            'report' => $this->allows('report'),
             'polls_limit' => $this->pollsLimit(),
         ];
     }

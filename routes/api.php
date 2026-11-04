@@ -25,6 +25,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('invite/{token}', [InviteController::class, 'info'])->name('invite.info');
 // Preços e limites dos planos para a página inicial (mesmo catálogo da cobrança)
 Route::get('public/plans', [SubscriptionController::class, 'catalog'])->middleware('throttle:60,1')->name('plans.catalog');
+// Professor confere o código impresso no relatório de contribuição
+Route::get('public/reports/{code}', [\App\Http\Controllers\Api\ContributionReportController::class, 'verify'])->middleware('throttle:30,1')->name('reports.verify');
 // Quem vende e como falar com ele (rodapé e documentos legais)
 Route::get('public/legal', [\App\Http\Controllers\Api\LegalController::class, 'info'])->middleware('throttle:60,1')->name('legal.info');
 // Aceite da versão atual dos Termos/Privacidade (vale também antes de confirmar o e-mail)
@@ -79,6 +81,8 @@ Route::middleware(['auth:sanctum', 'verified', 'log.access'])->group(function ()
         Route::delete('{project}', [ProjectController::class, 'destroy'])->name('destroy');
         Route::get('{project}/dashboard', [ProjectController::class, 'dashboard'])->name('dashboard');
         Route::get('{project}/xray', \App\Http\Controllers\Api\GroupXrayController::class)->name('xray');
+        // Relatório de contribuição para o professor (Pro)
+        Route::post('{project}/report', [\App\Http\Controllers\Api\ContributionReportController::class, 'store'])->middleware('throttle:20,1')->name('report.store');
         Route::get('{project}/members', [ProjectController::class, 'members'])->name('members.index');
         Route::post('{project}/members', [ProjectController::class, 'addMember'])->name('members.store');
         Route::delete('{project}/members/{userId}', [ProjectController::class, 'removeMember'])->name('members.destroy');

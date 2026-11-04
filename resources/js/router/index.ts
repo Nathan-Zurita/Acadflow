@@ -61,6 +61,19 @@ const router = createRouter({
       component: () => import('@/Pages/legal/PrivacyPage.vue'),
     },
     {
+      // Professor confere o código do relatório de contribuição (público)
+      path: '/verificar/:code?',
+      name: 'verify-report',
+      component: () => import('@/Pages/VerifyReportPage.vue'),
+    },
+    {
+      // Relatório de contribuição em folha A4 (fora do layout, para virar PDF)
+      path: '/projects/:id/relatorio',
+      name: 'project-report',
+      component: () => import('@/Pages/projects/ReportPage.vue'),
+      meta: { auth: true },
+    },
+    {
       // Retrospectiva do semestre em tela cheia (fora do layout do app)
       path: '/retrospectiva',
       name: 'wrapped',

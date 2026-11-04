@@ -46,6 +46,7 @@ export interface Plan {
     live_cursors: boolean
     board?: boolean
     rehearsal?: boolean
+    report?: boolean
   }
 }
 
@@ -64,7 +65,7 @@ export interface Project {
   /** Plano do dono libera os cursores ao vivo dos colegas */
   live_cursors?: boolean
   /** O que o plano do dono libera para o grupo todo */
-  plan_access?: { board: boolean; rehearsal: boolean; polls_limit: number | null }
+  plan_access?: { board: boolean; rehearsal: boolean; report?: boolean; polls_limit: number | null }
   created_at: string
   risk_level?: 'low' | 'medium' | 'high'
 }
