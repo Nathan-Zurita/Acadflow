@@ -55,7 +55,8 @@ class TaskResource extends JsonResource
             'checklists_done'  => $this->whenLoaded('checklists', fn() => $this->checklists->where('completed', true)->count(), 0),
             'time_seconds'     => $this->whenLoaded('timeLogs', fn() => $this->timeLogs->sum('seconds'), 0),
             'approval_status'  => $this->approval_status,
-            'rejection_note'   => $this->rejection_note,
+            // Motivo da reprovação: só quem está com a tarefa (ou quem a criou) vê
+            'rejection_note'   => $this->noteVisibleTo($request->user()?->id) ? $this->rejection_note : null,
             'created_at'       => $this->created_at,
             'updated_at'       => $this->updated_at,
 
@@ -92,5 +93,17 @@ class TaskResource extends JsonResource
                 'created_at' => $a->created_at,
             ])),
         ];
+    }
+
+    private function noteVisibleTo(?int $userId): bool
+    {
+        if (! $userId || ! $this->rejection_note) {
+            return false;
+        }
+        if ($this->created_by === $userId || $this->assignee_id === $userId) {
+            return true;
+        }
+
+        return $this->relationLoaded('assignees') && $this->assignees->contains('id', $userId);
     }
 }

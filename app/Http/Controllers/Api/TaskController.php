@@ -137,6 +137,7 @@ class TaskController extends Controller
 
         if (! empty($fields)) $task->update($fields);
         if ($this->enteredReview($oldStatus, $task)) $this->requestApproval($request, $project, $task);
+        elseif ($this->leftReview($oldStatus, $task)) $task->update(['approval_status' => null]);
 
         if (array_key_exists('tag_ids', $data)) {
             $task->tags()->sync($data['tag_ids'] ?? []);
@@ -206,6 +207,9 @@ class TaskController extends Controller
             if ($task && $this->enteredReview($oldStatus[$item['id']] ?? null, $task)) {
                 $this->requestApproval($request, $project, $task);
                 $this->broadcastTaskUpdated($project, $task);
+            } elseif ($task && $this->leftReview($oldStatus[$item['id']] ?? null, $task)) {
+                $task->update(['approval_status' => null]);
+                $this->broadcastTaskUpdated($project, $task);
             }
         }
 
@@ -226,6 +230,12 @@ class TaskController extends Controller
     private function enteredReview(?string $oldStatus, Task $task): bool
     {
         return $task->status === 'review' && $oldStatus !== 'review' && $task->approval_status !== 'pending';
+    }
+
+    /** Saiu da Revisão sem ser aprovada (e não foi para Concluída): deixa de esperar o líder. */
+    private function leftReview(?string $oldStatus, Task $task): bool
+    {
+        return $oldStatus === 'review' && ! in_array($task->status, ['review', 'done'], true) && $task->approval_status === 'pending';
     }
 
     private function requestApproval(Request $request, Project $project, Task $task): void
@@ -336,6 +346,10 @@ class TaskController extends Controller
     /** Broadcast à prova de falhas — uma queda do Reverb nunca quebra a ação principal. */
     private function emitChange(int $projectId, string $action, array $payload): void
     {
+        // O motivo da reprovação é só de quem fez a tarefa: não vai no aviso ao vivo
+        // para o grupo todo (quem fez recebe pela notificação e vê ao abrir).
+        unset($payload['rejection_note']);
+
         try {
             broadcast(new TaskChanged($projectId, $action, $payload));
         } catch (\Throwable $e) {

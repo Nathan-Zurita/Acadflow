@@ -8,6 +8,10 @@
           <div class="flex flex-wrap items-center gap-2">
             <RiskBadge :level="dashboard.risk_level" />
             <span v-if="dashboard.project.deadline" class="text-xs text-dark-400">Entrega em {{ formatDeadline(dashboard.project.deadline) }}</span>
+            <!-- Editar nome, prazo e status do projeto -->
+            <button v-if="isLeader" type="button" class="proj-edit" title="Editar projeto" aria-label="Editar projeto" @click="showEdit = true">
+              <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
+            </button>
           </div>
           <h1 class="mt-3 font-display text-3xl font-extrabold leading-[1.05] tracking-tight text-strong sm:text-4xl">{{ dashboard.project.name }}</h1>
           <p v-if="dashboard.project.description" class="mt-2 max-w-lg text-sm leading-relaxed text-dark-400 line-clamp-3">{{ dashboard.project.description }}</p>
@@ -25,26 +29,6 @@
         />
       </div>
     </section>
-
-    <!-- Quick nav + Editar -->
-    <div class="flex gap-1 flex-wrap">
-      <RouterLink :to="`/projects/${projectId}/kanban`" class="btn-secondary text-xs">
-        Kanban
-      </RouterLink>
-      <RouterLink :to="`/projects/${projectId}/members`" class="btn-secondary text-xs">
-        Membros
-      </RouterLink>
-      <RouterLink :to="`/projects/${projectId}/files`" class="btn-secondary text-xs">
-        Arquivos
-      </RouterLink>
-      <button @click="showEdit = true" class="btn-warning text-xs">
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-        </svg>
-        Editar
-      </button>
-    </div>
 
     <!-- Stats -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -93,48 +77,6 @@
     <!-- Árvore 3D: cada tarefa é uma folha, flor, broto ou folha seca -->
     <ProjectTreeCard :project-id="projectId" :progress="dashboard.project.progress" :risk="dashboard.risk_level" />
 
-    <!-- Timeline -->
-    <div class="card">
-      <h3 class="text-sm font-semibold text-strong mb-4">Timeline do Projeto</h3>
-      <div class="space-y-3">
-        <TimelineItem
-          v-for="item in timelineItems" :key="item.label"
-          :label="item.label"
-          :progress="item.progress"
-          :count="item.count"
-          :total="item.total"
-        />
-      </div>
-    </div>
-
-    <!-- Members + Activity -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="card">
-        <h3 class="text-sm font-semibold text-strong mb-4">Membros do Projeto</h3>
-        <div class="space-y-3">
-          <MemberRow v-for="s in dashboard.member_stats" :key="s.user.id" :stat="s"
-            :is-leader="dashboard.project.owner?.id === s.user.id" />
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 class="text-sm font-semibold text-strong mb-4">Atividade Recente</h3>
-        <div class="space-y-3">
-          <div v-for="log in dashboard.recent_activity" :key="log.id" class="flex items-start gap-2.5">
-            <UserAvatar :user="log.user" class="w-6 h-6 rounded-full bg-dark-700 text-xs font-semibold text-dark-300 flex-shrink-0 mt-0.5" />
-            <div>
-              <p class="text-xs text-dark-300">
-                <span class="font-medium text-dark-100">{{ log.user?.name }}</span>
-                {{ actionLabel(log.action) }}
-                <span v-if="log.data?.title" class="text-dark-400"> "{{ log.data.title }}"</span>
-              </p>
-              <p class="text-xs text-dark-600 mt-0.5">{{ timeAgo(log.created_at) }}</p>
-            </div>
-          </div>
-          <p v-if="!dashboard.recent_activity.length" class="text-xs text-dark-500 text-center py-4">Sem atividade</p>
-        </div>
-      </div>
-    </div>
 
     <ProjectModal v-if="showEdit" :project="dashboard.project" @close="showEdit = false" @updated="refresh" />
   </div>
@@ -171,11 +113,7 @@ import { useAuthStore } from '@/stores/auth'
 import StatCard from '@/components/ui/StatCard.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import RiskBadge from '@/components/ui/RiskBadge.vue'
-import MemberRow from '@/components/ui/MemberRow.vue'
-import TimelineItem from '@/components/ui/TimelineItem.vue'
 import ProjectModal from '@/components/ui/ProjectModal.vue'
-import UserAvatar from '@/components/ui/UserAvatar.vue'
-import { useTimeAgo } from '@/composables/useTimeAgo'
 import { useTheme } from '@/composables/useTheme'
 import LivingOrbView, { type OrbChip } from '@/components/orb/LivingOrbView.vue'
 import { ORB_ICONS } from '@/components/orb/orbIcons'
@@ -315,30 +253,12 @@ const barOptions = computed(() => ({
   tooltip: { theme: isDark.value ? 'dark' : 'light' },
 }))
 
-const timelineItems = computed(() => {
-  if (!dashboard.value) return []
-  const s = dashboard.value.tasks_by_status
-  const total = dashboard.value.tasks_total
-  return [
-    { label: 'Backlog', progress: total ? Math.round(((s.backlog ?? 0) / total) * 100) : 0, count: s.backlog ?? 0, total },
-    { label: 'Em andamento', progress: total ? Math.round(((s.in_progress ?? 0) / total) * 100) : 0, count: s.in_progress ?? 0, total },
-    { label: 'Revisão', progress: total ? Math.round(((s.review ?? 0) / total) * 100) : 0, count: s.review ?? 0, total },
-    { label: 'Concluída', progress: total ? Math.round(((s.done ?? 0) / total) * 100) : 0, count: s.done ?? 0, total },
-  ]
-})
-
-function actionLabel(action: string) {
-  const m: Record<string, string> = {
-    created_task: 'criou uma tarefa', updated_task: 'atualizou uma tarefa',
-    commented_task: 'comentou em', updated_project: 'atualizou o projeto',
-  }
-  return m[action] ?? action
-}
-
-const { timeAgo } = useTimeAgo()
 </script>
 
 <style scoped>
+.proj-edit { margin-left: auto; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; color: rgb(var(--d-300)); background: rgb(var(--d-800) / 0.7); border: 1px solid rgb(var(--d-700)); transition: color 0.2s, background-color 0.2s; }
+.proj-edit:hover { color: rgb(var(--ink-strong)); background: rgb(var(--accent-500) / 0.18); }
+.proj-edit svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .hero-blob { position: absolute; border-radius: 9999px; filter: blur(70px); pointer-events: none; opacity: 0.32; }
 .hero-blob-1 { width: 440px; height: 440px; right: -100px; top: -140px; background: rgb(var(--accent-500)); }
 :global(html[data-theme="light"] .proj-hero) { background: rgb(255 255 255 / 0.62); border-color: rgb(255 255 255 / 0.9); box-shadow: 0 30px 60px -34px rgb(60 30 140 / 0.35); }

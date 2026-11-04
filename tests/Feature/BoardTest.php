@@ -1,6 +1,9 @@
 <?php
 
+use App\Models\Attachment;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 // Aqui se testa o mural em si; o cadeado do plano Gratuito fica em PlanFeaturesTest.
 beforeEach(fn () => config(['plans.plans.free.features.board' => true]));
@@ -96,4 +99,68 @@ it('cada membro só mexe no que criou; o líder mexe em tudo', function () {
     $this->actingAs($ana)->patchJson("/api/projects/{$project->id}/board/{$daAna['id']}", ['data' => ['x' => 50]])->assertOk();
     $this->actingAs($leader)->patchJson("/api/projects/{$project->id}/board/{$daAna['id']}", ['data' => ['text' => 'revisado']])->assertOk();
     $this->actingAs($leader)->deleteJson("/api/projects/{$project->id}/board/{$daAna['id']}")->assertOk();
+});
+
+it('coloca imagens do projeto no mural e redimensiona', function () {
+    Storage::fake(config('filesystems.uploads', 'public'));
+    [$leader, $project] = createLeaderAndProject();
+
+    // A imagem sobe pelo fluxo de anexos (limites do plano), como na tela de Arquivos
+    $file = $this->actingAs($leader)
+        ->post("/api/projects/{$project->id}/attachments", ['file' => UploadedFile::fake()->image('foto.jpg', 800, 600), 'name' => 'Imagem do mural'], ['Accept' => 'application/json'])
+        ->assertCreated()->json();
+
+    $img = $this->actingAs($leader)->postJson("/api/projects/{$project->id}/board", ['type' => 'image', 'data' => [
+        'x' => 10, 'y' => 20, 'w' => 400, 'h' => 300, 'attachment_id' => $file['id'], 'url' => 'https://outro-site.example/x.png',
+    ]])->assertCreated()->json();
+
+    // A URL sai do anexo, nunca do que o navegador mandou
+    expect($img['type'])->toBe('image')
+        ->and($img['data']['attachment_id'])->toBe($file['id'])
+        ->and($img['data']['url'])->toBe($file['url']);
+
+    // Redimensionar mantém o anexo
+    $this->actingAs($leader)->patchJson("/api/projects/{$project->id}/board/{$img['id']}", ['data' => ['w' => 200, 'h' => 150, 'x' => 110]])
+        ->assertOk()->assertJsonPath('data.w', 200)->assertJsonPath('data.attachment_id', $file['id'])->assertJsonPath('data.url', $file['url']);
+
+    // Duplicar (vários de uma vez) também aceita imagem
+    $this->actingAs($leader)->postJson("/api/projects/{$project->id}/board/batch", ['items' => [
+        ['type' => 'image', 'data' => ['x' => 40, 'y' => 50, 'w' => 200, 'h' => 150, 'attachment_id' => $file['id']]],
+    ]])->assertCreated()->assertJsonPath('0.data.url', $file['url']);
+});
+
+it('recusa imagem de outro projeto, arquivo que não é imagem e tamanho fora do limite', function () {
+    Storage::fake(config('filesystems.uploads', 'public'));
+    [$leader, $project] = createLeaderAndProject();
+    [$other, $otherProject] = createLeaderAndProject();
+
+    $foreign = $this->actingAs($other)
+        ->post("/api/projects/{$otherProject->id}/attachments", ['file' => UploadedFile::fake()->image('dela.png', 100, 100)], ['Accept' => 'application/json'])
+        ->assertCreated()->json();
+    $pdf = Attachment::create([
+        'project_id' => $project->id, 'uploaded_by' => $leader->id, 'name' => 'trabalho.pdf',
+        'path' => "attachments/{$project->id}/trabalho.pdf", 'mime_type' => 'application/pdf', 'size' => 1000,
+    ]);
+    $mine = Attachment::create([
+        'project_id' => $project->id, 'uploaded_by' => $leader->id, 'name' => 'foto.jpg',
+        'path' => "attachments/{$project->id}/foto.jpg", 'mime_type' => 'image/jpeg', 'size' => 1000,
+    ]);
+    $post = fn (array $data) => $this->actingAs($leader)->postJson("/api/projects/{$project->id}/board", ['type' => 'image', 'data' => $data]);
+
+    $post(['x' => 0, 'y' => 0, 'w' => 200, 'h' => 150, 'attachment_id' => $foreign['id']])->assertUnprocessable()->assertJsonValidationErrors('data.attachment_id');
+    $post(['x' => 0, 'y' => 0, 'w' => 200, 'h' => 150, 'attachment_id' => $pdf->id])->assertUnprocessable()->assertJsonValidationErrors('data.attachment_id');
+    $post(['x' => 0, 'y' => 0, 'w' => 200, 'h' => 150])->assertUnprocessable();
+    $post(['x' => 0, 'y' => 0, 'w' => 9000, 'h' => 150, 'attachment_id' => $mine->id])->assertUnprocessable();
+
+    // Trocar a imagem por uma de outro projeto também não passa
+    $img = $post(['x' => 0, 'y' => 0, 'w' => 200, 'h' => 150, 'attachment_id' => $mine->id])->assertCreated()->json();
+    $this->actingAs($leader)->patchJson("/api/projects/{$project->id}/board/{$img['id']}", ['data' => ['attachment_id' => $foreign['id']]])->assertUnprocessable();
+});
+
+it('apagar duas vezes o mesmo item responde 404 (o navegador trata como já apagado)', function () {
+    [$leader, $project] = createLeaderAndProject();
+    $note = $this->actingAs($leader)->postJson("/api/projects/{$project->id}/board", ['type' => 'note', 'data' => ['x' => 0, 'y' => 0, 'w' => 180, 'h' => 150, 'color' => 'yellow']])->json();
+
+    $this->actingAs($leader)->deleteJson("/api/projects/{$project->id}/board/{$note['id']}")->assertOk();
+    $this->actingAs($leader)->deleteJson("/api/projects/{$project->id}/board/{$note['id']}")->assertNotFound();
 });

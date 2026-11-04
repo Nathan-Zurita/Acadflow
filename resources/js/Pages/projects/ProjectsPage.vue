@@ -183,7 +183,8 @@ function goToProject(p: { id: number; name: string }, e?: MouseEvent) {
   const card = (e?.target as HTMLElement | undefined)?.closest<HTMLElement>('[data-project-card]')
   // No celular abre na Lista (rende mais que o quadro); no computador, na visão do projeto
   const go = () => router.push(isMobile.value ? `/projects/${p.id}/lista` : `/projects/${p.id}`)
-  if (card) expandInto(card, go, p.name)
+  // No celular a animação de crescer o cartão pesava e deixava um quadro na tela: abre direto
+  if (card && !isMobile.value) expandInto(card, go, p.name)
   else go()
 }
 

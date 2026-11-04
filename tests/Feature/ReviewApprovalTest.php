@@ -56,3 +56,33 @@ it('mexer dentro da própria Revisão não pede aprovação de novo', function (
 
     expect($task->fresh()->approval_status)->toBe('approved');
 });
+
+it('tirar da Revisão (sem ir para Concluída) deixa de esperar o líder', function () {
+    [$leader, $project] = createLeaderAndProject();
+    $member = memberIn($project);
+    $task = Task::factory()->create(['project_id' => $project->id, 'created_by' => $member->id, 'status' => 'review', 'approval_status' => 'pending']);
+
+    $this->actingAs($member)->postJson("/api/projects/{$project->id}/tasks/reorder", [
+        'tasks' => [['id' => $task->id, 'status' => 'in_progress', 'position' => 0]],
+    ])->assertOk();
+    expect($task->fresh()->approval_status)->toBeNull();
+
+    // Pelo cartão também
+    $task->update(['status' => 'review', 'approval_status' => 'pending']);
+    $this->actingAs($member)->putJson("/api/projects/{$project->id}/tasks/{$task->id}", ['status' => 'pending'])
+        ->assertOk()->assertJsonPath('approval_status', null);
+});
+
+it('o motivo da reprovação só aparece para quem está com a tarefa', function () {
+    [$leader, $project] = createLeaderAndProject();
+    $owner = memberIn($project);
+    $other = memberIn($project);
+    $task = Task::factory()->create(['project_id' => $project->id, 'created_by' => $leader->id, 'assignee_id' => $owner->id, 'status' => 'review', 'approval_status' => 'pending']);
+    $task->assignees()->sync([$owner->id]);
+
+    $this->actingAs($leader)->postJson("/api/projects/{$project->id}/tasks/{$task->id}/reject", ['note' => 'Faltou citar as fontes'])->assertOk();
+
+    $note = fn (User $u) => collect($this->actingAs($u)->getJson("/api/projects/{$project->id}/tasks")->json())->firstWhere('id', $task->id)['rejection_note'];
+    expect($note($owner))->toBe('Faltou citar as fontes')
+        ->and($note($other))->toBeNull();
+});

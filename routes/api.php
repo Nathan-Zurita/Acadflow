@@ -67,6 +67,8 @@ Route::middleware(['auth:sanctum', 'verified', 'log.access'])->group(function ()
     Route::get('achievements', \App\Http\Controllers\Api\AchievementController::class)->name('achievements');
     Route::get('tower', \App\Http\Controllers\Api\TowerController::class)->name('tower');
     Route::get('my-tasks', [DashboardController::class, 'myTasks'])->name('dashboard.my-tasks');
+    // Tela "Hoje" do celular: entregas chegando, aprovações e próximas reuniões
+    Route::get('today', \App\Http\Controllers\Api\TodayController::class)->name('today');
     Route::get('calendar', [DashboardController::class, 'calendar'])->name('calendar.index');
     Route::get('users/search', [DashboardController::class, 'searchUsers'])->name('users.search');
     Route::get('search', \App\Http\Controllers\Api\SearchController::class)->name('search');

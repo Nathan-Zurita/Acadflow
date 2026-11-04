@@ -30,7 +30,10 @@
       <div v-if="sheet" class="mp-backdrop lg:hidden" @click="sheet = null" />
     </Transition>
     <Transition name="mp-up">
-      <section v-if="sheet" class="mp-sheet lg:hidden" role="dialog" :aria-label="sheet === 'group' ? 'Grupo' : 'Mais'">
+      <section
+        v-if="sheet" ref="sheetEl" class="mp-sheet lg:hidden" role="dialog" :aria-label="sheet === 'group' ? 'Grupo' : 'Mais'"
+        :style="sheetStyle()" @pointerdown="onPointerDown" @click.capture="onClickCapture"
+      >
         <span class="mp-handle" aria-hidden="true" />
         <p class="mp-sheet-title font-display">{{ sheet === 'group' ? 'Grupo' : 'Mais do projeto' }}</p>
         <div class="mp-grid">
@@ -55,6 +58,7 @@ import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useShortcuts } from '@/composables/useShortcuts'
 import AnimatedIcon from '@/components/ui/AnimatedIcon.vue'
+import { useSheetDrag } from '@/composables/useSheetDrag'
 import type { Project } from '@/types'
 
 /**
@@ -66,6 +70,9 @@ const route = useRoute()
 const auth = useAuthStore()
 const { openPalette } = useShortcuts()
 const sheet = ref<'group' | 'more' | null>(null)
+const sheetEl = ref<HTMLElement | null>(null)
+// Arrastar o painel para baixo fecha (como o painel do +)
+const { onPointerDown, onClickCapture, sheetStyle } = useSheetDrag(sheetEl, () => { sheet.value = null })
 watch(() => route.path, () => { sheet.value = null })
 
 const base = computed(() => `/projects/${props.project.id}`)
@@ -99,7 +106,9 @@ const deadline = computed(() => {
   const d = props.project.deadline
   if (!d) return null
   if (props.project.progress >= 100) return { text: 'Concluído', tone: 'ok' }
-  const days = Math.ceil((new Date(`${d.slice(0, 10)}T23:59:59`).getTime() - Date.now()) / 86_400_000)
+  // Dias de calendário (hoje = 0): contar horas arredondava "hoje" para "1 dia"
+  const today = new Date().toLocaleDateString('sv-SE')
+  const days = Math.round((new Date(`${d.slice(0, 10)}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86_400_000)
   if (days < 0) return { text: `Atrasado há ${-days} dia${days < -1 ? 's' : ''}`, tone: 'bad' }
   if (days === 0) return { text: 'Entrega hoje', tone: 'bad' }
   if (days <= 3) return { text: `Reta final · ${days} dia${days > 1 ? 's' : ''}`, tone: 'hot' }
@@ -129,7 +138,7 @@ const deadline = computed(() => {
 
 .mp-backdrop { position: fixed; inset: 0; z-index: 58; background: rgb(0 0 0 / 0.5); backdrop-filter: blur(3px); }
 .mp-sheet {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 59; max-width: 560px; margin: 0 auto; max-height: 85vh; overflow-y: auto;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 59; max-width: 560px; margin: 0 auto; max-height: 85vh; overflow-y: auto; overscroll-behavior: contain; touch-action: none; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   padding: 10px 16px calc(var(--mtb-top) + 18px); border-radius: 26px 26px 0 0;
   background: rgb(var(--d-900)); border: 1px solid rgb(var(--d-700)); border-bottom: 0; box-shadow: 0 -20px 60px -20px rgb(0 0 0 / 0.6);
 }

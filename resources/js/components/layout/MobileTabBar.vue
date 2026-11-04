@@ -50,8 +50,8 @@
     <Transition name="mtb-sheet">
       <section
         v-if="sheetOpen" ref="sheetEl" class="mtb-sheet lg:hidden" role="dialog" aria-label="Criar"
-        :style="dragY ? { transform: `translateY(${dragY}px)`, transition: 'none' } : undefined"
-        @pointerdown="onSheetDown"
+        :style="sheetStyle()"
+        @pointerdown="onSheetDown" @click.capture="onSheetClick"
       >
         <span class="mtb-handle" aria-hidden="true" />
         <p class="mtb-sheet-title">O que você quer fazer?</p>
@@ -107,6 +107,7 @@ import { useToast } from '@/composables/useToast'
 import AnimatedIcon from '@/components/ui/AnimatedIcon.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import QuickTaskSheet from '@/components/mobile/QuickTaskSheet.vue'
+import { useSheetDrag } from '@/composables/useSheetDrag'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useAuthStore } from '@/stores/auth'
 
@@ -163,7 +164,8 @@ function onScroll() {
   if (!el) return
   const y = el.scrollTop
   if (Math.abs(y - lastY) < 8) return
-  hidden.value = y > lastY && y > 120
+  // Na conversa o campo de mensagem fica preso em cima da barra: ela não some
+  hidden.value = route.name !== 'project-chat' && y > lastY && y > 120
   lastY = y
 }
 watch(() => props.scrollEl, (el, old) => {
@@ -175,23 +177,10 @@ watch(() => route.path, () => { hidden.value = false; lastY = 0; sheetOpen.value
 // ── Painel do + (arrasta para baixo para fechar) ──
 const sheetOpen = ref(false)
 const sheetEl = ref<HTMLElement | null>(null)
-const dragY = ref(0)
 function toggleSheet() { tap(); sheetOpen.value = !sheetOpen.value }
-function closeSheet() { sheetOpen.value = false; dragY.value = 0 }
-function onSheetDown(e: PointerEvent) {
-  // Arrasta para fechar só pela alça/topo (o resto rola normalmente)
-  if ((e.target as HTMLElement).closest("button, a") || (sheetEl.value?.scrollTop ?? 0) > 0 || e.clientY - (sheetEl.value?.getBoundingClientRect().top ?? 0) > 70) return
-  const startY = e.clientY
-  const move = (ev: PointerEvent) => { dragY.value = Math.max(0, ev.clientY - startY) }
-  const up = () => {
-    window.removeEventListener('pointermove', move)
-    window.removeEventListener('pointerup', up)
-    if (dragY.value > 90) closeSheet()
-    dragY.value = 0
-  }
-  window.addEventListener('pointermove', move)
-  window.addEventListener('pointerup', up)
-}
+function closeSheet() { sheetOpen.value = false }
+// Arrastar o painel para baixo (de qualquer ponto) fecha
+const { onPointerDown: onSheetDown, onClickCapture: onSheetClick, sheetStyle } = useSheetDrag(sheetEl, closeSheet)
 
 function go(path: string) { closeSheet(); router.push(path) }
 // Nova tarefa: painel rápido por cima do teclado (o projeto aberto já vem escolhido)
@@ -276,7 +265,7 @@ onBeforeUnmount(() => {
 .mtb-backdrop { position: fixed; inset: 0; z-index: 58; background: rgb(0 0 0 / 0.5); backdrop-filter: blur(3px); }
 .mtb-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 59; max-width: 560px; margin: 0 auto;
-  max-height: 88vh; overflow-y: auto; overscroll-behavior: contain;
+  max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; touch-action: none;
   padding: 10px 16px calc(var(--mtb-top) + 18px); border-radius: 26px 26px 0 0;
   background: rgb(var(--d-900)); border: 1px solid rgb(var(--d-700)); border-bottom: 0; box-shadow: 0 -20px 60px -20px rgb(0 0 0 / 0.6);
   transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);

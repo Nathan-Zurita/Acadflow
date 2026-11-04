@@ -143,7 +143,8 @@
             <!-- Sempre UM elemento por tela: com o modo "out-in", uma tela com mais de
                  uma raiz (ex.: conteúdo + janelas em Teleport) travava a saída e a
                  próxima tela ficava em branco. -->
-            <div :key="r.path" class="min-h-full">
+            <!-- Com a barra do projeto em cima (celular), altura cheia faria toda tela rolar à toa -->
+            <div :key="r.path" :class="mobileProject ? '' : 'min-h-full'">
               <PageBoundary>
                 <PlanLocked v-if="lockedFeature(r) && currentProject" :feature="lockedFeature(r)!" :project="currentProject" />
                 <component :is="Component" v-else />

@@ -19,6 +19,7 @@
         "laravel-echo": "^2.3.7",
         "lottie-web": "^5.13.0",
         "marked": "^18.0.5",
+        "pdfjs-dist": "^6.5.438",
         "pinia": "^3.0.4",
         "pusher-js": "^8.5.0",
         "three": "^0.186.1",

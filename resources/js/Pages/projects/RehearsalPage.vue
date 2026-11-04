@@ -10,20 +10,23 @@
         <button type="button" class="rh-m-end" :disabled="busy" @click="act('stop')">Terminar</button>
       </div>
 
-      <div class="rh-m-ring" :class="{ warn: remaining <= 10 && remaining > 0 && cur.k <= 1, over: cur.k > 1 }" :style="{ '--p': ringPct }" role="timer">
-        <div class="rh-m-ring-in">
-          <span v-if="current && current.user_id === meId && !cur.finished" class="rh-you">Sua vez</span>
-          <b class="rh-m-time font-display">{{ ringTime }}</b>
-          <span class="rh-m-who">{{ ringLabel }}</span>
+      <!-- Relógio no meio do espaço que sobra -->
+      <div class="rh-m-main">
+        <div class="rh-m-ring" :class="{ warn: remaining <= 10 && remaining > 0 && cur.k <= 1, over: cur.k > 1 }" :style="{ '--p': ringPct }" role="timer">
+          <div class="rh-m-ring-in">
+            <span v-if="current && current.user_id === meId && !cur.finished" class="rh-you">Sua vez</span>
+            <b class="rh-m-time font-display" :class="{ long: ringTime.length > 5 }">{{ ringTime }}</b>
+            <span class="rh-m-who">{{ ringLabel }}</span>
+          </div>
         </div>
-      </div>
 
-      <p class="rh-m-next">
-        <template v-if="cur.finished">Todo mundo falou. Fechando o ensaio…</template>
-        <template v-else-if="cur.k > 1 && !data?.plan.auto">Passou do tempo, passe a vez quando terminar</template>
-        <template v-else-if="next">Depois: <b>{{ firstName(next.user_id) }}</b><template v-if="next.topic"> · {{ next.topic }}</template></template>
-        <template v-else>Última parte</template>
-      </p>
+        <p class="rh-m-next">
+          <template v-if="cur.finished">Todo mundo falou. Fechando o ensaio…</template>
+          <template v-else-if="cur.k > 1 && !data?.plan.auto">Passou do tempo, passe a vez quando terminar</template>
+          <template v-else-if="next">Depois: <b>{{ firstName(next.user_id) }}</b><template v-if="next.topic"> · {{ next.topic }}</template></template>
+          <template v-else>Última parte</template>
+        </p>
+      </div>
 
       <ol ref="peopleEl" class="rh-m-people" aria-label="Ordem de quem fala">
         <li
@@ -104,7 +107,7 @@
       </div>
 
       <!-- Controles -->
-      <div class="flex flex-wrap items-center gap-2 border-t border-dark-700/70 p-4 sm:p-5">
+      <div class="rh-ctrl flex flex-wrap items-center gap-2 border-t border-dark-700/70 p-4 sm:p-5">
         <template v-if="!live">
           <button type="button" class="btn-primary" :disabled="busy || !speakers.length" @click="act('start')">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
@@ -128,7 +131,7 @@
     <div class="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
       <!-- Ordem e tempos -->
       <section class="card space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="rh-order-head flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="font-display text-lg font-extrabold text-strong">Ordem de quem fala</h2>
             <p class="text-xs text-dark-500">{{ live ? 'Para mudar, termine o ensaio.' : 'Mudou aqui, mudou para todo mundo.' }}</p>
@@ -159,12 +162,15 @@
           </li>
         </ol>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" class="btn-secondary" :disabled="!!live || speakers.length >= 20" @click="addSpeaker">+ Adicionar parte</button>
-          <span class="ml-auto text-xs text-dark-400">Tempo total</span>
-          <input v-model.number="totalMinutes" type="number" min="1" max="180" class="input w-20 text-center" :disabled="!!live" aria-label="Tempo total em minutos">
-          <span class="text-xs text-dark-400">min</span>
-          <button type="button" class="btn-secondary" :disabled="!!live || !speakers.length || !totalMinutes" @click="splitEvenly">Dividir igual</button>
+        <div class="rh-foot flex flex-wrap items-center gap-2">
+          <button type="button" class="btn-secondary rh-add" :disabled="!!live || speakers.length >= 20" @click="addSpeaker">+ Adicionar parte</button>
+          <!-- No computador "display: contents" (fica tudo na mesma linha); no celular vira um bloco só -->
+          <div class="rh-split">
+            <span class="ml-auto text-xs text-dark-400">Tempo total</span>
+            <input v-model.number="totalMinutes" type="number" inputmode="numeric" min="1" max="180" class="input w-20 text-center" :disabled="!!live" aria-label="Tempo total em minutos">
+            <span class="text-xs text-dark-400">min</span>
+            <button type="button" class="btn-secondary" :disabled="!!live || !speakers.length || !totalMinutes" @click="splitEvenly">Dividir igual</button>
+          </div>
         </div>
       </section>
 
@@ -197,7 +203,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useIsMobile } from '@/components/mobile/useIsMobile'
 import { rehearsalApi, type RehearsalAction, type RehearsalData, type RehearsalLive, type RehearsalSpeaker } from '@/api/projects'
@@ -291,6 +297,9 @@ watch(remaining, (r, prev) => {
   if (!mobileLive.value || live.value?.paused_at || cur.value.finished || cur.value.k > 1) return
   if (prev > 10 && r <= 10 && r > 0) navigator.vibrate?.([70, 60, 70])
 })
+// Durante o ensaio no celular, o topo do projeto (nome, abas) sai: a tela fica só com o relógio
+watch(mobileLive, m => document.documentElement.classList.toggle('rh-live', m), { immediate: true })
+onUnmounted(() => document.documentElement.classList.remove('rh-live'))
 function goBack() {
   if (window.history.state?.back) router.back()
   else void router.push(`/projects/${projectId}`)
@@ -406,7 +415,8 @@ async function celebrate() {
 watch(() => (live.value && !cur.value.finished ? cur.value.i : -1), (i, prev) => {
   if (i < 0 || i === prev) return
   const mine = plan.speakers[i]?.user_id === meId
-  if (mine) toast.info('Sua vez de falar!')
+  // No celular o relógio já mostra "Sua vez" (e o aviso cobriria os botões de baixo)
+  if (mine && !mobileLive.value) toast.info('Sua vez de falar!')
   if (isMobile.value) {
     if (mine) navigator.vibrate?.([160, 80, 160])
     else if (prev !== undefined && prev >= 0) navigator.vibrate?.(120)
@@ -489,7 +499,8 @@ onBeforeUnmount(() => {
 .rh-toggle { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 12.5px; color: rgb(var(--d-300)); cursor: pointer; }
 .rh-toggle input { width: 1rem; height: 1rem; accent-color: rgb(var(--accent-500)); }
 .rh-row { display: grid; grid-template-columns: auto minmax(7rem, 1fr) minmax(8rem, 1.4fr) auto auto; align-items: center; gap: 0.5rem; }
-@media (max-width: 640px) { .rh-row { grid-template-columns: auto 1fr auto; } .rh-topic { grid-column: 2 / -1; } .rh-move { grid-column: 2 / -1; justify-self: end; } }
+/* Rodapé da ordem: no computador as peças ficam soltas na mesma linha */
+.rh-split { display: contents; }
 .rh-n { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #7b4dff, #c13cff); }
 .rh-time { display: inline-flex; align-items: center; border-radius: 0.7rem; border: 1px solid rgb(var(--d-700)); background: rgb(var(--d-800)); }
 .rh-time span { min-width: 3.1rem; text-align: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(var(--ink-strong)); }
@@ -510,42 +521,92 @@ onBeforeUnmount(() => {
 /* ═════════════════════════════════════════════════════════════════
    CELULAR (< 1024px)
    ═════════════════════════════════════════════════════════════════ */
-/* Montando a ordem: tudo com alvo de toque de pelo menos 44px */
+/* Montando a ordem: cada parte vira um cartão alinhado, tudo com alvo de toque de 44px */
 @media (max-width: 1023.98px) {
+  .rh-page .card { padding: 16px; }
   .rh-page .input { min-height: 44px; }
-  .rh-page .btn-primary, .rh-page .btn-secondary { min-height: 44px; }
-  .rh-toggle { min-height: 44px; }
-  .rh-toggle input { width: 1.25rem; height: 1.25rem; flex: 0 0 auto; }
-  .rh-time button { width: 44px; height: 44px; font-size: 18px; }
-  .rh-move button { width: 44px; height: 44px; border-radius: 0.75rem; }
+  .rh-page .btn-primary, .rh-page .btn-secondary { min-height: 44px; justify-content: center; }
+  .rh-n { width: 2rem; height: 2rem; font-size: 13px; }
+
+  /* Cabeçalho da página */
+  .rh-total { align-self: flex-start; }
+
+  /* Abaixo do palco: botão inteiro e o aviso centralizado embaixo */
+  .rh-ctrl { flex-direction: column; align-items: stretch; gap: 10px; text-align: center; padding: 14px 16px 16px; }
+  .rh-ctrl .btn-primary { width: 100%; min-height: 48px; font-size: 15px; font-weight: 700; border-radius: 14px; }
+  .rh-ctrl .ml-auto { margin-left: 0; }
+
+  /* "Passar a vez sozinho": linha inteira, texto à esquerda e a caixinha à direita */
+  .rh-order-head { flex-direction: column; align-items: stretch; gap: 12px; }
+  .rh-toggle {
+    width: 100%; min-height: 48px; flex-direction: row-reverse; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 14px;
+    font-size: 13.5px; line-height: 1.3; background: rgb(var(--d-900) / 0.6); border: 1px solid rgb(var(--d-700));
+  }
+  .rh-toggle input { width: 1.35rem; height: 1.35rem; flex: 0 0 auto; }
+
+  /* Cada parte:  [1] [quem fala.........]
+                  [parte (introdução…)....]
+                  [− 2:00 +]       [↑][↓][×] */
+  .rh-row {
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    grid-template-areas: "n who who" "topic topic topic" "time time move";
+    gap: 8px; padding: 10px; border-radius: 16px; background: rgb(var(--d-900) / 0.6); border: 1px solid rgb(var(--d-700));
+  }
+  .rh-row + .rh-row { margin-top: 10px; }
+  .rh-n { grid-area: n; }
+  .rh-who { grid-area: who; min-width: 0; }
+  .rh-topic { grid-area: topic; min-width: 0; }
+  .rh-time { grid-area: time; justify-self: start; border-radius: 14px; }
+  .rh-time span { min-width: 3.4rem; font-size: 15px; }
+  .rh-time button { width: 44px; height: 44px; font-size: 20px; }
+  .rh-move { grid-area: move; justify-self: end; gap: 2px; }
+  .rh-move button { width: 44px; height: 44px; border-radius: 12px; background: rgb(var(--d-800)); }
+  .rh-move button.del { color: rgb(var(--d-400)); }
   .rh-move svg { width: 18px; height: 18px; }
-  .rh-n { width: 1.9rem; height: 1.9rem; }
+
+  /* Rodapé: "Adicionar parte" inteiro; embaixo, o tempo total e "Dividir igual" num bloco só */
+  .rh-foot { flex-direction: column; align-items: stretch; gap: 10px; }
+  .rh-add { width: 100%; }
+  .rh-split {
+    display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: 16px;
+    background: rgb(var(--d-900) / 0.6); border: 1px solid rgb(var(--d-700));
+  }
+  .rh-split .ml-auto { margin-left: 0; font-size: 13px; }
+  .rh-split .input { width: 4.25rem; flex: 0 0 auto; }
+  .rh-split .btn-secondary { margin-left: auto; white-space: nowrap; }
 }
 
-/* Durante o ensaio: relógio em anel no centro */
+/* Durante o ensaio: relógio em anel no centro, ocupando a tela (o topo do projeto some) */
 .rh-m {
   --c1: rgb(var(--accent-500)); --c2: #ff5fa2;
-  display: flex; flex-direction: column; align-items: center; text-align: center;
-  padding-bottom: 84px; /* espaço para os botões fixos embaixo */
-  min-height: calc(100dvh - 12rem);
+  display: flex; flex-direction: column; align-items: stretch; text-align: center;
+  /* altura da área do app: tela − margem de cima − barra de baixo */
+  min-height: calc(100dvh - env(safe-area-inset-top) - 1rem - var(--mtb-top) - 24px);
+  padding-bottom: 72px; /* espaço para os botões fixos embaixo */
 }
 .rh-m.m-warn { --c1: #f59e0b; --c2: #fbbf24; }
 .rh-m.m-late { --c1: #ef4444; --c2: #f87171; }
-.rh-m-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+/* Voltar | contador no meio exato | Terminar */
+.rh-m-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.rh-m-top > :first-child { justify-self: start; }
 .rh-m-icon {
   display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: rgb(var(--ink-strong));
   background: rgb(var(--d-800)); border: 1px solid rgb(var(--d-700));
 }
 .rh-m-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .rh-m-chip {
-  padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 800; white-space: nowrap;
+  padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums;
   color: rgb(var(--accent-300)); background: rgb(var(--accent-500) / 0.18); border: 1px solid rgb(var(--accent-500) / 0.35);
 }
-.rh-m-end { min-width: 44px; height: 44px; padding: 0 12px; border-radius: 14px; font-size: 13px; font-weight: 700; color: rgb(var(--d-400)); }
+.rh-m-end {
+  justify-self: end; min-width: 44px; height: 44px; padding: 0 14px; border-radius: 14px; font-size: 13.5px; font-weight: 700;
+  color: rgb(var(--d-300)); background: rgb(var(--d-800)); border: 1px solid rgb(var(--d-700));
+}
 .rh-m-end:disabled { opacity: 0.5; }
 
+.rh-m-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px 0 8px; }
 .rh-m-ring {
-  position: relative; display: grid; place-items: center; width: min(74vw, 300px); aspect-ratio: 1; margin: 22px auto 14px; border-radius: 50%;
+  position: relative; display: grid; place-items: center; width: min(72vw, 300px, 44dvh); aspect-ratio: 1; border-radius: 50%;
   background: conic-gradient(var(--c1) 0%, var(--c2) calc(var(--p) * 1%), rgb(var(--d-700) / 0.55) calc(var(--p) * 1%) 100%);
   box-shadow: 0 30px 60px -30px color-mix(in srgb, var(--c2) 70%, transparent);
   transition: box-shadow 0.4s;
@@ -554,41 +615,49 @@ onBeforeUnmount(() => {
   content: ''; position: absolute; inset: 13px; border-radius: 50%;
   background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c1) 22%, rgb(var(--d-800))), rgb(var(--d-900)) 75%);
 }
-.rh-m-ring-in { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 12%; }
+/* Conteúdo do anel: largura fixa (78%) para nada passar da borda redonda */
+.rh-m-ring-in { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 78%; }
 .rh-m-time {
-  display: block; font-size: clamp(56px, 19vw, 80px); font-weight: 800; line-height: 1; letter-spacing: -0.02em;
+  display: block; max-width: 100%; font-size: clamp(48px, 16vw, 72px); font-weight: 800; line-height: 1; letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums; color: rgb(var(--ink-strong));
 }
+.rh-m-time.long { font-size: clamp(40px, 13vw, 58px); } /* "+12:34" */
 .rh-m.m-warn .rh-m-time { color: #f59e0b; }
 .rh-m.m-late .rh-m-time { color: #ef4444; }
 .rh-m-ring.warn .rh-m-time { animation: rh-pulse 1s ease-in-out infinite; }
 .rh-m-ring.over .rh-m-time { animation: rh-pulse 0.6s ease-in-out infinite; }
 .rh-m.paused .rh-m-time { opacity: 0.45; animation: none; }
 .rh-m-who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; color: rgb(var(--d-300)); }
-.rh-m-next { min-height: 1.4em; padding: 0 8px; font-size: 14px; color: rgb(var(--d-400)); }
+.rh-m-next {
+  display: -webkit-box; max-width: 32ch; min-height: 2.8em; padding: 0 8px; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  font-size: 14px; line-height: 1.4; color: rgb(var(--d-400));
+}
 .rh-m-next b { color: rgb(var(--ink-strong)); }
 
+/* Fileira de quem fala: vai de ponta a ponta da tela e rola de lado; com poucas pessoas fica no meio */
 .rh-m-people {
-  display: flex; gap: 10px; max-width: 100%; margin: 20px auto 0; padding: 6px 6px 8px; overflow-x: auto; scrollbar-width: none;
-  scroll-snap-type: x proximity;
+  position: relative; display: flex; gap: 10px; margin: 4px -16px 0; padding: 8px 16px 10px; overflow-x: auto; scrollbar-width: none;
+  scroll-snap-type: x proximity; overscroll-behavior-x: contain;
 }
 .rh-m-people::-webkit-scrollbar { display: none; }
-.rh-m-sp { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 54px; scroll-snap-align: center; font-size: 11px; font-weight: 700; color: rgb(var(--d-400)); }
+.rh-m-sp { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 56px; scroll-snap-align: center; font-size: 11.5px; font-weight: 700; color: rgb(var(--d-400)); }
+.rh-m-sp:first-child { margin-left: auto; }
+.rh-m-sp:last-child { margin-right: auto; }
 .rh-m-sp span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rh-m-sp i {
-  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; font-style: normal; font-size: 15px; font-weight: 800;
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 999px; font-style: normal; font-size: 15px; font-weight: 800;
   color: rgb(var(--ink-strong)); background: rgb(var(--d-700)); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s;
 }
 .rh-m-sp i svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .rh-m-sp.done i { color: #fff; background: #22c55e; }
 .rh-m-sp.done { color: rgb(var(--d-500)); }
 .rh-m-sp.on { color: rgb(var(--ink-strong)); }
-.rh-m-sp.on i { color: #fff; background: linear-gradient(135deg, rgb(var(--accent-500)), #ff5fa2); box-shadow: 0 0 0 3px rgb(255 95 162 / 0.35); transform: scale(1.12); }
+.rh-m-sp.on i { color: #fff; background: linear-gradient(135deg, rgb(var(--accent-500)), #ff5fa2); box-shadow: 0 0 0 3px rgb(255 95 162 / 0.35); transform: scale(1.1); }
 
-/* Botões enormes, fixos embaixo (acima da barra do app) */
+/* Botões enormes, fixos embaixo (acima da barra do app), alinhados com as margens da tela */
 .rh-m-actions {
-  position: fixed; left: 14px; right: 14px; bottom: calc(var(--mtb-top) + 10px); z-index: 40;
-  display: grid; grid-template-columns: 56px 1fr; gap: 8px; max-width: 520px; margin: 0 auto;
+  position: fixed; left: 16px; right: 16px; bottom: calc(var(--mtb-top) + 10px); z-index: 40;
+  display: grid; grid-template-columns: 56px 1fr; gap: 10px; max-width: 520px; margin: 0 auto;
 }
 .rh-m-actions button { height: 56px; border-radius: 18px; transition: transform 0.15s; }
 .rh-m-actions button:active:not(:disabled) { transform: scale(0.96); }
@@ -602,5 +671,12 @@ onBeforeUnmount(() => {
 .rh-m-next-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) {
   .rh-m-ring.warn .rh-m-time, .rh-m-ring.over .rh-m-time { animation: none; }
+}
+</style>
+
+<!-- Não-scoped: com o ensaio rolando no celular, o topo do projeto (nome e abas) sai da tela (a classe sai junto com o ensaio). -->
+<style>
+@media (max-width: 1023.98px) {
+  html.rh-live .app-main > .mp { display: none !important; }
 }
 </style>

@@ -88,6 +88,8 @@ onMounted(async () => {
 .fp-ref { display: grid; gap: 14px; }
 .fp-stats { display: grid; gap: 2px; text-align: right; font-size: 12.5px; color: rgb(var(--d-400)); }
 .fp-stats strong { color: rgb(var(--ink-strong)); font-size: 15px; }
-.fp-link { display: flex; flex-wrap: wrap; gap: 8px; }
-.fp-link .input { flex: 1 1 240px; }
+.fp-link { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fp-link .input { grid-column: 1 / -1; }
+.fp-link .btn-secondary, .fp-link .btn-primary { justify-content: center; min-height: 44px; }
+@media (min-width: 640px) { .fp-link { grid-template-columns: minmax(0, 1fr) auto auto; } .fp-link .input { grid-column: auto; } }
 </style>

@@ -6,6 +6,10 @@
         <svg viewBox="0 0 24 24" v-html="t.icon" />
         <span>{{ t.l }}</span>
       </button>
+      <button type="button" class="bd-tool" title="Imagem (ou arraste/cole no mural)" @click="pickImage('gallery')">
+        <svg viewBox="0 0 24 24" v-html="IMAGE_ICON" />
+        <span>Imagem</span>
+      </button>
       <!-- Tipo de forma (quando a ferramenta Forma está ativa) -->
       <template v-if="tool === 'shape'">
         <span class="bd-sep" />
@@ -52,8 +56,9 @@
       ref="stage" class="bd-stage" :class="`tool-${tool}`" :style="[gridStyle, { cursor: stageCursor }]"
       @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" @pointerleave="onLeave"
       @wheel.prevent="onWheel" @dblclick="onDblClick"
+      @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop"
     >
-      <div class="bd-world" :style="{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }">
+      <div class="bd-world" :style="{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})`, '--inv': 1 / view.z }">
         <!-- Seções (atrás de tudo) -->
         <div
           v-for="s in sections" :key="s.id" class="bd-section" :class="{ sel: selected === s.id, locked: !canEdit(s), 'erase-hint': eraseHover === s.id }"
@@ -101,8 +106,13 @@
           v-for="b in boxes" :key="b.id" class="bd-box" :class="[`t-${b.type}`, `c-${b.data.color}`, { sel: selected === b.id, dragging: drag?.main === b.id, linkable: tool === 'arrow', editing: editing === b.id, locked: !canEdit(b), 'erase-hint': eraseHover === b.id }]"
           :style="boxStyle(b)" :data-id="b.id" data-grab
         >
+          <!-- Imagem -->
+          <template v-if="b.type === 'image'">
+            <img v-if="!brokenImg[b.id]" :src="b.data.url" class="bd-img" alt="" draggable="false" decoding="async" @error="brokenImg[b.id] = true">
+            <span v-else class="bd-img-broken">Imagem indisponível</span>
+          </template>
           <!-- Post-it -->
-          <template v-if="b.type === 'note'">
+          <template v-else-if="b.type === 'note'">
             <textarea v-if="editing === b.id" v-model="draft.text" class="bd-edit" maxlength="500" @pointerdown.stop @blur="commitEditing" @keydown.esc="($event.target as HTMLElement).blur()" />
             <p v-else class="bd-text">{{ b.data.text || 'Dois cliques para escrever' }}</p>
             <span v-if="b.author" class="bd-author">{{ b.author.name.split(' ')[0] }}</span>
@@ -152,7 +162,7 @@
 
 
       <!-- Ações do item selecionado -->
-      <div v-if="selItem && !drag && !resizing && editing !== selItem.id" class="bd-actions" :style="isMobile ? undefined : actionsStyle" @pointerdown.stop>
+      <div v-if="showActions && selItem" class="bd-actions" :class="{ 'is-locked': !canEdit(selItem) }" :style="isMobile ? undefined : actionsStyle" @pointerdown.stop>
         <!-- Item de outra pessoa: só mostra de quem é e deixa duplicar -->
         <template v-if="!canEdit(selItem)">
           <span class="bd-owner" title="Só quem criou ou o líder pode mexer">
@@ -162,8 +172,13 @@
           <button v-if="selItem.type !== 'arrow'" type="button" class="bd-act" title="Fazer uma cópia sua" @click="duplicate(selItem)">Duplicar</button>
         </template>
         <template v-else>
-        <button v-for="c in COLOR_KEYS" :key="c" type="button" class="bd-color sm" :class="{ on: selItem.data.color === c }" :style="{ background: selItem.type === 'note' || selItem.type === 'section' ? PAPER[c] : INK[c] }" :aria-label="`Cor ${COLOR_NAME[c]}`" @click="patchSel({ color: c })" />
-        <span class="bd-sep" />
+        <!-- No computador as duas partes ficam numa linha só; no celular, cores em cima e ações embaixo -->
+        <div v-if="selItem.type !== 'image'" class="bd-act-group colors">
+          <button v-for="c in COLOR_KEYS" :key="c" type="button" class="bd-color sm" :class="{ on: selItem.data.color === c }" :style="{ background: selItem.type === 'note' || selItem.type === 'section' ? PAPER[c] : INK[c] }" :aria-label="`Cor ${COLOR_NAME[c]}`" @click="patchSel({ color: c })" />
+          <span class="bd-sep" />
+        </div>
+        <div class="bd-act-group">
+        <span v-if="selItem.type === 'image'" class="bd-owner">{{ isMobile ? 'Pinça na imagem muda o tamanho' : 'Puxe a alça do canto para mudar o tamanho' }}</span>
         <template v-if="selItem.type === 'shape'">
           <button v-for="s in SHAPES" :key="s.k" type="button" class="bd-act icon" :class="{ on: selItem.data.kind === s.k }" :title="s.l" @click="patchSel({ kind: s.k })"><svg viewBox="0 0 24 24" v-html="s.icon" /></button>
           <span class="bd-sep" />
@@ -177,11 +192,12 @@
           <button type="button" class="bd-act" @click="patchSel({ head: selItem.data.head === 'end' ? 'both' : selItem.data.head === 'both' ? 'none' : 'end' })">{{ selItem.data.head === 'end' ? 'Duas pontas' : selItem.data.head === 'both' ? 'Sem ponta' : 'Uma ponta' }}</button>
           <span class="bd-sep" />
         </template>
-        <button v-if="BOX_TYPES.has(selItem.type)" type="button" class="bd-act" title="Editar (ou dois cliques)" @click="startEdit(selItem)">Editar</button>
+        <button v-if="EDITABLE.has(selItem.type)" type="button" class="bd-act" :title="isMobile ? 'Editar (ou dois toques)' : 'Editar (ou dois cliques)'" @click="startEdit(selItem)">Editar</button>
         <button v-if="(selItem.type === 'note' || selItem.type === 'list') && !selItem.data.task" type="button" class="bd-act accent" title="Criar uma tarefa no Kanban com isso" @click="toTask(selItem)">Virar tarefa</button>
         <button v-if="selItem.type !== 'arrow'" type="button" class="bd-act icon" title="Duplicar (Ctrl+D)" aria-label="Duplicar" @click="duplicate(selItem)"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg></button>
         <button v-if="selItem.type !== 'section'" type="button" class="bd-act icon" title="Trazer para frente" aria-label="Trazer para frente" @click="patchSel({}, true)"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6" /></svg></button>
         <button type="button" class="bd-act icon danger" title="Apagar (Delete)" aria-label="Apagar" @click="remove(selItem.id)"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg></button>
+        </div>
         </template>
       </div>
 
@@ -191,7 +207,23 @@
         <span>Todo mundo do grupo vê ao vivo.</span>
       </p>
       <OnlineAvatars v-if="!isMobile" :members="presence.members.value" :me-id="presence.meId" class="bd-online" />
+      <div v-if="dropHint" class="bd-drop"><span>Solte a imagem para colocar no mural</span></div>
     </div>
+
+    <!-- Imagens: galeria/arquivos e câmera do celular -->
+    <input ref="pickEl" type="file" accept="image/*" multiple hidden @change="onPick">
+    <input ref="camEl" type="file" accept="image/*" capture="environment" hidden @change="onPick">
+    <p v-if="uploading" class="bd-uploading" role="status"><span class="bd-spin" />Enviando imagem…</p>
+    <input v-if="isMobile" ref="kbProxy" class="bd-kb-proxy" type="text" tabindex="-1" aria-hidden="true" autocomplete="off">
+
+
+    <!-- Celular editando texto: botão de terminar logo acima do teclado -->
+    <button
+      v-if="isMobile && editing" type="button" class="bm-done" :style="{ top: `${kb.bottom - 56}px` }"
+      @pointerdown.prevent @click="finishEditing"
+    >
+      Pronto
+    </button>
 
     <!-- Celular: mural em tela cheia, ferramentas embaixo (no alcance do polegar) -->
     <template v-if="isMobile">
@@ -210,7 +242,7 @@
       </Transition>
 
       <!-- Balão logo acima da barra: cores, tipo de forma ou tipo de borracha -->
-      <div v-if="balloon && !moreOpen" class="bm-balloon" :class="`b-${balloon}`">
+      <div v-if="balloon && !moreOpen && !showActions && !editing" class="bm-balloon" :class="`b-${balloon}`">
         <template v-if="balloon === 'eraser'">
           <button
             v-for="m in ERASERS" :key="m.k" type="button" class="bm-pill" :class="{ on: eraserMode === m.k }" :aria-pressed="eraserMode === m.k"
@@ -251,6 +283,16 @@
               >
                 <svg viewBox="0 0 24 24" v-html="t.icon" />
                 <span>{{ t.l }}</span>
+              </button>
+            </div>
+            <div class="bm-img">
+              <button type="button" class="bm-line" @click="pickImage('gallery')">
+                <svg viewBox="0 0 24 24" v-html="IMAGE_ICON" />
+                <span>Imagem</span>
+              </button>
+              <button type="button" class="bm-line" @click="pickImage('camera')">
+                <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+                <span>Tirar foto</span>
               </button>
             </div>
             <button type="button" class="bm-line" @click="showTemplates = true">
@@ -306,11 +348,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useIsMobile } from '@/components/mobile/useIsMobile'
 import { storeToRefs } from 'pinia'
-import { boardApi, tasksApi, type BoardColor, type BoardData, type BoardItemData, type BoardType } from '@/api/projects'
+import {
+  attachmentsApi, boardApi, tasksApi,
+  type BoardColor, type BoardData as ApiBoardData, type BoardItemData as ApiBoardItem, type BoardType as ApiBoardType,
+} from '@/api/projects'
 import { BOARD_TEMPLATES, type BoardTemplate } from '@/components/board/boardTemplates'
 import { useProjectPresence } from '@/composables/useProjectPresence'
 import { useToast } from '@/composables/useToast'
@@ -326,6 +371,20 @@ import OnlineAvatars from '@/components/presence/OnlineAvatars.vue'
  * item mostra a alça de tamanho e uma barra de ações (cor, editar, duplicar,
  * frente, apagar, virar tarefa). Ctrl+Z desfaz as suas últimas ações.
  */
+/* Imagem: arquivo nos anexos do projeto (com os limites do plano); o item guarda o id e a URL. */
+type BoardType = ApiBoardType | 'image'
+interface BoardData extends ApiBoardData { url?: string; attachment_id?: number }
+interface BoardItemData extends Omit<ApiBoardItem, 'type' | 'data'> { type: BoardType; data: BoardData }
+// (as funções só rodam depois que projectId existe)
+const board = {
+  list: async () => (await boardApi.list(projectId)).data as unknown as BoardItemData[],
+  create: async (type: BoardType, data: Partial<BoardData>) => (await boardApi.create(projectId, type as ApiBoardType, data)).data as unknown as BoardItemData,
+  batch: async (list: { type: BoardType; data: Partial<BoardData> }[]) => (await boardApi.batch(projectId, list as { type: ApiBoardType; data: Partial<ApiBoardData> }[])).data as unknown as BoardItemData[],
+  update: async (id: number, data: Partial<BoardData>, front = false) => (await boardApi.update(projectId, id, data, front)).data as unknown as BoardItemData,
+}
+const IMAGE_ICON = '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5.5-5.5 4 4L16 14l4 4"/>'
+/** Lado maior da imagem enviada (reduzida no navegador antes de subir). */
+const IMG_MAX_SIDE = 1600
 type Tool = 'move' | 'note' | 'shape' | 'text' | 'list' | 'arrow' | 'section' | 'pen' | 'eraser'
 const TOOLS: { k: Tool; l: string; key: string; icon: string }[] = [
   { k: 'move', l: 'Mover', key: 'V', icon: '<path d="M5 3l14 8-6 2-2 6z"/>' },
@@ -357,8 +416,11 @@ const PAPER: Record<BoardColor, string> = { yellow: '#fde68a', pink: '#fbcfe8', 
 const INK: Record<BoardColor, string> = { yellow: '#facc15', pink: '#f472b6', blue: '#60a5fa', green: '#4ade80', purple: '#a78bfa', white: '#f8fafc', red: '#f87171', black: '#111827' }
 // Cópia profunda (os dados são JSON; structuredClone não aceita os objetos reativos do Vue)
 const clone = <T,>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v)))
-const BOX_TYPES = new Set<BoardType>(['note', 'shape', 'text', 'list', 'section'])
-const MIN: Partial<Record<BoardType, [number, number]>> = { note: [80, 60], shape: [40, 40], text: [60, 20], list: [160, 100], section: [200, 150] }
+const BOX_TYPES = new Set<BoardType>(['note', 'shape', 'text', 'list', 'section', 'image'])
+/** Caixas com texto para editar (a imagem só move e muda de tamanho). */
+const EDITABLE = new Set<BoardType>(['note', 'shape', 'text', 'list', 'section'])
+const MIN: Partial<Record<BoardType, [number, number]>> = { note: [80, 60], shape: [40, 40], text: [60, 20], list: [160, 100], section: [200, 150], image: [40, 40] }
+const IMG_MAX = 4000
 
 /* Celular: 4 ferramentas fixas na barra de baixo; o resto fica no "…" */
 const MAIN_TOOLS = TOOLS.filter(t => ['move', 'note', 'pen', 'eraser'].includes(t.k))
@@ -404,13 +466,25 @@ const arrows = computed(() => items.value.filter(i => i.type === 'arrow'))
 const strokeViews = computed(() => strokes.value.map(s => ({ s, paths: (cutting[s.id] ?? [s.data.points]).map(pathOf) })))
 const strokeBounds = computed(() => new Map(strokes.value.map(s => [s.id, bounds(s)])))
 const selItem = computed(() => (selected.value ? byId.value.get(selected.value) ?? null : null))
+/** Barra de ações do item selecionado (some enquanto arrasta, muda o tamanho ou edita). */
+const showActions = computed(() => !!selItem.value && !drag.value && !resizing.value && editing.value !== selItem.value.id)
+/** Imagens que não carregaram (anexo apagado na tela de Arquivos, por exemplo). */
+const brokenImg = reactive<Record<number, boolean>>({})
 /** Cada um mexe só no que criou; o líder mexe em tudo (o servidor confere de novo). */
 const canEdit = (it?: BoardItemData | null) => !!it && (isLeader.value || it.author?.id === meId)
-let warned = 0
+/** Avisos sem pilha: se o mesmo aviso já está na tela, não mostra outro igual. */
+function say(type: 'error' | 'info' | 'success', msg: string) {
+  if (toast.toasts.value.some(t => t.message === msg)) return
+  toast[type](msg)
+}
+const statusOf = (err: unknown) => (err as { response?: { status?: number } })?.response?.status
+/** Mensagem do servidor (limite do plano, mural cheio…) ou a padrão. */
+const msgOf = (err: unknown, fallback: string) => {
+  const m = (err as { response?: { data?: { message?: unknown } } })?.response?.data?.message
+  return typeof m === 'string' && m && statusOf(err) !== 500 ? m : fallback
+}
 function lockedWarn(it: BoardItemData) {
-  if (Date.now() - warned < 2500) return
-  warned = Date.now()
-  toast.info(`Esse é de ${it.author?.name.split(' ')[0] ?? 'outra pessoa'}. Só quem criou ou o líder pode mexer.`)
+  say('info', `Esse é de ${it.author?.name.split(' ')[0] ?? 'outra pessoa'}. Só quem criou ou o líder pode mexer.`)
 }
 /** A ponta da borracha é o próprio cursor do sistema (desenhado pela tela, sem atraso). */
 function ringCursor(d: number, stroke: string, fill: string) {
@@ -443,7 +517,7 @@ const moreOpen = ref(false)
 const extraActive = computed(() => EXTRA_TOOLS.find(t => t.k === tool.value) ?? null)
 /** O que aparece no balão acima da barra (nada na ferramenta Mover). */
 const balloon = computed<'colors' | 'eraser' | null>(() => (tool.value === 'eraser' ? 'eraser' : COLOR_TOOLS.has(tool.value) ? 'colors' : null))
-function toggleMore() { moreOpen.value = !moreOpen.value; showTemplates.value = false }
+function toggleMore() { moreOpen.value = !moreOpen.value; showTemplates.value = false; if (moreOpen.value && editing.value) finishEditing() }
 function closeMore() { moreOpen.value = false; showTemplates.value = false }
 function pickExtra(t: Tool) { setTool(t); closeMore() }
 function goBack() {
@@ -554,7 +628,10 @@ const actionsStyle = computed(() => {
 })
 
 /* ── dados, ao vivo e desfazer ──────────────────────────────────── */
+/** Itens já apagados aqui: uma resposta atrasada (ou um aviso ao vivo) não traz de volta. */
+const gone = new Set<number>()
 const upsert = (it: BoardItemData) => {
+  if (gone.has(it.id)) return
   const i = items.value.findIndex(x => x.id === it.id)
   if (i >= 0) items.value[i] = it
   else items.value.push(it)
@@ -566,56 +643,107 @@ const pushUndo = (fn: () => Promise<void>) => { undoStack.value.push(fn); if (un
 async function undo() {
   const fn = undoStack.value.pop()
   if (!fn) return
-  try { await fn() } catch { toast.error('Não foi possível desfazer.') }
+  try { await fn() } catch (err) { say('error', msgOf(err, 'Não foi possível desfazer.')) }
 }
 
 async function create(type: BoardType, data: Partial<BoardData>, undoable = true) {
-  const { data: it } = await boardApi.create(projectId, type, data)
+  const it = await board.create(type, data)
   upsert(it)
   presence.whisper('board', { op: 'upsert', item: it })
   if (undoable) pushUndo(async () => { await removeRaw(it.id) })
   return it
 }
 async function createMany(list: { type: BoardType; data: Partial<BoardData> }[]) {
-  const { data } = await boardApi.batch(projectId, list)
+  const data = await board.batch(list)
   for (const it of data) { upsert(it); presence.whisper('board', { op: 'upsert', item: it }) }
   return data
 }
-async function patch(id: number, data: Partial<BoardData>, front = false, undoable = true) {
+/** Salva uma mudança. Devolve false se o item já não existe (apagado por alguém): some daqui também, sem erro. */
+async function patch(id: number, data: Partial<BoardData>, front = false, undoable = true): Promise<boolean> {
   const it = byId.value.get(id)
-  if (!it) return
+  if (!it) return false
   const prev: Record<string, unknown> = {}
   for (const k of Object.keys(data)) prev[k] = clone((it.data as unknown as Record<string, unknown>)[k] ?? null)
   Object.assign(it.data, data)
   // Já traz para a frente aqui, para o item não "afundar" um instante enquanto salva
   if (front && it.type !== 'section') it.z = Math.max(0, ...items.value.map(i => i.z)) + 1
-  const { data: saved } = await boardApi.update(projectId, id, data, front)
+  let saved: BoardItemData
+  try { saved = await board.update(id, data, front) } catch (err) {
+    if (statusOf(err) !== 404) throw err
+    gone.add(id); removeLocal(id)
+    return false
+  }
   upsert(saved)
   presence.whisper('board', { op: 'upsert', item: saved })
   if (undoable && Object.keys(data).length) pushUndo(async () => { await patch(id, prev as Partial<BoardData>, false, false) })
+  return true
 }
 async function patchSel(data: Partial<BoardData>, front = false) {
   if (!selItem.value) return
-  try { await patch(selItem.value.id, data, front) } catch { toast.error('Não foi possível salvar.') }
+  try { await patch(selItem.value.id, data, front) } catch (err) { say('error', msgOf(err, 'Não foi possível salvar.')) }
 }
-async function removeRaw(id: number) {
+
+/* Apagar: cada item vai para o servidor uma vez só (pedidos repetidos reaproveitam o
+   primeiro), no máximo 3 de cada vez (a borracha passando por 40 itens não dispara 40
+   pedidos juntos), com nova tentativa se a conexão ou o servidor falhar e 404 contando
+   como "já apagado". */
+const deleting = new Map<number, Promise<void>>()
+const DELETE_PARALLEL = 3
+let deleteRunning = 0
+const deleteWaiting: (() => void)[] = []
+async function deleteSlot() {
+  if (deleteRunning < DELETE_PARALLEL) { deleteRunning++; return }
+  await new Promise<void>(r => deleteWaiting.push(r)) // a vaga é passada direto por quem terminou
+}
+function deleteRelease() {
+  const next = deleteWaiting.shift()
+  if (next) next()
+  else deleteRunning--
+}
+const pause = (ms: number) => new Promise(r => setTimeout(r, ms))
+function removeRaw(id: number): Promise<void> {
+  const running = deleting.get(id)
+  if (running) return running
+  gone.add(id)
   removeLocal(id)
-  await boardApi.remove(projectId, id)
-  presence.whisper('board', { op: 'delete', id })
+  const job = (async () => {
+    await deleteSlot()
+    try {
+      for (let attempt = 0; ; attempt++) {
+        try { await boardApi.remove(projectId, id); break } catch (err) {
+          const s = statusOf(err)
+          if (s === 404) break // já não existia (outra pessoa, outra aba ou pedido repetido): fica apagado
+          const transient = !s || s >= 500 || s === 408 || s === 429
+          if (transient && attempt < 2) { await pause(500 * (attempt + 1)); continue }
+          throw err
+        }
+      }
+      presence.whisper('board', { op: 'delete', id })
+    } catch (err) {
+      gone.delete(id) // não apagou: quem chamou devolve o item para a tela
+      throw err
+    } finally {
+      deleteRelease()
+      deleting.delete(id)
+    }
+  })()
+  deleting.set(id, job)
+  return job
 }
 async function remove(id: number) {
   const backup = byId.value.get(id)
+  if (!backup) return
   try {
     await removeRaw(id)
-    if (backup) pushUndo(async () => { await create(backup.type, clone(backup.data), false) })
-  } catch { if (backup) upsert(backup); toast.error('Não foi possível apagar.') }
+    pushUndo(async () => { await create(backup.type, clone(backup.data), false) })
+  } catch (err) { upsert(backup); say('error', msgOf(err, 'Não foi possível apagar.')) }
 }
 async function duplicate(it: BoardItemData) {
   const d = clone(it.data)
   if (it.type === 'stroke') d.points = d.points.map(v => v + 30)
   else { d.x += 30; d.y += 30 }
   if (d.task) d.task = null
-  try { const n = await create(it.type, d); selected.value = n.id } catch { toast.error('Não foi possível duplicar.') }
+  try { const n = await create(it.type, d); selected.value = n.id } catch (err) { say('error', msgOf(err, 'Não foi possível duplicar.')) }
 }
 
 const remoteCursors = reactive<Record<number, { id: number; name: string; color: string; x: number; y: number; at: number }>>({})
@@ -634,7 +762,7 @@ function sendCursor(e: PointerEvent) {
 presence.listen<{ x: number; y: number }>('bcursor', p => { remoteCursors[p.by] = { id: p.by, name: p.byName, color: p.color, x: p.x, y: p.y, at: Date.now() } })
 presence.listen<{ op: string; item?: BoardItemData; id?: number; data?: Partial<BoardData>; key?: string; points?: number[]; c?: BoardColor; w?: number }>('board', p => {
   if (p.op === 'upsert' && p.item) { upsert(p.item); if (p.key) delete liveInk[p.key] }
-  else if (p.op === 'delete' && p.id) removeLocal(p.id)
+  else if (p.op === 'delete' && p.id) { gone.add(p.id); removeLocal(p.id) }
   else if (p.op === 'clear') items.value = []
   else if (p.op === 'patch' && p.id && p.data) { const n = byId.value.get(p.id); if (n) Object.assign(n.data, p.data) }
   else if (p.op === 'ink' && p.key && p.points) liveInk[p.key] = { points: p.points, color: p.c ?? 'white', width: p.w ?? 3 }
@@ -683,26 +811,70 @@ function boxAt(clientX: number, clientY: number): number | null {
    Um dedo usa a ferramenta; o segundo dedo cancela o que o primeiro começou
    e vira pinça. Depois da pinça, o dedo que sobrar não faz nada até soltar. */
 const touches = new Map<number, { x: number; y: number }>()
-let pinch: { d0: number; mx: number; my: number; vx: number; vy: number; vz: number } | null = null
+/** Pinça: mexe no quadro ou, com os dedos em cima da imagem selecionada, muda o tamanho dela. */
+type ImgPinch = { id: number; x0: number; y0: number; w0: number; h0: number; cx: number; cy: number }
+let pinch: { d0: number; mx: number; my: number; vx: number; vy: number; vz: number; img: ImgPinch | null } | null = null
 let pinchLock = false
 /** No toque, criar (post-it, forma…) espera o dedo soltar: assim a pinça não cria nada sem querer. */
 let tapCreate: { t: Tool; x: number; y: number; cx: number; cy: number } | null = null
+/** No toque, a borracha só começa quando o dedo anda (ou solta): o 1º dedo de uma pinça não apaga nada. */
+let eraseArm: { clientX: number; clientY: number } | null = null
+/** Onde e quando o dedo encostou (para reconhecer toque e toque duplo). */
+let downAt: { x: number; y: number; t: number; id: number | null } | null = null
+let lastTap: { id: number; t: number; x: number; y: number } | null = null
+let lastPointerType = 'mouse'
 
 function pinchFrame() {
   const [a, b] = [...touches.values()]
   const r = stage.value!.getBoundingClientRect()
   return { d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top }
 }
+/** Imagem selecionada (e sua) debaixo de algum dos dedos ou do meio deles. */
+function pinchImage(): ImgPinch | null {
+  const it = selItem.value
+  if (!it || it.type !== 'image' || !canEdit(it)) return null
+  const pts = [...touches.values()]
+  pts.push({ x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 })
+  const pad = 24 / view.z, { x, y, w, h } = it.data
+  const over = pts.some(p => { const q = toWorld({ clientX: p.x, clientY: p.y }); return q.x >= x - pad && q.x <= x + w + pad && q.y >= y - pad && q.y <= y + h + pad })
+  return over ? { id: it.id, x0: x, y0: y, w0: w, h0: h, cx: x + w / 2, cy: y + h / 2 } : null
+}
 function startPinch() {
+  if (pinch) endPinch()
   cancelSingle()
   const f = pinchFrame()
-  pinch = { d0: f.d, mx: f.mx, my: f.my, vx: view.x, vy: view.y, vz: view.z }
+  pinch = { d0: f.d, mx: f.mx, my: f.my, vx: view.x, vy: view.y, vz: view.z, img: pinchImage() }
   pinchLock = true
   pinchLearned()
+}
+/** Fim da pinça: se mudou o tamanho de uma imagem, salva (dá para desfazer). */
+function endPinch() {
+  const p = pinch
+  pinch = null
+  const im = p?.img, it = im ? byId.value.get(im.id) : null
+  if (!im || !it) return
+  const { x, y, w, h } = it.data
+  if (w === im.w0 && h === im.h0) return
+  Object.assign(it.data, { x: im.x0, y: im.y0, w: im.w0, h: im.h0 })
+  void patch(it.id, { x, y, w, h }).catch(err => say('error', msgOf(err, 'Não foi possível salvar o tamanho.')))
+}
+/** Tamanho da imagem numa escala, sem passar dos limites e sem mudar a proporção. */
+function scaledImage(w0: number, h0: number, k: number) {
+  const [mw, mh] = MIN.image!
+  const s = Math.max(mw / w0, mh / h0, Math.min(k, IMG_MAX / w0, IMG_MAX / h0))
+  return { w: Math.round(w0 * s), h: Math.round(h0 * s) }
 }
 function movePinch() {
   if (!pinch || touches.size < 2) return
   const f = pinchFrame()
+  if (pinch.img) {
+    const im = pinch.img, it = byId.value.get(im.id)
+    if (!it) return
+    const { w, h } = scaledImage(im.w0, im.h0, f.d / pinch.d0)
+    it.data.w = w; it.data.h = h; it.data.x = Math.round(im.cx - w / 2); it.data.y = Math.round(im.cy - h / 2)
+    liveWhisper(it.id, { x: it.data.x, y: it.data.y, w, h })
+    return
+  }
   const z = Math.max(0.2, Math.min(2.5, pinch.vz * (f.d / pinch.d0)))
   // O ponto do quadro que estava entre os dedos continua entre os dedos
   const wx = (pinch.mx - pinch.vx) / pinch.vz, wy = (pinch.my - pinch.vy) / pinch.vz
@@ -710,7 +882,7 @@ function movePinch() {
 }
 /** Desfaz o que o primeiro dedo começou (traço, seta, arrastar, tamanho), sem salvar nada. */
 function cancelSingle() {
-  activePointer = null; pan = null; tapCreate = null
+  activePointer = null; pan = null; tapCreate = null; eraseArm = null; downAt = null
   if (drawing) {
     const key = drawing.key
     drawing = null
@@ -737,6 +909,7 @@ function cancelSingle() {
 }
 
 async function onDown(e: PointerEvent) {
+  lastPointerType = e.pointerType
   if (e.pointerType === 'touch') {
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (touches.size === 1) { pinch = null; pinchLock = false }
@@ -751,6 +924,7 @@ async function onDown(e: PointerEvent) {
   moreOpen.value = false
   if (editing.value && !(e.target as HTMLElement).closest('.editing, .bd-section-input')) commitEditing()
   const el = targetOf(e), id = idOf(el), w = toWorld(e)
+  downAt = { x: e.clientX, y: e.clientY, t: Date.now(), id }
   capture(e)
 
   if (e.button === 1) { pan = { x: e.clientX - view.x, y: e.clientY - view.y }; return }
@@ -761,7 +935,11 @@ async function onDown(e: PointerEvent) {
     penOn.value = true
     return
   }
-  if (tool.value === 'eraser') { erasing = true; eraseLast = null; eraseStep(e); return }
+  if (tool.value === 'eraser') {
+    if (e.pointerType === 'touch') eraseArm = { clientX: e.clientX, clientY: e.clientY }
+    else beginErase(e)
+    return
+  }
   if (tool.value === 'arrow') { arrowDraft.value = { x1: w.x, y1: w.y, x2: w.x, y2: w.y, from: boxAt(e.clientX, e.clientY) }; return }
   if (tool.value !== 'move') {
     if (e.pointerType === 'touch') { tapCreate = { t: tool.value, x: w.x, y: w.y, cx: e.clientX, cy: e.clientY }; return }
@@ -819,7 +997,13 @@ function onMove(e: PointerEvent) {
     const r = resizing.value, it = byId.value.get(r.id)
     if (!it) return
     const [mw, mh] = MIN[it.type] ?? [40, 40]
-    it.data.w = Math.max(mw, Math.round(r.w0 + (w.x - r.px))); it.data.h = Math.max(mh, Math.round(r.h0 + (w.y - r.py)))
+    if (it.type === 'image') {
+      // Imagem: a alça muda o tamanho sem deformar (vale o lado que andou mais)
+      const s = scaledImage(r.w0, r.h0, Math.max((r.w0 + (w.x - r.px)) / r.w0, (r.h0 + (w.y - r.py)) / r.h0))
+      it.data.w = s.w; it.data.h = s.h
+    } else {
+      it.data.w = Math.max(mw, Math.round(r.w0 + (w.x - r.px))); it.data.h = Math.max(mh, Math.round(r.h0 + (w.y - r.py)))
+    }
     liveWhisper(it.id, { w: it.data.w, h: it.data.h })
     return
   }
@@ -847,6 +1031,12 @@ function onMove(e: PointerEvent) {
     if (now - lastInk > 90 && p.length < 3000) { lastInk = now; presence.whisper('board', { op: 'ink', key: drawing.key, points: p, c: drawing.color, w: drawing.width }) }
     return
   }
+  if (eraseArm) {
+    if (Math.hypot(e.clientX - eraseArm.clientX, e.clientY - eraseArm.clientY) < 6) return
+    const from = eraseArm
+    eraseArm = null
+    beginErase(from)
+  }
   if (erasing) eraseStep(e)
 }
 
@@ -854,9 +1044,18 @@ function onMove(e: PointerEvent) {
 // Só apaga o que é seu (ou tudo, se for líder); nos dos outros, só avisa.
 let eraseLast: { cx: number; cy: number; wx: number; wy: number } | null = null
 let erasedNow: BoardItemData[] = []
+/** O que esta passada da borracha já tocou: cada item é apagado uma vez só por gesto. */
+const erasedInGesture = new Set<number>()
 type Pt = { x: number; y: number }
+type ScreenPt = { clientX: number; clientY: number }
 
-function eraseStep(e: PointerEvent) {
+function beginErase(p: ScreenPt) {
+  erasing = true
+  eraseLast = null
+  erasedInGesture.clear()
+  eraseStep(p)
+}
+function eraseStep(e: ScreenPt) {
   const w = toWorld(e)
   if (eraserMode.value === 'whole') eraseWholeAlong(e.clientX, e.clientY)
   else eraseCutAlong(w)
@@ -868,16 +1067,20 @@ function eraseWholeAlong(cx: number, cy: number) {
   const from = eraseLast ?? { cx, cy }
   const steps = Math.max(1, Math.ceil(Math.hypot(cx - from.cx, cy - from.cy) / 6))
   for (let s = 1; s <= steps; s++) {
+    // A tela só se redesenha depois: o item apagado ainda está ali embaixo do dedo
     const id = itemAt(from.cx + ((cx - from.cx) * s) / steps, from.cy + ((cy - from.cy) * s) / steps)
-    const it = id ? byId.value.get(id) : null
+    if (!id || erasedInGesture.has(id)) continue
+    const it = byId.value.get(id)
     if (!it) continue
+    erasedInGesture.add(id)
     if (!canEdit(it)) { lockedWarn(it); continue }
     const backup = clone(it)
     erasedNow.push(backup)
-    removeRaw(it.id).catch((err: any) => {
+    removeRaw(it.id).catch(err => {
+      // Não deu (sem permissão, sem conexão depois de tentar de novo): o item volta, com um aviso só
       erasedNow = erasedNow.filter(b => b.id !== backup.id)
-      if (err?.response?.status === 404) return // já não existia: fica apagado mesmo
-      upsert(backup); toast.error('Não foi possível apagar.')
+      upsert(backup)
+      say('error', msgOf(err, 'Não foi possível apagar.'))
     })
   }
 }
@@ -887,6 +1090,7 @@ function eraseCutAlong(w: Pt) {
   const a = eraseLast ? { x: eraseLast.wx, y: eraseLast.wy } : w
   const r = ERASER_R / view.z
   for (const s of strokes.value) {
+    if (savingCuts.has(s.id)) continue // o corte anterior desse traço ainda está sendo salvo
     const pad = r + s.data.width / 2
     const [x0, y0, x1, y1] = strokeBounds.value.get(s.id) ?? bounds(s)
     if (Math.max(a.x, w.x) < x0 - pad || Math.min(a.x, w.x) > x1 + pad || Math.max(a.y, w.y) < y0 - pad || Math.min(a.y, w.y) > y1 + pad) continue
@@ -928,38 +1132,81 @@ function cutPiece(p: number[], a: Pt, b: Pt, rad: number): number[][] | null {
   return out
 }
 
+/** Comprimento de um pedaço de traço. */
+function pieceLen(p: number[]) {
+  let len = 0
+  for (let i = 2; i < p.length; i += 2) len += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1])
+  return len
+}
+/** O servidor guarda até 4000 números por traço: pedaços maiores perdem pontos intermediários. */
+function thinPoints(p: number[], max = 4000) {
+  if (p.length <= max) return p
+  const n = p.length / 2, keep = Math.floor(max / 2) - 1, out: number[] = []
+  for (let k = 0; k < keep; k++) { const i = Math.floor((k * (n - 1)) / keep) * 2; out.push(p[i], p[i + 1]) }
+  out.push(p[p.length - 2], p[p.length - 1])
+  return out
+}
+
+/** Traços cujo corte está sendo salvo agora (a próxima passada não mexe neles até terminar). */
+const savingCuts = new Set<number>()
+let eraseChain: Promise<void> = Promise.resolve()
+
 /** Fim da passada: salva o que foi cortado/apagado e guarda um único "desfazer" para tudo. */
-async function finishErase() {
+function finishErase() {
   eraseLast = null
+  erasedInGesture.clear()
   if (erasedNow.length) {
     const list = erasedNow
     erasedNow = []
     pushUndo(async () => {
-      for (let k = 0; k < list.length; k += 40) await createMany(list.slice(k, k + 40).map(b => ({ type: b.type, data: clone(b.data) })))
+      // Só volta o que de fato sumiu (o que não deu para apagar já voltou sozinho)
+      const back = list.filter(b => !byId.value.has(b.id))
+      for (let k = 0; k < back.length; k += 40) await createMany(back.slice(k, k + 40).map(b => ({ type: b.type, data: clone(b.data) })))
     })
   }
-  const ids = Object.keys(cutting).map(Number)
-  if (!ids.length) return
+  const job = Object.keys(cutting).map(Number).filter(id => !savingCuts.has(id)).map(id => ({ id, pieces: cutting[id] }))
+  if (!job.length) return eraseChain
+  for (const j of job) savingCuts.add(j.id)
+  // Uma passada salva depois da outra (passadas rápidas seguidas não se atropelam)
+  eraseChain = eraseChain.then(() => saveCuts(job)).catch(() => {})
+  return eraseChain
+}
+async function saveCuts(job: { id: number; pieces: number[][] }[]) {
   const before: BoardItemData[] = [], made: number[] = []
-  for (const id of ids) {
-    const it = byId.value.get(id), pieces = cutting[id]
+  let failed = ''
+  for (const { id, pieces: raw } of job) {
+    const it = byId.value.get(id)
+    let backup: BoardItemData | null = null
     try {
       if (!it) continue
-      before.push(clone(it))
-      if (!pieces.length) { await removeRaw(id); continue }
-      await patch(id, { points: pieces[0] }, false, false)
+      backup = clone(it)
+      // Pontinhos soltos que sobraram do corte não viram itens
+      const pieces = raw.filter(p => pieceLen(p) >= 1.5).map(p => thinPoints(p))
+      if (!pieces.length) { await removeRaw(id); before.push(backup); continue }
+      if (!(await patch(id, { points: pieces[0] }, false, false))) continue // alguém já tinha apagado o traço
+      before.push(backup)
       for (let k = 1; k < pieces.length; k += 40) {
         const list = pieces.slice(k, k + 40).map(points => ({ type: 'stroke' as BoardType, data: { points, color: it.data.color, width: it.data.width } }))
         made.push(...(await createMany(list)).map(n => n.id))
       }
-    } catch (err: any) {
-      // Já tinha sido apagado (por outra pessoa ou outra aba): só tira da tela
-      if (err?.response?.status === 404) { removeLocal(id); before.splice(before.findIndex(b => b.id === id), 1) }
-      else toast.error('Não foi possível apagar esse pedaço.')
+    } catch (err) {
+      if (statusOf(err) === 404) {
+        // Já tinha sido apagado (por outra pessoa ou outra aba): só tira da tela
+        gone.add(id); removeLocal(id)
+        const k = before.findIndex(b => b.id === id)
+        if (k >= 0) before.splice(k, 1)
+      } else {
+        // O traço continua inteiro no servidor: volta a aparecer inteiro aqui também
+        if (backup && !before.some(b => b.id === id) && byId.value.has(id)) Object.assign(byId.value.get(id)!.data, { points: backup.data.points })
+        else if (backup && !byId.value.has(id) && !deleting.has(id)) upsert(backup)
+        failed = msgOf(err, 'Não foi possível apagar esse pedaço.')
+      }
     } finally {
       delete cutting[id]
+      savingCuts.delete(id)
     }
   }
+  if (failed) say('error', failed) // um aviso só, mesmo que vários traços tenham falhado
   if (before.length) {
     pushUndo(async () => {
       for (const id of made) if (byId.value.has(id)) await removeRaw(id)
@@ -977,20 +1224,30 @@ async function onUp(e?: PointerEvent) {
     if (pinch || pinchLock) {
       // Ainda com dois dedos (de três): continua a pinça com eles; com um só, espera soltar
       if (touches.size >= 2) startPinch()
-      else pinch = null
+      else endPinch()
       if (!touches.size) pinchLock = false
       return
     }
   }
   if (e && activePointer !== null && e.pointerId !== activePointer) return
   activePointer = null; pan = null
+  const tapped = e?.type === 'pointerup' && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 10 && Date.now() - downAt.t < 350 ? downAt : null
+  downAt = null
   try {
     if (tapCreate) {
       const t = tapCreate
       tapCreate = null
       // Só cria se foi um toque (o dedo não andou)
-      if (e && e.type === 'pointerup' && Math.hypot(e.clientX - t.cx, e.clientY - t.cy) < 12) await createAt(t.t, t.x, t.y)
-    } else if (erasing) { erasing = false; await finishErase() }
+      if (e && e.type === 'pointerup' && Math.hypot(e.clientX - t.cx, e.clientY - t.cy) < 12) {
+        primeKeyboard() // ainda dentro do toque: o teclado do iPhone já sobe para o texto do item novo
+        await createAt(t.t, t.x, t.y)
+      }
+    } else if (eraseArm) {
+      // Toque rápido com a borracha: apaga o que está ali
+      const at = eraseArm
+      eraseArm = null
+      if (e?.type === 'pointerup') { beginErase(at); erasing = false; void finishErase() }
+    } else if (erasing) { erasing = false; void finishErase() }
     else if (resizing.value) {
       const r = resizing.value, it = byId.value.get(r.id)
       resizing.value = null
@@ -1027,15 +1284,25 @@ async function onUp(e?: PointerEvent) {
       penOn.value = false
       if (d.points.length >= 4) {
         try {
-          const { data } = await boardApi.create(projectId, 'stroke', { points: d.points.slice(0, 4000), color: d.color, width: d.width })
+          const data = await board.create('stroke', { points: d.points.slice(0, 4000), color: d.color, width: d.width })
           upsert(data)
           presence.whisper('board', { op: 'upsert', item: data, key: d.key })
           pushUndo(async () => { await removeRaw(data.id) })
         } finally { delete pendingInk[d.key] }
       }
     }
-  } catch (err: any) {
-    toast.error(err?.response?.data?.message ?? 'Não foi possível salvar.')
+  } catch (err) {
+    say('error', msgOf(err, 'Não foi possível salvar.'))
+  }
+  // Toque duplo (dedo) num item: edita o texto
+  if (tapped && e?.pointerType === 'touch' && tool.value === 'move') {
+    const prev = lastTap
+    lastTap = tapped.id ? { id: tapped.id, t: Date.now(), x: tapped.x, y: tapped.y } : null
+    if (prev && tapped.id && prev.id === tapped.id && Date.now() - prev.t < 400 && Math.hypot(prev.x - tapped.x, prev.y - tapped.y) < 30) {
+      lastTap = null
+      const it = byId.value.get(tapped.id)
+      if (it && EDITABLE.has(it.type)) { if (canEdit(it)) void startEdit(it); else lockedWarn(it) }
+    }
   }
 }
 function onLeave() { pan = null; eraseHover.value = null }
@@ -1048,10 +1315,12 @@ function itemAt(cx: number, cy: number): number | null {
   return null
 }
 function onDblClick(e: MouseEvent) {
+  // No toque, o toque duplo é tratado em onUp (e tocar duas vezes no fundo não cria post-it sem querer)
+  if (lastPointerType === 'touch') return
   const id = idOf(targetOf(e)) ?? itemAt(e.clientX, e.clientY)
   if (id) {
     const it = byId.value.get(id)
-    if (it && BOX_TYPES.has(it.type)) { if (canEdit(it)) void startEdit(it); else lockedWarn(it) }
+    if (it && EDITABLE.has(it.type)) { if (canEdit(it)) void startEdit(it); else lockedWarn(it) }
     return
   }
   if (tool.value === 'move') { const w = toWorld(e); void createAt('note', w.x, w.y) }
@@ -1074,20 +1343,205 @@ async function createAt(t: Tool, x: number, y: number) {
     selected.value = it.id
     tool.value = 'move'
     await startEdit(it)
-  } catch (err: any) { toast.error(err?.response?.data?.message ?? 'Não foi possível criar.') }
+  } catch (err) {
+    kbProxy.value?.blur()
+    say('error', msgOf(err, 'Não foi possível criar.'))
+  }
 }
 
 /* ── editar texto, título e listas ──────────────────────────────── */
 const editing = ref<number | null>(null)
 const draft = reactive<{ text: string; title: string; items: { t: string; d: boolean }[] | null }>({ text: '', title: '', items: null })
 async function startEdit(it: BoardItemData) {
+  if (!EDITABLE.has(it.type)) return
+  primeKeyboard()
   if (editing.value && editing.value !== it.id) commitEditing()
   editing.value = it.id
   draft.text = it.data.text ?? ''; draft.title = it.data.title ?? ''
   draft.items = it.data.items ? clone(it.data.items) : null
+  // Celular: antes do teclado subir, traz o item para o alto da tela e num zoom legível
+  if (isMobile.value) frameForEditing(it)
   await nextTick()
-  const host = stage.value?.querySelector<HTMLElement>(`.bd-box[data-id="${it.id}"], .bd-section-head[data-id="${it.id}"]`)
-  host?.querySelector<HTMLElement>('textarea, input')?.focus()
+  const host = editHost(it.id)
+  // preventScroll: quem posiciona é o mural (o iPhone empurrava a tela inteira para cima)
+  host?.querySelector<HTMLElement>('textarea, input')?.focus({ preventScroll: true })
+  if (document.activeElement === kbProxy.value) kbProxy.value?.blur() // não achou o campo: fecha o teclado
+}
+/**
+ * O iPhone só abre o teclado se o campo receber o foco durante o toque. O campo do
+ * item ainda não existe nessa hora (salvando, ou a tela ainda vai se redesenhar):
+ * um campo invisível pega o foco já no toque e passa para o do item logo depois.
+ */
+const kbProxy = ref<HTMLInputElement | null>(null)
+function primeKeyboard() {
+  if (!isMobile.value) return
+  const active = document.activeElement
+  if (active && active !== document.body && stage.value?.contains(active)) return // já tem um campo aberto
+  kbProxy.value?.focus({ preventScroll: true })
+}
+const editHost = (id: number) => stage.value?.querySelector<HTMLElement>(`.bd-box[data-id="${id}"], .bd-section-head[data-id="${id}"]`) ?? null
+/** Termina a edição (botão Pronto do celular). */
+function finishEditing() {
+  const el = document.activeElement as HTMLElement | null
+  if (el && stage.value?.contains(el)) el.blur()
+  commitEditing()
+}
+
+/* ── celular: o teclado não cobre o que está sendo editado ──────────
+   O teclado do iPhone não diminui a tela "de layout", só a parte visível
+   (window.visualViewport). O mural mexe a vista para o item ficar entre o
+   topo e o teclado, e o botão Pronto fica logo acima do teclado. */
+const kb = reactive({ top: 0, bottom: typeof window !== 'undefined' ? window.innerHeight : 800 })
+function readViewport() {
+  const vv = window.visualViewport
+  kb.top = vv?.offsetTop ?? 0
+  kb.bottom = vv ? vv.offsetTop + vv.height : window.innerHeight
+}
+function frameForEditing(it: BoardItemData) {
+  const r = stage.value?.getBoundingClientRect()
+  if (!r) return
+  const b = bounds(it), w = b[2] - b[0]
+  // Zoom em que o texto dá para ler (sem passar da largura da tela)
+  const z = Math.min(1.2, Math.max(view.z, Math.min(1, (r.width - 32) / Math.max(1, w))))
+  view.z = z
+  view.x = r.width / 2 - ((b[0] + b[2]) / 2) * z
+  if (w * z > r.width - 32) view.x = 16 - b[0] * z
+  const top = it.type === 'section' ? b[1] - 20 : b[1]
+  view.y = 76 - top * z // logo abaixo da barra de cima
+}
+function keepEditingVisible() {
+  const id = editing.value, host = id ? editHost(id) : null
+  if (!host || !stage.value) return
+  readViewport()
+  const r = host.getBoundingClientRect(), sw = stage.value.clientWidth
+  const top = kb.top + 70, bottom = kb.bottom - 66 // abaixo da barra de cima, acima do Pronto
+  let dy = 0, dx = 0
+  if (r.top < top || r.height > bottom - top) dy = top - r.top
+  else if (r.bottom > bottom) dy = bottom - r.bottom
+  if (r.width <= sw - 24) { if (r.left < 12) dx = 12 - r.left; else if (r.right > sw - 12) dx = sw - 12 - r.right }
+  view.x += dx; view.y += dy
+}
+let vvFrame = 0
+function onViewport() {
+  readViewport()
+  if (!editing.value || !isMobile.value || vvFrame) return
+  vvFrame = requestAnimationFrame(() => { vvFrame = 0; keepEditingVisible() })
+}
+watch(editing, async id => {
+  if (!isMobile.value) return
+  // Teclado fechou: se o iPhone rolou a página para mostrar o campo, volta ao lugar
+  if (!id) { if (window.scrollY) window.scrollTo(0, 0); return }
+  await nextTick()
+  keepEditingVisible()
+})
+
+/* ── imagens ────────────────────────────────────────────────────── */
+const pickEl = ref<HTMLInputElement | null>(null)
+const camEl = ref<HTMLInputElement | null>(null)
+const uploading = ref(0)
+const dropHint = ref(false)
+/** Onde a próxima imagem escolhida vai entrar (ponto do mural). */
+let imageAt: Pt | null = null
+function pickImage(kind: 'gallery' | 'camera') {
+  closeMore()
+  imageAt = null
+  ;(kind === 'camera' ? camEl : pickEl).value?.click()
+}
+function onPick(e: Event) {
+  const input = e.target as HTMLInputElement
+  const files = [...(input.files ?? [])]
+  input.value = '' // escolher a mesma foto de novo também funciona
+  if (files.length) void addImages(files, imageAt ?? undefined)
+}
+const isImageFile = (f: File) => f.type.startsWith('image/') || /\.(jpe?g|png|gif|webp|heic|heif|bmp)$/i.test(f.name)
+/** Arquivo de imagem → imagem decodificada (ou erro "não abriu"). */
+function loadImage(file: File) {
+  return new Promise<{ img: HTMLImageElement; url: string }>((ok, fail) => {
+    const url = URL.createObjectURL(file), img = new Image()
+    img.onload = () => ok({ img, url })
+    img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('decode')) }
+    img.src = url
+  })
+}
+/**
+ * Reduz no navegador antes de enviar (lado maior até 1600 px, JPEG 0,85): uma foto
+ * do celular de 4 MB vira umas centenas de KB e não estoura o espaço do plano.
+ * Imagens pequenas em formato comum vão como estão (PNG com fundo transparente continua igual).
+ */
+async function shrinkImage(file: File): Promise<{ file: File; w: number; h: number }> {
+  const { img, url } = await loadImage(file)
+  try {
+    const nw = img.naturalWidth, nh = img.naturalHeight
+    if (!nw || !nh) throw new Error('decode')
+    const k = Math.min(1, IMG_MAX_SIDE / Math.max(nw, nh))
+    if (k === 1 && file.size <= 1.5 * 1024 * 1024 && /^image\/(jpeg|png|webp|gif)$/.test(file.type)) return { file, w: nw, h: nh }
+    const w = Math.max(1, Math.round(nw * k)), h = Math.max(1, Math.round(nh * k))
+    const canvas = document.createElement('canvas')
+    canvas.width = w; canvas.height = h
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return { file, w: nw, h: nh }
+    ctx.fillStyle = '#ffffff' // JPEG não tem transparência: fundo branco em vez de preto
+    ctx.fillRect(0, 0, w, h)
+    ctx.drawImage(img, 0, 0, w, h)
+    const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/jpeg', 0.85))
+    if (!blob) return { file, w: nw, h: nh }
+    const name = `${file.name.replace(/\.[^.]+$/, '') || 'imagem'}.jpg`
+    return { file: new File([blob], name, { type: 'image/jpeg' }), w, h }
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+/** Tamanho em que a imagem entra no mural: cabe com folga na tela, no zoom atual. */
+function startSize(w: number, h: number) {
+  const r = stage.value?.getBoundingClientRect()
+  const room = r ? (Math.min(r.width, r.height) * (isMobile.value ? 0.7 : 0.5)) / view.z : 420
+  return scaledImage(w, h, Math.min(1, Math.max(120, Math.min(room, 640)) / Math.max(w, h)))
+}
+async function addImages(files: File[], at?: Pt) {
+  const list = files.filter(isImageFile).slice(0, 6)
+  if (!list.length) { say('error', 'Escolha um arquivo de imagem (JPG, PNG…).'); return }
+  const c = at ?? viewCenter()
+  for (const [k, f] of list.entries()) {
+    uploading.value++
+    try {
+      let prepared: { file: File; w: number; h: number }
+      try { prepared = await shrinkImage(f) } catch { say('error', 'Não deu para abrir essa imagem. Tente uma em JPG ou PNG.'); continue }
+      const { data: file } = await attachmentsApi.upload(projectId, prepared.file, undefined, 'Imagem do mural')
+      const { w, h } = startSize(prepared.w, prepared.h)
+      const it = await create('image', { x: Math.round(c.x - w / 2 + k * 30), y: Math.round(c.y - h / 2 + k * 30), w, h, attachment_id: file.id, url: file.url })
+      setTool('move')
+      selected.value = it.id
+    } catch (err) {
+      say('error', msgOf(err, 'Não foi possível colocar a imagem.'))
+    } finally {
+      uploading.value--
+    }
+  }
+}
+const hasFiles = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files')
+function onDragOver(e: DragEvent) {
+  if (!hasFiles(e)) return
+  e.preventDefault()
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
+  dropHint.value = true
+}
+function onDragLeave(e: DragEvent) {
+  // Só some quando o arquivo sai do mural (e não ao passar por cima de um item)
+  if (!stage.value?.contains(e.relatedTarget as Node | null)) dropHint.value = false
+}
+function onDrop(e: DragEvent) {
+  if (!hasFiles(e)) return
+  e.preventDefault()
+  dropHint.value = false
+  void addImages([...(e.dataTransfer?.files ?? [])], toWorld(e))
+}
+/** Colar (Ctrl+V) uma imagem copiada: entra no meio da tela. */
+function onPaste(e: ClipboardEvent) {
+  if ((e.target as HTMLElement)?.closest?.('input, textarea, [contenteditable]')) return
+  const files = [...(e.clipboardData?.files ?? [])].filter(isImageFile)
+  if (!files.length) return
+  e.preventDefault()
+  void addImages(files)
 }
 /** Salva o que está sendo editado (sem depender do foco sair da caixa). */
 function commitEditing() {
@@ -1102,7 +1556,7 @@ function commitEditing() {
     const cleaned = draft.items.filter((x, k) => x.t.trim() || k === 0).map(x => ({ t: x.t.trim(), d: x.d }))
     if (JSON.stringify(cleaned) !== JSON.stringify(it.data.items)) changes.items = cleaned
   }
-  if (Object.keys(changes).length) void patch(it.id, changes).catch(() => toast.error('Não foi possível salvar o texto.'))
+  if (Object.keys(changes).length) void patch(it.id, changes).catch(err => say('error', msgOf(err, 'Não foi possível salvar o texto.')))
 }
 function addListItem(at?: number) {
   if (!draft.items) draft.items = []
@@ -1120,7 +1574,7 @@ async function toggleItem(it: BoardItemData, k: number) {
   const list = clone(it.data.items ?? [])
   if (!list[k]) return
   list[k].d = !list[k].d
-  try { await patch(it.id, { items: list }) } catch { toast.error('Não foi possível marcar.') }
+  try { await patch(it.id, { items: list }) } catch (err) { say('error', msgOf(err, 'Não foi possível marcar.')) }
 }
 
 /* ── virar tarefa do Kanban ─────────────────────────────────────── */
@@ -1136,8 +1590,8 @@ async function toTask(it: BoardItemData) {
   try {
     const { data } = await tasksApi.create(projectId, { title: title.slice(0, 255), description: description || null, status: 'backlog' })
     await patch(it.id, { task: data.id }, false, false)
-    toast.success(`"${title.slice(0, 40)}" virou tarefa no Kanban!`)
-  } catch { toast.error('Não foi possível criar a tarefa.') }
+    say('success', `"${title.slice(0, 40)}" virou tarefa no Kanban!`)
+  } catch (err) { say('error', msgOf(err, 'Não foi possível criar a tarefa.')) }
 }
 
 /* ── modelos ────────────────────────────────────────────────────── */
@@ -1158,14 +1612,14 @@ async function applyTemplate(t: BoardTemplate) {
     }
     pushUndo(async () => { for (const it of all) await removeRaw(it.id) })
     await nextTick(); fit(all)
-    toast.success(`Modelo "${t.name}" colocado no mural.`)
-  } catch (err: any) { toast.error(err?.response?.data?.message ?? 'Não foi possível usar o modelo.') }
+    say('success', `Modelo "${t.name}" colocado no mural.`)
+  } catch (err) { say('error', msgOf(err, 'Não foi possível usar o modelo.')) }
 }
 
 async function clearAll() {
   const { confirm } = useConfirm()
   if (!(await confirm({ title: 'Limpar o mural?', message: 'Todos os itens do grupo serão apagados.', confirmText: 'Limpar', variant: 'danger' }))) return
-  try { await boardApi.clear(projectId); items.value = []; undoStack.value = []; presence.whisper('board', { op: 'clear' }) } catch { toast.error('Não foi possível limpar o mural.') }
+  try { await boardApi.clear(projectId); items.value = []; undoStack.value = []; presence.whisper('board', { op: 'clear' }) } catch { say('error', 'Não foi possível limpar o mural.') }
 }
 
 /* ── atalhos ────────────────────────────────────────────────────── */
@@ -1192,13 +1646,26 @@ onMounted(async () => {
   document.documentElement.classList.add('board-fullscreen')
   if (isMobile.value) maybeShowPinchHint()
   addEventListener('keydown', onKey)
+  addEventListener('paste', onPaste)
+  window.visualViewport?.addEventListener('resize', onViewport)
+  window.visualViewport?.addEventListener('scroll', onViewport)
+  readViewport()
   tick = window.setInterval(() => { for (const id in remoteCursors) if (Date.now() - remoteCursors[id].at > 8000) delete remoteCursors[id] }, 3000)
   // Abrindo o mural direto: carrega o projeto (membros e quem é líder)
   if (currentProject.value?.id !== projectId) void projectsStore.fetchProject(projectId).catch(() => {})
-  try { items.value = (await boardApi.list(projectId)).data } catch { toast.error('Não foi possível carregar o mural.') } finally { loaded.value = true }
+  try { items.value = await board.list() } catch { say('error', 'Não foi possível carregar o mural.') } finally { loaded.value = true }
   await nextTick(); fit()
 })
-onBeforeUnmount(() => { commitEditing(); removeEventListener('keydown', onKey); clearInterval(tick); clearTimeout(hintTimer) })
+onBeforeUnmount(() => {
+  commitEditing()
+  removeEventListener('keydown', onKey)
+  removeEventListener('paste', onPaste)
+  window.visualViewport?.removeEventListener('resize', onViewport)
+  window.visualViewport?.removeEventListener('scroll', onViewport)
+  cancelAnimationFrame(vvFrame)
+  clearInterval(tick)
+  clearTimeout(hintTimer)
+})
 onUnmounted(() => { document.documentElement.classList.remove('board-fullscreen') })
 </script>
 
@@ -1336,6 +1803,32 @@ onUnmounted(() => { document.documentElement.classList.remove('board-fullscreen'
 .bd-empty strong { color: rgb(var(--ink-strong)); }
 .bd-empty span { display: block; margin-top: 0.3rem; font-size: 12px; color: rgb(var(--d-500)); }
 .bd-online { position: absolute; right: 0.9rem; bottom: 0.9rem; z-index: 5; }
+/* Segurar o dedo numa imagem não abre o menu "salvar imagem" do iPhone */
+.bd-stage { -webkit-touch-callout: none; }
+
+/* Imagens */
+.bd-img {
+  display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 0.6rem; pointer-events: none; user-select: none; -webkit-user-drag: none;
+  background: rgb(var(--d-800)); box-shadow: 0 14px 30px -16px rgb(0 0 0 / 0.6);
+}
+.bd-img-broken {
+  display: grid; place-items: center; width: 100%; height: 100%; padding: 0.5rem; border-radius: 0.6rem; text-align: center; font-size: 13px; font-weight: 600;
+  color: rgb(var(--d-400)); background: rgb(var(--d-800)); border: 2px dashed rgb(var(--d-600));
+}
+.bd-drop {
+  position: absolute; inset: 0.6rem; z-index: 40; display: grid; place-items: center; pointer-events: none; border-radius: 1rem;
+  border: 2px dashed rgb(var(--accent-500)); background: rgb(var(--accent-500) / 0.1);
+}
+.bd-drop span { padding: 0.5rem 1rem; border-radius: 999px; font-size: 14px; font-weight: 700; color: rgb(var(--ink-strong)); background: rgb(var(--d-900) / 0.9); }
+.bd-uploading {
+  position: absolute; left: 50%; top: 4.2rem; translate: -50% 0; z-index: 35; display: inline-flex; align-items: center; gap: 8px; pointer-events: none;
+  padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; color: rgb(var(--ink-strong));
+  background: rgb(var(--d-800) / 0.95); border: 1px solid rgb(var(--d-700)); box-shadow: 0 12px 28px -16px rgb(0 0 0 / 0.7);
+}
+.bd-spin { width: 14px; height: 14px; border-radius: 999px; border: 2px solid rgb(var(--d-600)); border-top-color: rgb(var(--accent-500)); animation: bd-spin 0.8s linear infinite; }
+@keyframes bd-spin { to { transform: rotate(360deg); } }
+/* No computador as cores e as ações ficam numa linha só */
+.bd-act-group { display: contents; }
 :global(html[data-theme="light"] .bd-stage) { background-color: #fbfaff; }
 
 /* ═════════════════════════════════════════════════════════════════
@@ -1350,17 +1843,47 @@ onUnmounted(() => { document.documentElement.classList.remove('board-fullscreen'
 }
 .is-mobile .bd-stage { border: 0; border-radius: 0; }
 .is-mobile .bd-empty { max-width: calc(100% - 3rem); }
-.is-mobile .bd-resize { right: -11px; bottom: -11px; width: 22px; height: 22px; border-radius: 6px; }
+/* Alça de tamanho: sempre do mesmo tamanho na tela (apesar do zoom) e com 44px de área de toque */
+.is-mobile .bd-resize { right: -11px; bottom: -11px; width: 22px; height: 22px; border-radius: 7px; scale: var(--inv, 1); box-shadow: 0 2px 8px rgb(0 0 0 / 0.35); }
+.is-mobile .bd-resize::before { content: ''; position: absolute; inset: -13px; }
+.is-mobile .bd-box.t-image .bd-resize { width: 26px; height: 26px; right: -13px; bottom: -13px; border-radius: 999px; }
+.is-mobile .bd-check { position: relative; }
+.is-mobile .bd-check::after { content: ''; position: absolute; inset: -10px; }
+/* Sem zoom automático do iPhone ao tocar num campo (ele dá zoom em letras menores que 16px) */
+.is-mobile .bd-edit, .is-mobile .bd-item-in, .is-mobile .bd-section-input, .is-mobile .bd-list-title { font-size: 16px; }
 
-/* Ações do item selecionado: no celular, num balão acima da barra */
+/* Ações do item selecionado: no celular, num balão acima da barra (cores em cima, ações embaixo) */
 .is-mobile .bd-actions {
-  left: 50%; top: auto; bottom: var(--bm-above); max-width: calc(100% - 20px); padding: 0.35rem; border-radius: 1.1rem;
-  overflow-x: auto; scrollbar-width: none; touch-action: pan-x; animation: bm-in 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  left: 50%; top: auto; bottom: var(--bm-above); max-width: calc(100% - 20px); padding: 6px; border-radius: 1.2rem;
+  flex-direction: column; align-items: stretch; gap: 4px; animation: bm-in 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.is-mobile .bd-actions::-webkit-scrollbar { display: none; }
-.is-mobile .bd-act { flex: 0 0 auto; height: 40px; min-width: 40px; border-radius: 0.75rem; font-size: 13px; }
-.is-mobile .bd-act.icon { width: 40px; }
-.is-mobile .bd-actions .bd-color.sm { width: 26px; height: 26px; margin: 0 2px; }
+.is-mobile .bd-actions.is-locked { flex-direction: row; align-items: center; }
+.is-mobile .bd-act-group { display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+.is-mobile .bd-act-group::-webkit-scrollbar { display: none; }
+.is-mobile .bd-act-group.colors { justify-content: space-between; padding-bottom: 4px; border-bottom: 1px solid rgb(var(--d-700)); }
+.is-mobile .bd-act-group.colors .bd-sep { display: none; }
+.is-mobile .bd-act-group:not(.colors) { justify-content: center; }
+.is-mobile .bd-act { flex: 0 0 auto; height: 44px; min-width: 44px; padding: 0 0.7rem; border-radius: 0.8rem; font-size: 13.5px; }
+.is-mobile .bd-act.icon { width: 44px; padding: 0; }
+.is-mobile .bd-act svg { width: 19px; height: 19px; }
+.is-mobile .bd-owner { min-height: 44px; }
+.is-mobile .bd-actions .bd-color.sm {
+  flex: 0 0 auto; width: 44px; height: 44px; padding: 9px; border: 0; box-shadow: none; transform: none;
+  background-clip: content-box !important;
+}
+.is-mobile .bd-actions .bd-color.sm.on { outline: 2px solid rgb(var(--ink-strong)); outline-offset: -6px; }
+
+/* Imagem enviando: logo abaixo da barra de cima */
+.is-mobile .bd-uploading { top: calc(var(--bm-top) + 56px); }
+
+.bd-kb-proxy { position: fixed; left: 0; top: 30%; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; pointer-events: none; }
+
+/* Botão Pronto, logo acima do teclado */
+.bm-done {
+  position: absolute; right: 12px; z-index: 45; min-width: 88px; height: 44px; padding: 0 18px; border-radius: 999px;
+  font-size: 15px; font-weight: 800; color: #fff; background: linear-gradient(135deg, rgb(var(--accent-500)), #ff5fa2);
+  box-shadow: 0 12px 26px -12px #ff5fa2; animation: bm-in 0.2s ease-out;
+}
 
 /* Topo: voltar, quem está online, desfazer */
 .bm-top {
@@ -1393,7 +1916,7 @@ onUnmounted(() => { document.documentElement.classList.remove('board-fullscreen'
   box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.75);
 }
 .bm-tool {
-  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; color: rgb(var(--d-300));
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 15px; color: rgb(var(--d-300));
   transition: transform 0.15s, background-color 0.2s, color 0.2s;
 }
 .bm-tool:active { transform: scale(0.9); }
@@ -1401,19 +1924,19 @@ onUnmounted(() => { document.documentElement.classList.remove('board-fullscreen'
 
 /* Balão de cores / forma / borracha */
 .bm-balloon {
-  position: absolute; left: 50%; bottom: var(--bm-above); translate: -50% 0; z-index: 31; max-width: calc(100% - 20px);
-  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 24px;
+  position: absolute; left: 50%; bottom: var(--bm-above); translate: -50% 0; z-index: 31; max-width: calc(100% - 16px);
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px; border-radius: 26px;
   background: rgb(var(--d-900) / 0.94); border: 1px solid rgb(var(--d-700)); backdrop-filter: blur(16px);
   box-shadow: 0 16px 36px -18px rgb(0 0 0 / 0.75); animation: bm-in 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .bm-balloon.b-eraser { flex-direction: row; gap: 4px; padding: 5px; }
-.bm-row { display: flex; align-items: center; gap: 2px; }
-.bm-swatch { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; }
-.bm-swatch i { width: 22px; height: 22px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); transition: transform 0.15s, box-shadow 0.15s; }
+.bm-row { display: flex; align-items: center; gap: 0; }
+.bm-swatch { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; }
+.bm-swatch i { width: 26px; height: 26px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); transition: transform 0.15s, box-shadow 0.15s; }
 .bm-swatch.on i { transform: scale(1.05); box-shadow: 0 0 0 2px rgb(var(--d-900)), 0 0 0 4px rgb(var(--ink-strong)); }
-.bm-shape { display: grid; place-items: center; width: 44px; height: 36px; border-radius: 12px; color: rgb(var(--d-300)); }
+.bm-shape { display: grid; place-items: center; width: 52px; height: 44px; border-radius: 13px; color: rgb(var(--d-300)); }
 .bm-shape.on, .bm-pill.on { color: #fff; background: rgb(var(--accent-500) / 0.55); }
-.bm-pill { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: rgb(var(--d-300)); }
+.bm-pill { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; white-space: nowrap; border-radius: 999px; font-size: 13px; font-weight: 700; color: rgb(var(--d-300)); }
 .bm-pill svg { width: 18px; height: 18px; }
 
 /* Painel "…" */
@@ -1447,6 +1970,8 @@ onUnmounted(() => { document.documentElement.classList.remove('board-fullscreen'
 }
 .bm-tpls { display: grid; gap: 6px; }
 .bm-tpls .bd-tpl { min-height: 52px; }
+.bm-img { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.bm-img .bm-line { justify-content: center; }
 
 @keyframes bm-in { from { opacity: 0; transform: translateY(8px) scale(0.96); } }
 .bm-pop-enter-active { transition: opacity 0.2s, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }

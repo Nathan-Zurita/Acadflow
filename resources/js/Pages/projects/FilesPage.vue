@@ -89,6 +89,8 @@
           <span class="fm-thumb" :class="thumbKind(a)">
             <img v-if="isImage(a)" :src="a.url" :alt="''" loading="lazy" />
             <template v-else>{{ thumbLabel(a) }}</template>
+            <!-- PDF: a sigla fica até a página 1 ficar pronta (e volta sozinha se falhar) -->
+            <PdfThumb v-if="isPdf(a)" :src="attachmentsApi.viewUrl(projectId, a.id)" :size="a.size" />
           </span>
           <span class="fm-info">
             <b>{{ a.name }}</b>
@@ -119,8 +121,12 @@
             class="w-full h-full object-cover" />
           <video v-else-if="isVideo(a)" :src="a.url" controls preload="metadata"
             class="w-full h-full object-contain bg-black" />
-          <iframe v-else-if="isPdf(a)" :src="`${a.url}#toolbar=0&navpanes=0&view=FitH`"
-            class="w-full h-full bg-white" :title="`Pré-visualização de ${a.name}`" loading="lazy" />
+          <template v-else-if="isPdf(a)">
+            <div class="w-14 h-14 rounded-xl flex items-center justify-center" :class="fileIconBg(a.mime_type)">
+              <span class="text-sm font-bold" :class="fileIconColor(a.mime_type)">PDF</span>
+            </div>
+            <PdfThumb :src="attachmentsApi.viewUrl(projectId, a.id)" :size="a.size" />
+          </template>
           <div v-else class="w-14 h-14 rounded-xl flex items-center justify-center" :class="fileIconBg(a.mime_type)">
             <span class="text-sm font-bold" :class="fileIconColor(a.mime_type)">{{ fileExt(a.name) }}</span>
           </div>
@@ -225,6 +231,40 @@
       <input ref="galleryInput" type="file" accept="image/*" class="fm-hidden-input" tabindex="-1" aria-hidden="true" @change="onMobilePick($event, false)" />
       <input ref="anyInput" type="file" class="fm-hidden-input" tabindex="-1" aria-hidden="true" @change="onMobilePick($event, false)" />
     </div>
+  </Teleport>
+
+  <!-- Celular: passo rápido entre escolher o arquivo e enviar (nome já sugerido) -->
+  <Teleport to="body">
+    <Transition name="fm-fade">
+      <div v-if="pick" class="fm-sheet-bg" @click="cancelPick" />
+    </Transition>
+    <Transition name="fm-rise">
+      <form v-if="pick" class="fm-sheet" :style="{ bottom: `${keyboard}px` }" role="dialog" aria-modal="true" aria-label="Enviar arquivo" @submit.prevent="sendPick">
+        <span class="fm-sheet-handle" aria-hidden="true" />
+        <div class="fm-sheet-file">
+          <span class="fm-sheet-thumb" :class="pick.kind">
+            <img v-if="pick.preview" :src="pick.preview" alt="" />
+            <template v-else>{{ pick.label }}</template>
+          </span>
+          <span class="fm-sheet-meta">
+            <b>{{ pick.file.name }}</b>
+            <span>{{ formatSize(pick.file.size) }}</span>
+          </span>
+        </div>
+        <label class="fm-sheet-label" for="fm-pick-name">Nome do arquivo</label>
+        <input
+          id="fm-pick-name" ref="pickNameEl" v-model="pickName" class="fm-sheet-input" maxlength="200"
+          autocomplete="off" autocapitalize="sentences" enterkeyhint="send" @focus="selectPickName"
+        >
+        <div class="fm-sheet-btns">
+          <button type="button" class="fm-sheet-cancel" :disabled="uploading" @click="cancelPick">Cancelar</button>
+          <button type="submit" class="fm-sheet-send" :disabled="uploading">
+            <span v-if="uploading" class="fm-spin fm-spin-w" aria-hidden="true" />
+            {{ uploading ? 'Enviando...' : 'Enviar' }}
+          </button>
+        </div>
+      </form>
+    </Transition>
   </Teleport>
 
   <!-- Upload Modal -->
@@ -339,6 +379,7 @@ import { useToast } from '@/composables/useToast'
 import { undoableDelete } from '@/composables/useUndoDelete'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import PdfThumb from '@/components/files/PdfThumb.vue'
 import type { Attachment } from '@/types'
 
 const route = useRoute()
@@ -461,7 +502,7 @@ async function handleUpload() {
   if (fileInput.value) fileInput.value.value = ''
 }
 
-/* ── Celular: Câmera / Galeria / Arquivo enviam direto ── */
+/* ── Celular: Câmera / Galeria / Arquivo (passam pelo painel de nome antes de enviar) ── */
 const cameraInput = ref<HTMLInputElement | null>(null)
 const galleryInput = ref<HTMLInputElement | null>(null)
 const anyInput = ref<HTMLInputElement | null>(null)
@@ -472,13 +513,85 @@ function cameraName() {
   return `Foto ${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()} ${p(d.getHours())}h${p(d.getMinutes())}`
 }
 
-async function onMobilePick(e: Event, fromCamera: boolean) {
+/* Depois de escolher/tirar a foto: painel de baixo com miniatura, nome sugerido
+   (todo selecionado, para trocar digitando ou só tocar em Enviar), Cancelar e Enviar. */
+type Pick = { file: File; preview: string; kind: string; label: string }
+const pick = shallowRef<Pick | null>(null)
+const pickName = ref('')
+const pickNameEl = ref<HTMLInputElement | null>(null)
+
+function stripExt(name: string) {
+  const i = name.lastIndexOf('.')
+  return i > 0 ? name.slice(0, i) : name
+}
+
+function onMobilePick(e: Event, fromCamera: boolean) {
   const input = e.target as HTMLInputElement
   const f = input.files?.[0]
   input.value = ''
   if (!f || uploading.value) return
-  await uploadFile(f, fromCamera ? cameraName() : undefined)
+  const like = { name: f.name, mime_type: f.type || '' } as Attachment
+  if (pick.value?.preview) URL.revokeObjectURL(pick.value.preview)
+  pick.value = {
+    file: f,
+    preview: f.type.startsWith('image/') ? URL.createObjectURL(f) : '',
+    kind: thumbKind(like),
+    label: thumbLabel(like),
+  }
+  pickName.value = fromCamera ? cameraName() : stripExt(f.name)
+  void nextTick(() => {
+    // O iPhone só abre o teclado com toque; mesmo assim o campo já fica focado
+    // e, ao tocar nele, o texto todo é selecionado (selectPickName).
+    pickNameEl.value?.focus({ preventScroll: true })
+    pickNameEl.value?.select()
+  })
 }
+
+function selectPickName() {
+  const el = pickNameEl.value
+  if (!el) return
+  // iOS posiciona o cursor depois do focus: seleciona no quadro seguinte
+  requestAnimationFrame(() => { try { el.setSelectionRange(0, el.value.length) } catch { el.select() } })
+}
+
+function closePick() {
+  if (pick.value?.preview) URL.revokeObjectURL(pick.value.preview)
+  pick.value = null
+  pickName.value = ''
+}
+function cancelPick() { if (!uploading.value) closePick() }
+
+async function sendPick() {
+  const p = pick.value
+  if (!p || uploading.value) return
+  pickNameEl.value?.blur()
+  // O servidor já põe a extensão: se a pessoa digitou ".pdf" no fim, não duplica
+  const ext = p.file.name.includes('.') ? p.file.name.split('.').pop()!.toLowerCase() : ''
+  let name = pickName.value.trim()
+  if (ext && name.toLowerCase().endsWith(`.${ext}`)) name = name.slice(0, -(ext.length + 1)).trim()
+  const ok = await uploadFile(p.file, name || undefined)
+  if (ok) closePick()
+}
+
+// iPhone: o teclado cobre o que está fixo embaixo; o painel sobe junto com ele
+const keyboard = ref(0)
+function onViewport() {
+  const vv = window.visualViewport
+  keyboard.value = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0
+}
+watch(() => !!pick.value, open => {
+  const vv = window.visualViewport
+  if (!vv) return
+  if (open) { vv.addEventListener('resize', onViewport); vv.addEventListener('scroll', onViewport); onViewport() }
+  else { vv.removeEventListener('resize', onViewport); vv.removeEventListener('scroll', onViewport); keyboard.value = 0 }
+})
+onBeforeUnmount(() => {
+  window.visualViewport?.removeEventListener('resize', onViewport)
+  window.visualViewport?.removeEventListener('scroll', onViewport)
+  if (pick.value?.preview) URL.revokeObjectURL(pick.value.preview)
+})
+// Virou computador com o painel aberto: fecha (lá o envio é pela janela de upload)
+watch(isMobile, m => { if (!m && !uploading.value) closePick() })
 
 function deleteFile(id: number) {
   const index = attachments.value.findIndex(a => a.id === id)
@@ -615,7 +728,7 @@ onBeforeUnmount(() => shelf.value?.destroy())
 .fm-card { position: relative; overflow: hidden; border-radius: 16px; background: rgb(var(--d-800)); border: 1px solid rgb(var(--d-700)); }
 .fm-open { display: block; width: 100%; text-align: left; transition: transform 0.15s; }
 .fm-open:active { transform: scale(0.98); }
-.fm-thumb { display: grid; place-items: center; height: 92px; overflow: hidden; font-size: 14px; font-weight: 800; letter-spacing: 0.04em; color: rgb(var(--d-300)); background: rgb(var(--d-900)); }
+.fm-thumb { position: relative; display: grid; place-items: center; height: 92px; overflow: hidden; font-size: 14px; font-weight: 800; letter-spacing: 0.04em; color: rgb(var(--d-300)); background: rgb(var(--d-900)); }
 .fm-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .fm-thumb.img { background: linear-gradient(135deg, rgb(245 158 11 / 0.33), rgb(255 95 162 / 0.27)); }
 .fm-thumb.pdf { background: rgb(239 68 68 / 0.2); color: #fca5a5; }
@@ -657,4 +770,58 @@ onBeforeUnmount(() => shelf.value?.destroy())
 .fm-progress-bar i { position: absolute; top: 0; bottom: 0; width: 40%; border-radius: 9px; background: linear-gradient(90deg, #7b4dff, #ff5fa2); animation: fm-indet 1.1s ease-in-out infinite; }
 @keyframes fm-indet { from { left: -40%; } to { left: 100%; } }
 .fm-hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
+
+/* Painel "nome do arquivo" (celular): acima da barra do app, sobe com o teclado */
+.fm-sheet-bg { position: fixed; inset: 0; z-index: 61; background: rgb(0 0 0 / 0.5); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.fm-sheet {
+  position: fixed; left: 0; right: 0; z-index: 62; max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;
+  padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0;
+  background: rgb(var(--d-900)); border: 1px solid rgb(var(--d-700)); border-bottom: 0; box-shadow: 0 -20px 60px -20px rgb(0 0 0 / 0.6);
+  transition: bottom 0.2s ease-out;
+}
+.fm-sheet-handle { justify-self: center; width: 40px; height: 5px; border-radius: 999px; background: rgb(var(--d-600)); }
+.fm-sheet-file { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.fm-sheet-thumb {
+  flex: none; display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border-radius: 14px;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.04em; color: rgb(var(--d-300)); background: rgb(var(--d-800));
+}
+.fm-sheet-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.fm-sheet-thumb.pdf { background: rgb(239 68 68 / 0.2); color: #fca5a5; }
+.fm-sheet-thumb.doc { background: rgb(14 165 233 / 0.2); color: #7dd3fc; }
+.fm-sheet-thumb.xls { background: rgb(34 197 94 / 0.2); color: #86efac; }
+.fm-sheet-thumb.ppt { background: rgb(245 158 11 / 0.2); color: #fcd34d; }
+.fm-sheet-thumb.vid { background: rgb(123 77 255 / 0.22); color: #c4b5fd; }
+:global(html[data-theme="light"] .fm-sheet-thumb.pdf) { color: #dc2626; }
+:global(html[data-theme="light"] .fm-sheet-thumb.doc) { color: #0284c7; }
+:global(html[data-theme="light"] .fm-sheet-thumb.xls) { color: #16a34a; }
+:global(html[data-theme="light"] .fm-sheet-thumb.ppt) { color: #d97706; }
+:global(html[data-theme="light"] .fm-sheet-thumb.vid) { color: #6d28d9; }
+.fm-sheet-meta { display: grid; min-width: 0; gap: 2px; }
+.fm-sheet-meta b { font-size: 13.5px; font-weight: 700; color: rgb(var(--ink-strong)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fm-sheet-meta span { font-size: 12px; font-weight: 600; color: rgb(var(--d-400)); }
+.fm-sheet-label { margin-top: 2px; font-size: 12.5px; font-weight: 700; color: rgb(var(--d-400)); }
+/* 16px: o iPhone não dá zoom ao focar */
+.fm-sheet-input {
+  width: 100%; min-height: 48px; padding: 0 14px; border-radius: 14px; font-size: 16px; font-weight: 600;
+  color: rgb(var(--ink-strong)); background: rgb(var(--d-800)); border: 1px solid rgb(var(--d-700)); outline: 0;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.fm-sheet-input:focus { border-color: rgb(var(--accent-500)); box-shadow: 0 0 0 3px rgb(var(--accent-500) / 0.2); }
+.fm-sheet-btns { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin-top: 2px; }
+.fm-sheet-btns button {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border-radius: 16px; font-size: 14.5px; font-weight: 800;
+  -webkit-tap-highlight-color: transparent; transition: transform 0.15s, opacity 0.2s;
+}
+.fm-sheet-btns button:active { transform: scale(0.97); }
+.fm-sheet-btns button:disabled { opacity: 0.6; }
+.fm-sheet-cancel { color: rgb(var(--ink-strong)); background: rgb(var(--d-800)); border: 1px solid rgb(var(--d-700)); }
+.fm-sheet-send { color: #fff; background: linear-gradient(135deg, #7b4dff, #ff5fa2); box-shadow: 0 14px 28px -14px #ff5fa2; }
+.fm-spin-w { border-color: rgb(255 255 255 / 0.35); border-top-color: #fff; }
+.fm-fade-enter-active, .fm-fade-leave-active { transition: opacity 0.25s; }
+.fm-fade-enter-from, .fm-fade-leave-to { opacity: 0; }
+.fm-rise-enter-active, .fm-rise-leave-active { transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.fm-rise-enter-from, .fm-rise-leave-to { transform: translateY(100%); }
+@media (prefers-reduced-motion: reduce) {
+  .fm-rise-enter-active, .fm-rise-leave-active, .fm-fade-enter-active, .fm-fade-leave-active { transition: none; }
+}
 </style>
