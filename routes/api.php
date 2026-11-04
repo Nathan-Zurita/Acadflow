@@ -51,6 +51,7 @@ Route::middleware(['auth:sanctum', 'verified', 'log.access'])->group(function ()
     Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
     Route::delete('notifications', [NotificationController::class, 'clearAll'])->name('notifications.clear');
+    Route::delete('notifications/{notification}', [NotificationController::class, 'destroy'])->name('notifications.destroy');
 
     // Planos & assinaturas (ASAAS)
     Route::get('plans', [SubscriptionController::class, 'index'])->name('plans.index');

@@ -1672,7 +1672,7 @@ onUnmounted(() => { document.documentElement.classList.remove('board-fullscreen'
 <style scoped>
 .bd-wrap { position: relative; height: calc(100vh - 7.5rem); min-height: 30rem; }
 .bd-stage {
-  position: absolute; inset: 0; overflow: hidden; border-radius: 1.25rem; border: 1px solid rgb(var(--d-700) / 0.8); touch-action: none;
+  position: absolute; inset: 0; overflow: hidden; isolation: isolate; /* cursores dos colegas (z alto) não passam por cima do topo do app */ border-radius: 1.25rem; border: 1px solid rgb(var(--d-700) / 0.8); touch-action: none;
   background-color: rgb(var(--d-900)); background-image: radial-gradient(circle, rgb(var(--d-600) / 0.55) 1.1px, transparent 1.3px);
   cursor: grab;
 }

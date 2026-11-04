@@ -65,3 +65,18 @@ test('user cannot mark another user notification as read', function () {
         ->postJson("/api/notifications/{$notification->id}/read")
         ->assertStatus(403);
 });
+
+test('user can delete one notification but not someone else\'s', function () {
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+    $mine = Notification::create(['user_id' => $user->id, 'type' => 'test', 'title' => 'A', 'message' => 'msg']);
+    $keep = Notification::create(['user_id' => $user->id, 'type' => 'test', 'title' => 'B', 'message' => 'msg']);
+    $theirs = Notification::create(['user_id' => $other->id, 'type' => 'test', 'title' => 'C', 'message' => 'msg']);
+
+    $this->actingAs($user)->deleteJson("/api/notifications/{$mine->id}")->assertOk();
+    $this->actingAs($user)->deleteJson("/api/notifications/{$theirs->id}")->assertForbidden();
+
+    expect(Notification::find($mine->id))->toBeNull()
+        ->and(Notification::find($keep->id))->not->toBeNull()
+        ->and(Notification::find($theirs->id))->not->toBeNull();
+});

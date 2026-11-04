@@ -28,7 +28,8 @@
 
     <!-- Resumo do dia -->
     <section v-if="totalToday > 0 || !today?.deliveries.length" class="td-day">
-      <div class="td-ring" :style="{ '--p': ringPct }">
+      <!-- Verde quando não sobra nada para hoje -->
+      <div class="td-ring" :class="{ clear: !loading && (!totalToday || doneToday >= totalToday) }" :style="{ '--p': ringPct }">
         <b v-if="totalToday">{{ doneToday }}/{{ totalToday }}</b>
         <svg v-else-if="!loading" class="td-ok" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" /></svg>
       </div>
@@ -267,6 +268,8 @@ onMounted(async () => {
 }
 .td-ring { --p: 0; position: relative; flex: none; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: conic-gradient(#ff5fa2 calc(var(--p) * 1%), rgb(255 255 255 / 0.12) 0); transition: --p 0.6s; }
 .td-ring::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: rgb(var(--d-900)); }
+.td-ring.clear { background: conic-gradient(#22c55e calc(var(--p) * 1%), rgb(255 255 255 / 0.12) 0); box-shadow: 0 0 24px -6px rgb(34 197 94 / 0.55); }
+.td-ring.clear .td-ok { stroke: #22c55e; }
 .td-ok { position: relative; width: 28px; height: 28px; fill: none; stroke: #ff5fa2; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .td-ring b { position: relative; font-family: "Bricolage Grotesque", Geist, sans-serif; font-size: 19px; font-weight: 800; color: rgb(var(--ink-strong)); }
 .td-day p { font-size: 13.5px; line-height: 1.4; color: rgb(var(--d-300)); }

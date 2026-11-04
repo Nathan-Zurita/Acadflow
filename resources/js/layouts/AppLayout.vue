@@ -74,7 +74,7 @@
     <div class="relative z-10 flex-1 flex flex-col min-w-0 overflow-hidden">
       <!-- Topbar -->
       <!-- No celular o topo some: busca, tema, avisos e sair ficam nas abas Avisos e Você -->
-      <header class="hidden lg:flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-3.5 bg-dark-900/70 backdrop-blur-md border-b border-dark-700/60 flex-shrink-0">
+      <header class="relative z-40 hidden lg:flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-3.5 bg-dark-900/70 backdrop-blur-md border-b border-dark-700/60 flex-shrink-0">
         <button aria-label="Abrir menu" @click="sidebarOpen = !sidebarOpen" class="lg:hidden p-2 rounded-lg hover:bg-dark-700">
           <svg class="w-5 h-5 text-dark-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />

@@ -47,6 +47,18 @@ class NotificationController extends Controller
         return response()->json(['message' => 'Todas marcadas como lidas.']);
     }
 
+    /** Apaga uma notificação (só a própria pessoa). */
+    public function destroy(Request $request, Notification $notification): JsonResponse
+    {
+        if ($notification->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Não autorizado.'], 403);
+        }
+
+        $notification->delete();
+
+        return response()->json(['message' => 'Notificação apagada.']);
+    }
+
     /** Apaga todas as notificações do usuário. */
     public function clearAll(Request $request): JsonResponse
     {

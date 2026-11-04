@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { notificationsApi, type AppNotification } from '@/api/notifications'
+import { undoableDelete } from '@/composables/useUndoDelete'
 
 export const useNotificationsStore = defineStore('notifications', () => {
   const items  = ref<AppNotification[]>([])
@@ -58,5 +59,39 @@ export const useNotificationsStore = defineStore('notifications', () => {
     unread.value = 0
   }
 
-  return { items, unread, hasUnread, fetch, onIncoming, addIncoming, markRead, markAllRead, clearAll }
+  /** Tira um aviso da lista com "Desfazer"; o servidor só apaga quando o aviso some. */
+  function removeOne(id: number) {
+    const idx = items.value.findIndex(i => i.id === id)
+    if (idx < 0) return
+    const item = items.value[idx]
+    undoableDelete({
+      message: 'Aviso apagado.',
+      remove: () => {
+        items.value = items.value.filter(i => i.id !== id)
+        if (!item.read_at) unread.value = Math.max(0, unread.value - 1)
+      },
+      restore: () => {
+        if (items.value.some(i => i.id === id)) return
+        items.value.splice(Math.min(idx, items.value.length), 0, item)
+        if (!item.read_at) unread.value++
+      },
+      commit: () => notificationsApi.remove(id),
+      error: 'Não deu para apagar o aviso.',
+    })
+  }
+
+  /** Limpa todos com "Desfazer" (em vez de perguntar "tem certeza?"). */
+  function clearAllUndoable() {
+    const before = [...items.value], unreadBefore = unread.value
+    if (!before.length) return
+    undoableDelete({
+      message: 'Avisos limpos.',
+      remove: () => { items.value = []; unread.value = 0 },
+      restore: () => { items.value = before; unread.value = unreadBefore },
+      commit: () => notificationsApi.clearAll(),
+      error: 'Não deu para limpar os avisos.',
+    })
+  }
+
+  return { items, unread, hasUnread, fetch, onIncoming, addIncoming, markRead, markAllRead, clearAll, removeOne, clearAllUndoable }
 })

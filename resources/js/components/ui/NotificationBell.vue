@@ -86,7 +86,7 @@
 
           <div
             v-for="n in store.items" :key="n.id"
-            class="flex items-start gap-3 px-4 py-3 border-b border-dark-700/40 last:border-0 transition-colors"
+            class="group relative flex items-start gap-3 px-4 py-3 border-b border-dark-700/40 last:border-0 transition-colors"
             :class="[
               n.type === 'project_invitation' ? 'cursor-default' : 'hover:bg-dark-700/60 cursor-pointer',
               { 'bg-accent-500/5': !n.read_at }
@@ -132,6 +132,13 @@
               <p class="text-[10px] text-dark-600 mt-1">{{ timeAgo(n.created_at) }}</p>
             </div>
             <div v-if="!n.read_at && n.type !== 'project_invitation'" class="w-2 h-2 rounded-full bg-accent-500 flex-shrink-0 mt-1.5" />
+            <button
+              type="button" aria-label="Apagar aviso" title="Apagar"
+              class="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-md text-dark-500 opacity-0 transition hover:bg-dark-600 hover:text-red-400 focus:opacity-100 group-hover:opacity-100"
+              @click.stop="store.removeOne(n.id)"
+            >
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
           </div>
         </div>
       </div>
@@ -147,7 +154,6 @@ import { useNotificationsStore } from '@/stores/notifications'
 import { usePolling } from '@/composables/usePolling'
 import { useBrowserNotifications } from '@/composables/useBrowserNotifications'
 import { useToast } from '@/composables/useToast'
-import { useConfirm } from '@/composables/useConfirm'
 import type { AppNotification } from '@/api/notifications'
 import { useTimeAgo } from '@/composables/useTimeAgo'
 import { projectInvitationsApi } from '@/api/projects'
@@ -156,7 +162,6 @@ import Icon from '@/components/ui/Icon.vue'
 const store  = useNotificationsStore()
 const router = useRouter()
 const toast  = useToast()
-const { confirm } = useConfirm()
 const { supported, permission, requestPermission } = useBrowserNotifications()
 const open   = ref(false)
 const containerRef = ref<HTMLElement | null>(null)
@@ -181,14 +186,9 @@ onClickOutside(containerRef, () => { open.value = false })
 
 function toggle() { open.value = !open.value }
 
-async function clearAll() {
-  if (!await confirm({ title: 'Limpar notificações', message: 'Limpar todas as notificações? Esta ação não pode ser desfeita.', confirmText: 'Limpar', variant: 'danger' })) return
-  try {
-    await store.clearAll()
-    toast.success('Notificações limpas.')
-  } catch {
-    toast.error('Erro ao limpar notificações.')
-  }
+// Limpar com "Desfazer" por 5 s em vez de perguntar "tem certeza?"
+function clearAll() {
+  store.clearAllUndoable()
 }
 
 function handleClick(n: AppNotification) {

@@ -15,4 +15,5 @@ export const notificationsApi = {
   markRead: (id: number) => api.post<AppNotification>(`/notifications/${id}/read`),
   markAllRead: () => api.post('/notifications/read-all'),
   clearAll: () => api.delete('/notifications'),
+  remove: (id: number) => api.delete(`/notifications/${id}`),
 }

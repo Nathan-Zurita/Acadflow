@@ -2,8 +2,12 @@
   <div class="nt">
     <header class="nt-top">
       <h1 class="font-display">Avisos</h1>
-      <button v-if="notif.unread" type="button" class="nt-read" @click="notif.markAllRead()">Marcar todos como lidos</button>
+      <div class="nt-top-acts">
+        <button v-if="notif.unread" type="button" class="nt-read" @click="notif.markAllRead()">Marcar como lidos</button>
+        <button v-if="notif.items.length" type="button" class="nt-clear" @click="notif.clearAllUndoable()">Limpar tudo</button>
+      </div>
     </header>
+    <p v-if="notif.items.length" class="nt-tip">Arraste um aviso para a esquerda para apagar.</p>
 
     <div v-if="loading && !notif.items.length" class="nt-skel"><span v-for="i in 5" :key="i" /></div>
 
@@ -19,10 +23,14 @@
       <section v-for="g in grouped" :key="g.label">
         <h2 class="nt-h">{{ g.label }}</h2>
         <TransitionGroup name="nt-list" tag="div" class="nt-list">
+          <SwipeRow v-for="n in g.items" :key="n.id" :can-right="false" left-label="Apagar" @left="notif.removeOne(n.id)">
           <article
-            v-for="n in g.items" :key="n.id" class="nt-item" :class="{ unread: !n.read_at }"
+            class="nt-item" :class="{ unread: !n.read_at }"
             role="button" tabindex="0" @click="open(n)" @keydown.enter="open(n)"
           >
+            <button type="button" class="nt-x" aria-label="Apagar aviso" @click.stop="notif.removeOne(n.id)">
+              <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
             <span class="nt-ic" :style="{ '--c': look(n).color }" v-html="look(n).icon" />
             <div class="nt-body">
               <p class="nt-title">{{ n.title }}</p>
@@ -44,6 +52,7 @@
             </div>
             <span v-if="!n.read_at" class="nt-dot" aria-label="Não lido" />
           </article>
+          </SwipeRow>
         </TransitionGroup>
       </section>
     </template>
@@ -57,6 +66,7 @@ import { tasksApi } from '@/api/projects'
 import type { AppNotification } from '@/api/notifications'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useToast } from '@/composables/useToast'
+import SwipeRow from '@/components/mobile/SwipeRow.vue'
 
 /**
  * Avisos (aba do celular, também abre no computador): agrupados por dia e
@@ -157,10 +167,17 @@ onMounted(async () => {
 .nt-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .nt-top h1 { font-size: 34px; font-weight: 800; line-height: 1.05; color: rgb(var(--ink-strong)); }
 .nt-read { padding: 6px 2px; font-size: 13px; font-weight: 700; color: rgb(var(--accent-400)); }
+.nt-top-acts { display: flex; gap: 14px; }
+.nt-clear { padding: 6px 2px; font-size: 13px; font-weight: 700; color: rgb(var(--d-400)); }
+.nt-clear:active { color: #ef4444; }
+.nt-tip { margin: 0 4px; font-size: 12px; color: rgb(var(--d-500)); }
+.nt-x { position: absolute; top: 6px; right: 6px; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; color: rgb(var(--d-500)); -webkit-tap-highlight-color: transparent; }
+.nt-x:active { background: rgb(var(--d-800)); color: rgb(var(--ink-strong)); }
+.nt-x svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .nt-h { margin: 16px 4px 8px; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--d-500)); }
 .nt-list { display: grid; gap: 8px; }
 .nt-item {
-  position: relative; display: flex; gap: 12px; padding: 12px; border-radius: 18px; cursor: pointer;
+  position: relative; display: flex; gap: 12px; padding: 12px 38px 12px 12px; border-radius: 18px; cursor: pointer;
   background: rgb(var(--d-900)); border: 1px solid rgb(var(--d-700) / 0.9); -webkit-tap-highlight-color: transparent;
 }
 .nt-item:active { background: rgb(var(--d-800)); }
@@ -171,7 +188,7 @@ onMounted(async () => {
 .nt-title { font-size: 14px; font-weight: 800; color: rgb(var(--ink-strong)); }
 .nt-msg { margin-top: 2px; font-size: 13px; line-height: 1.4; color: rgb(var(--d-300)); }
 .nt-body time { display: block; margin-top: 4px; font-size: 11.5px; color: rgb(var(--d-500)); }
-.nt-dot { position: absolute; top: 14px; right: 12px; width: 8px; height: 8px; border-radius: 99px; background: #ff5fa2; box-shadow: 0 0 8px #ff5fa2; }
+.nt-dot { position: absolute; top: 46px; right: 16px; width: 8px; height: 8px; border-radius: 99px; background: #ff5fa2; box-shadow: 0 0 8px #ff5fa2; }
 .nt-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .nt-btn { min-height: 40px; padding: 0 16px; border-radius: 12px; font-size: 13.5px; font-weight: 800; color: rgb(var(--ink-strong)); background: rgb(var(--d-800)); border: 1px solid rgb(var(--d-700)); }
 .nt-btn.ok { color: #052e16; background: #22c55e; border-color: #22c55e; }
