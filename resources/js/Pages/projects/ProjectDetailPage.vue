@@ -17,24 +17,10 @@
             <span class="font-display text-5xl font-extrabold tabular-nums tracking-tight text-strong">{{ dashboard.project.progress }}%</span>
             <span class="pb-2 text-sm leading-tight text-dark-400">do projeto<br>concluído</span>
           </div>
-          <!-- Formas: a esfera vira a visão escolhida e o botão leva até ela -->
-          <div class="mt-5 inline-flex flex-wrap gap-1 rounded-2xl border border-dark-700 bg-dark-900/60 p-1">
-            <button
-              v-for="s in SHAPES" :key="s.key" type="button"
-              class="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-medium transition-colors"
-              :class="shape === s.key ? 'bg-dark-100 text-dark-950' : 'text-dark-400 hover:text-strong'"
-              :aria-pressed="shape === s.key" @click="shape = s.key"
-            >
-              <span class="h-4 w-4" v-html="s.icon" />{{ s.label }}
-            </button>
-          </div>
-          <p class="mt-2 text-sm text-dark-400">
-            {{ currentShape.cap }}
-            <RouterLink v-if="currentShape.to" :to="currentShape.to" class="font-semibold text-accent-400 hover:text-accent-300">{{ currentShape.cta }} →</RouterLink>
-          </p>
+          <p class="mt-2 text-sm text-dark-400">Cada ponto é uma tarefa; o que está concluído já está no lugar.</p>
         </div>
         <LivingOrbView
-          class="h-[300px] sm:h-[360px]" :fraction="projectFraction" :shape="shape" :chips="projectChips" :count="2800"
+          class="h-[300px] sm:h-[360px]" :fraction="projectFraction" shape="sphere" :chips="projectChips" :count="2800"
           :urgency="urgency" :late="dlPhase === 'late'" :countdown="orbCountdown"
         />
       </div>
@@ -193,7 +179,6 @@ import { useTimeAgo } from '@/composables/useTimeAgo'
 import { useTheme } from '@/composables/useTheme'
 import LivingOrbView, { type OrbChip } from '@/components/orb/LivingOrbView.vue'
 import { ORB_ICONS } from '@/components/orb/orbIcons'
-import type { OrbShape } from '@/components/orb/livingOrb'
 import RevealChart from '@/components/charts/RevealChart.vue'
 import DeadlineCountdown from '@/components/orb/DeadlineCountdown.vue'
 import ProjectTreeCard from '@/components/orb/ProjectTreeCard.vue'
@@ -228,14 +213,6 @@ const orbCountdown = computed(() => (dlPhase.value === 'none' || dlPhase.value =
 useDeadlineMood(projectId, computed(() => dashboard.value?.project.name), dlPhase, urgency)
 
 /* ── Hero: esfera do projeto ─────────────────────────────────── */
-const shape = ref<OrbShape>('sphere')
-const SHAPES = computed(() => [
-  { key: 'sphere' as OrbShape, icon: ORB_ICONS.globe, label: 'Plano', cap: 'Cada ponto é uma tarefa; o que está concluído já está no lugar.' },
-  { key: 'kanban' as OrbShape, icon: ORB_ICONS.kanban, label: 'Kanban', cap: 'As colunas do quadro do grupo.', cta: 'Abrir o Kanban', to: `/projects/${projectId}/kanban` },
-  { key: 'calendar' as OrbShape, icon: ORB_ICONS.calendar, label: 'Calendário', cap: 'Prazos e reuniões do mês.', cta: 'Abrir o calendário', to: '/calendar' },
-  { key: 'team' as OrbShape, icon: ORB_ICONS.users, label: 'Equipe', cap: 'O projeto no centro e o grupo em órbita.', cta: 'Ver os membros', to: `/projects/${projectId}/members` },
-])
-const currentShape = computed(() => SHAPES.value.find(s => s.key === shape.value)!)
 const projectFraction = computed(() => {
   const d = dashboard.value
   if (!d?.tasks_total) return 0
