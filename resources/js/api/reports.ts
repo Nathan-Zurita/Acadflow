@@ -28,5 +28,7 @@ export interface VerifiedReport {
 export const reportsApi = {
   /** Gera (ou reaproveita, se nada mudou) o relatório com código de verificação. */
   create: (projectId: number) => api.post<ContributionReport>(`/projects/${projectId}/report`),
+  /** O mesmo relatório em PDF, pronto para baixar. */
+  pdf: (projectId: number) => api.get<Blob>(`/projects/${projectId}/report/pdf`, { responseType: 'blob' }),
   verify: (code: string) => api.get<VerifiedReport>(`/public/reports/${encodeURIComponent(code)}`),
 }

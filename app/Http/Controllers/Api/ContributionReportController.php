@@ -7,8 +7,11 @@ use App\Models\ContributionReport;
 use App\Models\Project;
 use App\Services\GroupContribution;
 use Carbon\CarbonImmutable;
+use Dompdf\Dompdf;
+use Dompdf\Options;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 
 /**
@@ -24,13 +27,39 @@ class ContributionReportController extends Controller
 
     public function store(Request $request, Project $project, GroupContribution $contribution): JsonResponse
     {
+        return response()->json($this->snapshot($request, $project, $contribution));
+    }
+
+    /** O mesmo relatório já em PDF (baixa direto, com texto de verdade). */
+    public function pdf(Request $request, Project $project, GroupContribution $contribution): Response
+    {
+        $r = $this->snapshot($request, $project, $contribution);
+
+        $dompdf = new Dompdf(new Options(['defaultFont' => 'DejaVu Sans', 'isRemoteEnabled' => false]));
+        $dompdf->loadHtml(view('pdf.contribution-report', [
+            'r' => $r,
+            'verifyHost' => preg_replace('#^https?://#', '', url('/verificar')),
+        ])->render(), 'UTF-8');
+        $dompdf->setPaper('A4');
+        $dompdf->render();
+
+        $name = 'Relatorio de contribuicao - '.Str::of(Str::ascii($r['project']['name']))->replaceMatches('/[^A-Za-z0-9 ._-]+/', ' ')->squish()->limit(80, '').'.pdf';
+
+        return response($dompdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$name.'"',
+        ]);
+    }
+
+    /** Monta o relatório; se nada mudou desde o último, reaproveita o mesmo código. */
+    private function snapshot(Request $request, Project $project, GroupContribution $contribution): array
+    {
         $this->authorize('view', $project);
         abort_unless($project->allows('report'), 403, self::LOCKED);
 
         $payload = $this->build($project, $contribution->for($project));
         $hash = sha1(json_encode($payload));
 
-        // Nada mudou desde o último: reaproveita o mesmo código.
         $report = ContributionReport::where('project_id', $project->id)->latest('id')->first();
         if (! $report || $report->hash !== $hash) {
             $report = ContributionReport::create([
@@ -42,11 +71,11 @@ class ContributionReportController extends Controller
             ]);
         }
 
-        return response()->json($report->payload + [
+        return $report->payload + [
             'code' => $report->code,
             'generated_at' => $report->created_at->toIso8601String(),
             'verify_url' => url('/verificar/'.$report->code),
-        ]);
+        ];
     }
 
     /** Página pública /verificar: só o essencial para o professor conferir a folha. */

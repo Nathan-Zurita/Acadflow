@@ -6,8 +6,7 @@
         <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
         Voltar ao Raio-X
       </RouterLink>
-      <p v-if="report" class="rp-tip">No "Baixar PDF", escolha <strong>Salvar como PDF</strong> como impressora.</p>
-      <button v-if="report" type="button" class="rp-print" @click="print">Baixar PDF</button>
+      <button v-if="report" type="button" class="rp-print" :disabled="downloading" @click="download">{{ downloading ? 'Gerando PDF…' : 'Baixar PDF' }}</button>
     </div>
 
     <!-- Plano sem o relatório: cadeado com teste grátis -->
@@ -98,11 +97,12 @@ import { useRoute } from 'vue-router'
 import { reportsApi, type ContributionReport } from '@/api/reports'
 import { useProjectsStore } from '@/stores/projects'
 import PlanLocked from '@/components/billing/PlanLocked.vue'
+import { useToast } from '@/composables/useToast'
 
 /**
- * Relatório de contribuição em folha A4 para entregar ao professor. O PDF sai
- * pela impressão do navegador ("Salvar como PDF"), sem custo e com o texto
- * selecionável. O código no rodapé confere a folha em /verificar.
+ * Relatório de contribuição em folha A4 para entregar ao professor. "Baixar
+ * PDF" traz o arquivo pronto do servidor, com o texto selecionável. O código
+ * no rodapé confere a folha em /verificar.
  */
 const route = useRoute()
 const projectId = Number(route.params.id)
@@ -133,14 +133,34 @@ function situation(t: ContributionReport['tasks'][number]) {
 }
 const verifyHost = computed(() => (report.value?.verify_url ?? '').replace(/^https?:\/\//, '').replace(/\/[^/]+$/, ''))
 
-function print() { window.print() }
+const toast = useToast()
+const downloading = ref(false)
+
+/** Baixa o PDF pronto, gerado no servidor (mesmo conteúdo e código desta folha). */
+async function download() {
+  if (downloading.value) return
+  downloading.value = true
+  try {
+    const res = await reportsApi.pdf(projectId)
+    const name = /filename="([^"]+)"/.exec(String(res.headers['content-disposition'] ?? ''))?.[1] ?? 'Relatorio de contribuicao.pdf'
+    const url = URL.createObjectURL(res.data)
+    const a = Object.assign(document.createElement('a'), { href: url, download: name })
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  } catch {
+    toast.error('Não foi possível gerar o PDF agora. Tente de novo em instantes.')
+  } finally {
+    downloading.value = false
+  }
+}
 
 const prevTitle = document.title
 onMounted(async () => {
   if (locked.value) return
   try {
     report.value = (await reportsApi.create(projectId)).data
-    // Vira o nome do arquivo no "Salvar como PDF"
     document.title = `Relatório de contribuição - ${report.value.project.name}`
   } catch (e: any) {
     error.value = e?.response?.data?.message ?? 'Não foi possível montar o relatório agora.'
@@ -158,9 +178,8 @@ onUnmounted(() => { document.title = prevTitle })
 .rp-back { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: #d4cff0; }
 .rp-back:hover { color: #fff; }
 .rp-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.rp-tip { margin: 0; font-size: 12.5px; color: #b5b0cc; }
-.rp-tip strong { color: #fff; }
-.rp-print { padding: 9px 18px; border: 0; border-radius: 12px; font-weight: 800; font-size: 14px; color: #fff; background: linear-gradient(135deg, #7b4dff, #ff5fa2); cursor: pointer; }
+.rp-print { margin-left: auto; padding: 9px 18px; border: 0; border-radius: 12px; font-weight: 800; font-size: 14px; color: #fff; background: linear-gradient(135deg, #7b4dff, #ff5fa2); cursor: pointer; }
+.rp-print:disabled { opacity: 0.7; cursor: default; }
 .rp-msg { text-align: center; padding: 80px 16px; color: #4b4760; font-weight: 600; }
 .rp-locked { max-width: 960px; margin: 24px auto; padding: 0 16px; }
 .rp.locked { background: rgb(var(--d-900)); color: rgb(var(--ink-strong)); }

@@ -83,6 +83,7 @@ Route::middleware(['auth:sanctum', 'verified', 'log.access'])->group(function ()
         Route::get('{project}/xray', \App\Http\Controllers\Api\GroupXrayController::class)->name('xray');
         // Relatório de contribuição para o professor (Pro)
         Route::post('{project}/report', [\App\Http\Controllers\Api\ContributionReportController::class, 'store'])->middleware('throttle:20,1')->name('report.store');
+        Route::get('{project}/report/pdf', [\App\Http\Controllers\Api\ContributionReportController::class, 'pdf'])->middleware('throttle:10,1')->name('report.pdf');
         Route::get('{project}/members', [ProjectController::class, 'members'])->name('members.index');
         Route::post('{project}/members', [ProjectController::class, 'addMember'])->name('members.store');
         Route::delete('{project}/members/{userId}', [ProjectController::class, 'removeMember'])->name('members.destroy');

@@ -66,3 +66,24 @@ it('o professor confere o código sem entrar, e só vê o essencial', function (
         ->assertJsonMissingPath('members.0.focus_minutes');
     $this->getJson('/api/public/reports/AF-NADA-AQUI')->assertNotFound();
 });
+
+it('baixa o relatório já em PDF, com o mesmo código', function () {
+    [$leader, $project] = createLeaderAndProject();
+    proOwner($leader);
+    Task::factory()->create(['project_id' => $project->id, 'created_by' => $leader->id, 'title' => 'Introdução', 'status' => 'done', 'assignee_id' => $leader->id]);
+
+    $code = $this->actingAs($leader)->postJson("/api/projects/{$project->id}/report")->json('code');
+    $res = $this->actingAs($leader)->get("/api/projects/{$project->id}/report/pdf")->assertOk();
+
+    expect($res->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and($res->headers->get('Content-Disposition'))->toContain('attachment; filename="Relatorio de contribuicao - ')
+        ->and(substr($res->getContent(), 0, 5))->toBe('%PDF-')
+        ->and(\App\Models\ContributionReport::where('project_id', $project->id)->count())->toBe(1);
+    expect($code)->not->toBeEmpty();
+});
+
+it('no Gratuito o PDF também fica travado', function () {
+    [$leader, $project] = createLeaderAndProject();
+
+    $this->actingAs($leader)->get("/api/projects/{$project->id}/report/pdf")->assertForbidden();
+});
