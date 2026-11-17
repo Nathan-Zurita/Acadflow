@@ -71,14 +71,14 @@ class SubscriptionController extends Controller
      * Serve tanto para a 1ª assinatura quanto para upgrade/downgrade/troca de
      * ciclo e reativação de um plano cancelado.
      *
-     * POST /api/subscriptions  { plan: 'pro'|'ultra', cycle: 'monthly'|'annual', cpf_cnpj: '...' }
+     * POST /api/subscriptions  { plan: 'pro'|'ultra'|'business', cycle: 'monthly'|'annual', cpf_cnpj: '...' }
      */
     public function subscribe(Request $request): JsonResponse
     {
         $user = $request->user();
 
         $data = $request->validate([
-            'plan'     => ['required', 'string', 'in:pro,ultra'],
+            'plan'     => ['required', 'string', 'in:pro,ultra,business'],
             'cycle'    => ['required', 'string', 'in:monthly,annual'],
             // CPF/CNPJ só é obrigatório na 1ª assinatura; em upgrade/troca de
             // ciclo o cliente do ASAAS já existe e o documento é reaproveitado.

@@ -8,13 +8,13 @@
         <p class="text-dark-400 text-sm">{{ stats.length }} membro{{ stats.length !== 1 ? 's' : '' }}</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
-        <button v-if="stats.length" type="button" class="btn-secondary" @click="showPhoto = true">
+        <button v-if="stats.length" type="button" class="btn-secondary" style="display: none" @click="showPhoto = true">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><circle cx="12" cy="13" r="3.5" />
           </svg>
           Foto do grupo
         </button>
-        <RouterLink :to="`/projects/${projectId}/raio-x`" class="btn-secondary">
+        <RouterLink :to="`/projects/${projectId}/raio-x`" class="btn-secondary" style="display: none">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3l1.8 4.6L18.4 9.4 13.8 11.2 12 16l-1.8-4.8L5.6 9.4 10.2 7.6 12 3z" />
           </svg>

@@ -149,12 +149,17 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function isPro(): bool
     {
-        return in_array($this->effectivePlan(), ['pro', 'ultra'], true);
+        return in_array($this->effectivePlan(), ['pro', 'ultra', 'business'], true);
     }
 
     public function isUltra(): bool
     {
         return $this->effectivePlan() === 'ultra';
+    }
+
+    public function isBusiness(): bool
+    {
+        return $this->effectivePlan() === 'business';
     }
 
     /** Limites configurados (config/plans.php) para o plano efetivo. */

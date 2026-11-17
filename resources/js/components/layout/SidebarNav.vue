@@ -59,7 +59,7 @@
               <div class="sb-group-inner">
                 <NavItem
                   v-for="(it, i) in g.items" :key="it.to" :to="it.to" :icon="it.icon" :label="it.label" :exact="it.exact"
-                  :collapsed="collapsed" class="sb-enter" :style="{ '--i': i }"
+                  :collapsed="collapsed" class="sb-enter" :style="{ '--i': i, display: it.hidden ? 'none' : undefined }"
                 >
                   <template v-if="it.pro" #badge><span class="sb-pro">Pro</span></template>
                 </NavItem>
@@ -97,7 +97,7 @@ const isLeader = computed(() => {
   return p.is_owner || p.members.some(m => m.id === auth.user?.id && m.role === 'leader')
 })
 
-interface Item { to: string; icon: string; label: string; exact?: boolean; pro?: boolean }
+interface Item { to: string; icon: string; label: string; exact?: boolean; pro?: boolean; hidden?: boolean }
 const groups = computed<{ key: string; label: string; items: Item[] }[]>(() => {
   const p = project.value
   if (!p) return []
@@ -123,7 +123,7 @@ const groups = computed<{ key: string; label: string; items: Item[] }[]>(() => {
     {
       key: 'create', label: 'Criar e apresentar', items: [
         { to: `${base}/mural`, icon: 'board', label: 'Mural', pro: p.plan_access?.board === false },
-        { to: `${base}/ensaio`, icon: 'baton', label: 'Ensaio da apresentação', pro: p.plan_access?.rehearsal === false },
+        { to: `${base}/ensaio`, icon: 'baton', label: 'Ensaio da apresentação', pro: p.plan_access?.rehearsal === false, hidden: true },
       ],
     },
   ]

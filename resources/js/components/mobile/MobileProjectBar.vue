@@ -39,7 +39,7 @@
         <div class="mp-grid">
           <RouterLink
             v-for="(l, i) in (sheet === 'group' ? groupLinks : moreLinks)" :key="l.to" :to="l.to" class="mp-link"
-            :style="{ '--c': l.color, '--i': i }" @click="sheet = null"
+            :style="{ '--c': l.color, '--i': i, display: l.hidden ? 'none' : undefined }" @click="sheet = null"
           >
             <span class="mp-link-ic"><AnimatedIcon :name="l.icon" :size="22" /></span>
             <b>{{ l.label }}</b>
@@ -78,16 +78,18 @@ watch(() => route.path, () => { sheet.value = null })
 const base = computed(() => `/projects/${props.project.id}`)
 const isLeader = computed(() => props.project.is_owner || props.project.members.some(m => m.id === auth.user?.id && m.role === 'leader'))
 
-const groupLinks = computed(() => [
+interface ProjectLink { to: string; icon: string; label: string; hint: string; color: string; pro: boolean; hidden?: boolean }
+
+const groupLinks = computed<ProjectLink[]>(() => [
   { to: `${base.value}/conversa`, icon: 'notes', label: 'Conversa', hint: 'o grupo ao vivo', color: '#7b4dff', pro: false },
   { to: `${base.value}/members`, icon: 'users', label: 'Membros', hint: 'quem está no grupo', color: '#0ea5e9', pro: false },
   { to: `${base.value}/raio-x`, icon: 'sparkles', label: 'Raio-X', hint: 'quanto cada um fez', color: '#ff5fa2', pro: false },
   { to: `${base.value}/ideias`, icon: 'crown', label: 'Ideias', hint: 'votação do grupo', color: '#f59e0b', pro: false },
 ])
-const moreLinks = computed(() => [
+const moreLinks = computed<ProjectLink[]>(() => [
   ...(isLeader.value ? [{ to: base.value, icon: 'chart', label: 'Visão geral', hint: 'o projeto todo', color: '#7b4dff', pro: false }] : []),
   { to: `${base.value}/mural`, icon: 'board', label: 'Mural', hint: 'desenhar junto', color: '#ff5fa2', pro: props.project.plan_access?.board === false },
-  { to: `${base.value}/ensaio`, icon: 'baton', label: 'Ensaio', hint: 'treinar a apresentação', color: '#22c55e', pro: props.project.plan_access?.rehearsal === false },
+  { to: `${base.value}/ensaio`, icon: 'baton', label: 'Ensaio', hint: 'treinar a apresentação', color: '#22c55e', pro: props.project.plan_access?.rehearsal === false, hidden: true },
   { to: `${base.value}/files`, icon: 'paperclip', label: 'Arquivos', hint: 'fotos e documentos', color: '#0ea5e9', pro: false },
   { to: `${base.value}/notes`, icon: 'notes', label: 'Notas', hint: 'textos do grupo', color: '#a855f7', pro: false },
   { to: `${base.value}/meetings`, icon: 'calendar', label: 'Reuniões', hint: 'encontros marcados', color: '#f59e0b', pro: false },

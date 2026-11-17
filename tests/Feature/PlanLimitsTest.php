@@ -65,7 +65,7 @@ test('free plan has no ai and says which plans include it', function () {
         ->postJson("/api/projects/{$project->id}/ai/generate-plan", ['content' => 'Trabalho X'])
         ->assertStatus(403)
         ->assertJsonPath('limit_reached', 'ai_per_month')
-        ->assertJsonPath('message', fn ($m) => str_contains($m, 'Pro e Ultra'));
+        ->assertJsonPath('message', fn ($m) => str_contains($m, 'Business'));
 });
 
 test('pdf above the plan page limit is refused before calling the ai', function () {

@@ -71,5 +71,30 @@ it('mostra mural, ensaio e votações na tabela de planos', function () {
         ->and($plans['free']['features']['rehearsal'])->toBeFalse()
         ->and($plans['free']['limits']['polls'])->toBe(3)
         ->and($plans['pro']['features']['board'])->toBeTrue()
-        ->and($plans['pro']['limits']['polls'])->toBeNull();
+        ->and($plans['pro']['limits']['polls'])->toBeNull()
+        ->and($plans['business']['limits']['members'])->toBe(50)
+        ->and($plans['business']['limits']['ai_per_month'])->toBe(300)
+        ->and($plans['business']['limits']['storage_mb'])->toBe(10240);
+});
+
+it('aceita a assinatura Business e envia o valor correto para a cobrança', function () {
+    $user = User::factory()->create();
+
+    $this->mock(\App\Services\AsaasService::class, function ($mock) {
+        $mock->shouldReceive('ensureCustomer')->once()->andReturn('cus_business');
+        $mock->shouldReceive('createSubscription')->once()->withArgs(function ($customerId, $value, $description, $cycle) {
+            return $customerId === 'cus_business'
+                && $value === 599.90
+                && str_contains($description, 'Business')
+                && $cycle === 'MONTHLY';
+        })->andReturn(['id' => 'sub_business']);
+        $mock->shouldReceive('firstInvoiceUrl')->once()->with('sub_business')->andReturn('https://pagar');
+    });
+
+    $this->actingAs($user)
+        ->postJson('/api/subscriptions', ['plan' => 'business', 'cycle' => 'monthly', 'cpf_cnpj' => '52998224725'])
+        ->assertOk();
+
+    expect($user->fresh()->plan)->toBe('business')
+        ->and($user->fresh()->plan_status)->toBe('pending');
 });

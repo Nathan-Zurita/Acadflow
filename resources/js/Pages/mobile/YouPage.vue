@@ -91,10 +91,10 @@ const medals = computed(() => [...(achievementsState.data?.items ?? [])].sort((a
 const unlocked = computed(() => medals.value.filter(m => m.unlocked).length)
 
 const plan = computed(() => auth.user?.plan ?? 'free')
-const planShort = computed(() => (plan.value === 'ultra' ? 'U' : plan.value === 'pro' ? 'P' : 'G'))
+const planShort = computed(() => (plan.value === 'business' ? 'B' : plan.value === 'ultra' ? 'U' : plan.value === 'pro' ? 'P' : 'G'))
 const planTitle = computed(() => {
   if (freePro.value) return `Pro grátis · ${daysLeft.value <= 1 ? 'acaba hoje' : `${daysLeft.value} dias`}`
-  return plan.value === 'ultra' ? 'Plano Ultra Pro' : plan.value === 'pro' ? 'Plano Pro' : 'Plano Gratuito'
+  return plan.value === 'business' ? 'Plano Business' : plan.value === 'ultra' ? 'Plano Ultra Grupo' : plan.value === 'pro' ? 'Plano Pro Grupo' : 'Plano Gratuito'
 })
 const planText = computed(() => {
   if (freePro.value) return 'Assine para o mural e o ensaio não travarem.'

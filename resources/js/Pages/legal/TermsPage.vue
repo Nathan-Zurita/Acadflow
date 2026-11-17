@@ -48,7 +48,7 @@
 
     <h2>6. Planos, pagamento e renovação</h2>
     <ul>
-      <li>O plano Gratuito não tem custo nem prazo. Os planos pagos (Pro e Ultra Pro) têm os preços e limites mostrados na página de preços e na tela de Planos antes da contratação.</li>
+      <li>O plano Gratuito não tem custo nem prazo. Os planos pagos (Pro Grupo, Ultra Grupo e Business) têm os preços e limites mostrados na página de preços e na tela de Planos antes da contratação.</li>
       <li>O pagamento é processado pelo <strong>Asaas</strong>, por Pix, boleto ou cartão. Não guardamos dados do seu cartão.</li>
       <li>A assinatura <strong>renova automaticamente</strong> ao fim de cada ciclo (mensal ou anual), pelo mesmo valor contratado, até você cancelar.</li>
       <li>Se o pagamento não for feito, o plano continua por {{ GRACE }} dias de tolerância e depois volta para o Gratuito. Nada é apagado.</li>

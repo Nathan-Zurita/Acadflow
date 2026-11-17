@@ -51,11 +51,11 @@ return [
         ],
 
         'pro' => [
-            'name'        => 'Pro',
+            'name'        => 'Pro Grupo',
             'description' => 'Para grupos que levam os trabalhos a sério.',
             'prices' => [
-                'monthly' => 14.90,
-                'annual'  => 149.00, // 14,90 × 10 (2 meses grátis)
+                'monthly' => 29.90,
+                'annual'  => 299.00, // 29,90 × 10 (2 meses grátis)
             ],
             'limits' => [
                 'projects'      => 5,
@@ -75,11 +75,11 @@ return [
         ],
 
         'ultra' => [
-            'name'        => 'Ultra Pro',
+            'name'        => 'Ultra Grupo',
             'description' => 'Sem limites de grupo. Para quem vive de projetos.',
             'prices' => [
-                'monthly' => 39.90,
-                'annual'  => 399.00, // 39,90 × 10 (2 meses grátis)
+                'monthly' => 79.90,
+                'annual'  => 799.00, // 79,90 × 10 (2 meses grátis)
             ],
             'limits' => [
                 'projects'      => null,
@@ -88,6 +88,30 @@ return [
                 'ai_pdf_pages'  => 20,
                 'storage_mb'    => 1024,
                 'file_mb'       => 50,
+                'polls'         => null,
+            ],
+            'features' => [
+                'live_cursors' => true,
+                'board'        => true,
+                'rehearsal'    => true,
+                'report'       => true,
+            ],
+        ],
+
+        'business' => [
+            'name'        => 'Business',
+            'description' => 'Para empresas, instituições e equipes maiores.',
+            'prices' => [
+                'monthly' => 599.90,
+                'annual'  => 5999.00, // 599,90 × 10 (2 meses grátis)
+            ],
+            'limits' => [
+                'projects'      => null,
+                'members'       => 50,
+                'ai_per_month'  => 300,
+                'ai_pdf_pages'  => 50,
+                'storage_mb'    => 10240,
+                'file_mb'       => 250,
                 'polls'         => null,
             ],
             'features' => [

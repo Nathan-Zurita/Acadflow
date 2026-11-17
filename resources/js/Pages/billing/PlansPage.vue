@@ -63,8 +63,8 @@
     </div>
 
     <!-- Loading -->
-    <div v-if="loading" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div v-for="i in 3" :key="i" class="card animate-pulse h-72" />
+    <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div v-for="i in 4" :key="i" class="card animate-pulse h-72" />
     </div>
 
     <!-- Erro ao carregar -->
@@ -75,7 +75,7 @@
     </div>
 
     <!-- Planos -->
-    <div v-else class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
       <div
         v-for="plan in plans"
         :key="plan.key"
@@ -226,7 +226,7 @@ const cpf = ref('')
 // Contratação só por maior de idade (ou responsável), ciente da renovação e do arrependimento
 const adult = ref(false)
 
-const RANK: Record<string, number> = { free: 0, pro: 1, ultra: 2 }
+const RANK: Record<string, number> = { free: 0, pro: 1, ultra: 2, business: 3 }
 
 const currentPlanName = computed(() => {
   const p = plans.value.find(pl => pl.key === current.value?.plan)

@@ -1,4 +1,4 @@
-export type PlanKey = 'free' | 'pro' | 'ultra'
+export type PlanKey = 'free' | 'pro' | 'ultra' | 'business'
 export type BillingCycle = 'monthly' | 'annual'
 
 export interface User {

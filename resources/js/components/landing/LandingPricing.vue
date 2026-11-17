@@ -48,7 +48,7 @@
       </article>
     </div>
     <p v-else-if="failed" class="pr-fail">Não deu para carregar os preços agora. <RouterLink to="/register">Crie sua conta grátis</RouterLink> e veja os planos lá dentro.</p>
-    <div v-else class="pr-grid" aria-hidden="true"><div v-for="i in 3" :key="i" class="pr-card pr-skel" /></div>
+    <div v-else class="pr-grid" aria-hidden="true"><div v-for="i in 4" :key="i" class="pr-card pr-skel" /></div>
 
     <p class="pr-foot">Pagamento por Pix, boleto ou cartão, processado pelo Asaas. Todo plano inclui Kanban, calendário, mural, reuniões, notas e o ensaio da apresentação.</p>
   </section>
@@ -107,7 +107,7 @@ onMounted(async () => {
 .pr-cycle button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .pr-save { padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 800; color: #14532d; background: var(--lime); }
 
-.pr-grid { margin-top: 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.pr-grid { margin-top: 28px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
 .pr-card {
   position: relative; display: flex; flex-direction: column; padding: 26px 24px; border-radius: 24px; min-width: 0;
   background: var(--glass); border: 1px solid var(--edge); backdrop-filter: blur(14px); box-shadow: 0 20px 40px -28px rgba(60,30,140,0.35);
@@ -131,5 +131,6 @@ onMounted(async () => {
 .pr-fail { margin-top: 24px; text-align: center; color: var(--muted); }
 .pr-fail a { color: var(--violet); font-weight: 700; }
 .pr-foot { margin: 18px auto 0; max-width: 64ch; text-align: center; font-size: 13.5px; color: var(--muted); }
-@media (max-width: 900px) { .pr-grid { grid-template-columns: 1fr; max-width: 460px; margin-inline: auto; } .pr-desc { min-height: 0; } }
+@media (max-width: 1100px) { .pr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .pr-grid { grid-template-columns: 1fr; max-width: 460px; margin-inline: auto; } .pr-desc { min-height: 0; } }
 </style>

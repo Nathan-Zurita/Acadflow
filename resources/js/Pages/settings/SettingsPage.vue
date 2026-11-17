@@ -137,7 +137,7 @@
           <h3 class="text-lg font-bold text-strong">Personalize seu Kanban</h3>
           <p class="text-sm text-dark-400">
             A personalização do quadro é exclusiva dos planos
-            <strong class="text-accent-300">Pro</strong> e <strong class="text-accent-300">Ultra Pro</strong>.
+            <strong class="text-accent-300">Pro Grupo</strong>, <strong class="text-accent-300">Ultra Grupo</strong> e <strong class="text-accent-300">Business</strong>.
           </p>
 
           <ul class="text-sm text-dark-200 space-y-1.5 text-left max-w-xs mx-auto">
@@ -187,7 +187,7 @@ const activeTab = computed(() => {
   return tabs.some(tab => tab.key === t) ? t : 'profile'
 })
 
-const isPro = computed(() => auth.user?.plan === 'pro' || auth.user?.plan === 'ultra')
+const isPro = computed(() => ['pro', 'ultra', 'business'].includes(auth.user?.plan ?? 'free'))
 
 // ── Perfil ─────────────────────────────────────────────
 const savingProfile = ref(false)

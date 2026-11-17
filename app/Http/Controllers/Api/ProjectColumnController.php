@@ -19,7 +19,7 @@ class ProjectColumnController extends Controller
         return response()->json($project->columns()->get()->map($this->resource(...)));
     }
 
-    /** Cria uma coluna nova — recurso exclusivo de planos pagos (Pro/Ultra). */
+    /** Cria uma coluna nova — recurso exclusivo de planos pagos. */
     public function store(Request $request, Project $project): JsonResponse
     {
         $this->authorize('update', $project);
@@ -110,7 +110,7 @@ class ProjectColumnController extends Controller
         }
 
         return response()->json([
-            'message' => 'Personalizar o Kanban é um recurso dos planos Pro e Ultra Pro.',
+            'message' => 'Personalizar o Kanban é um recurso dos planos Pro Grupo, Ultra Grupo e Business.',
             'upgrade' => true,
         ], 403);
     }

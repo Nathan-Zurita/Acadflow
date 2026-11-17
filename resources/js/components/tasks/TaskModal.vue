@@ -27,6 +27,7 @@
           <button v-for="tab in tabs" :key="tab.id"
             role="tab" :aria-selected="activeTab === tab.id"
             @click="activeTab = tab.id"
+            :style="{ display: tab.hidden ? 'none' : undefined }"
             :class="['px-3 py-1.5 text-sm rounded-lg transition-colors flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap',
               activeTab === tab.id ? 'bg-dark-700 text-strong font-medium' : 'text-dark-400 hover:text-dark-200']">
             {{ tab.label }}
@@ -706,7 +707,7 @@ const tabs = [
   { id: 'checklist', label: 'Checklist' },
   { id: 'comments',  label: 'Comentários' },
   { id: 'files',     label: 'Arquivos' },
-  { id: 'pomodoro',  label: 'Pomodoro' },
+  { id: 'pomodoro',  label: 'Pomodoro', hidden: true },
 ]
 
 // ── chat helpers ──────────────────────────────────────

@@ -44,7 +44,7 @@ class AiPlanController extends Controller
         if (! $user->withinLimit('ai_per_month', $used)) {
             return response()->json([
                 'message' => $user->limitFor('ai_per_month') === 0
-                    ? 'A IA que monta o plano do trabalho faz parte dos planos Pro e Ultra. Faça upgrade para usar.'
+                    ? 'A IA que monta o plano do trabalho faz parte dos planos Pro Grupo, Ultra Grupo e Business. Faça upgrade para usar.'
                     : 'Você atingiu o limite de usos de IA do seu plano neste mês. Faça upgrade para continuar.',
                 'limit_reached' => 'ai_per_month',
             ], 403);
