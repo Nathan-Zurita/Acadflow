@@ -34,7 +34,7 @@ return [
 
     // Mantém a conta conectada por até um ano sem atividade. Cada requisição
     // renova esse prazo; a pessoa só sai ao usar "Sair" ou revogar a sessão.
-    'lifetime' => (int) env('SESSION_LIFETIME', 525600),
+    'lifetime' => (int) env('SESSION_LIFETIME', 120),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 
