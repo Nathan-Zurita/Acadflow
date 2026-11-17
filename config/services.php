@@ -43,7 +43,7 @@ return [
 
     'anthropic' => [
         'api_key' => env('ANTHROPIC_API_KEY'),
-        'model'   => env('ANTHROPIC_MODEL', 'claude-haiku-5-5'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-haiku-5-5'),
     ],
 
     'asaas' => [
@@ -67,6 +67,13 @@ return [
     // GOATCOUNTER_URL seja definida (vazia também desliga).
     'goatcounter' => [
         'url' => env('GOATCOUNTER_URL', env('APP_ENV') === 'production' ? 'https://acadflow-nz.goatcounter.com/count' : null),
+    ],
+
+    // Google Analytics 4. Desligado fora de produção por padrão para não
+    // misturar acessos de desenvolvimento com os dados reais.
+    'google_analytics' => [
+        'measurement_id' => env('GA_MEASUREMENT_ID'),
+        'enabled' => env('GA_ENABLED', env('APP_ENV') === 'production'),
     ],
 
 ];

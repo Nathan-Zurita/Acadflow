@@ -1,2 +1,20 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /api/
+Disallow: /projects
+Disallow: /calendar
+Disallow: /my-tasks
+Disallow: /settings
+Disallow: /avisos
+Disallow: /voce
+Disallow: /retrospectiva
+Disallow: /invite/
+Disallow: /verificar/
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /auth/
+
+Sitemap: https://acadflow.online/sitemap.xml

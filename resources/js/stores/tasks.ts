@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { tasksApi } from '@/api/projects'
 import type { Task, TaskStatus } from '@/types'
+import { trackEvent } from '@/analytics'
 
 export const useTasksStore = defineStore('tasks', () => {
   const tasks = ref<Task[]>([])
@@ -33,10 +34,14 @@ export const useTasksStore = defineStore('tasks', () => {
   }
 
   async function updateTask(projectId: number, taskId: number, payload: Partial<Task> & { tag_ids?: number[]; assignee_ids?: number[] }) {
+    const previousStatus = tasks.value.find((task: Task) => task.id === taskId)?.status ?? currentTask.value?.status
     const { data } = await tasksApi.update(projectId, taskId, payload)
     const idx = tasks.value.findIndex((t: Task) => t.id === taskId)
     if (idx !== -1) tasks.value[idx] = data
     if (currentTask.value?.id === taskId) currentTask.value = { ...currentTask.value, ...data }
+    if (data.status === 'done' && previousStatus !== 'done') {
+      trackEvent('task_completed', { entity_type: 'task', completion_method: 'edit' })
+    }
     return data
   }
 

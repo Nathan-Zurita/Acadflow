@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { projectsApi } from '@/api/projects'
 import type { Project, ProjectDashboard } from '@/types'
+import { trackEvent } from '@/analytics'
 
 export const useProjectsStore = defineStore('projects', () => {
   const projects = ref<Project[]>([])
@@ -35,6 +36,7 @@ export const useProjectsStore = defineStore('projects', () => {
   async function createProject(payload: Partial<Project>) {
     const { data } = await projectsApi.create(payload)
     projects.value.unshift(data)
+    trackEvent('project_created', { entity_type: 'project' })
     return data
   }
 
@@ -43,6 +45,7 @@ export const useProjectsStore = defineStore('projects', () => {
     const idx = projects.value.findIndex((p: Project) => p.id === id)
     if (idx !== -1) projects.value[idx] = data
     if (currentProject.value?.id === id) currentProject.value = data
+    trackEvent('project_updated', { entity_type: 'project' })
     return data
   }
 
@@ -51,6 +54,7 @@ export const useProjectsStore = defineStore('projects', () => {
     projects.value = projects.value.filter((p: Project) => p.id !== id)
     // Senão a barra lateral continua mostrando os links do projeto apagado.
     if (currentProject.value?.id === id) currentProject.value = null
+    trackEvent('project_deleted', { entity_type: 'project' })
   }
 
   return {

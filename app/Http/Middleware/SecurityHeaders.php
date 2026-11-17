@@ -45,7 +45,7 @@ class SecurityHeaders
         // Permite o WebSocket do Reverb (notificações em tempo real), se configurado.
         if ($host = env('REVERB_HOST')) {
             $scheme = env('REVERB_SCHEME', 'https') === 'https' ? 'wss' : 'ws';
-            $port   = env('REVERB_PORT');
+            $port = env('REVERB_PORT');
             $origin = $scheme.'://'.$host.($port ? ':'.$port : '');
             $connect[] = $origin;
             $connect[] = (env('REVERB_SCHEME', 'https') === 'https' ? 'https' : 'http').'://'.$host.($port ? ':'.$port : '');
@@ -64,6 +64,14 @@ class SecurityHeaders
         if (($gc = config('services.goatcounter.url')) && ($gcHost = parse_url($gc, PHP_URL_HOST))) {
             $scripts[] = 'https://gc.zgo.at';
             $connect[] = 'https://'.$gcHost;
+        }
+
+        // GA4 só é baixado após consentimento, mas os domínios precisam estar
+        // na CSP para que a coleta funcione quando estiver configurada.
+        if (config('services.google_analytics.enabled') && config('services.google_analytics.measurement_id')) {
+            $scripts[] = 'https://www.googletagmanager.com';
+            $connect[] = 'https://www.google-analytics.com';
+            $connect[] = 'https://region1.google-analytics.com';
         }
 
         $directives = [

@@ -28,6 +28,11 @@ services:
       # Estatísticas de uso anônimas (GoatCounter, sem cookies)
       - key: GOATCOUNTER_URL
         value: https://acadflow-nz.goatcounter.com/count
+      # Google Analytics 4 (crie o fluxo Web e cole o ID G-... no painel)
+      - key: GA_MEASUREMENT_ID
+        sync: false
+      - key: GA_ENABLED
+        value: "true"
       - key: LOG_CHANNEL
         value: stderr
       - key: LOG_LEVEL

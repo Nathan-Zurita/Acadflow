@@ -177,6 +177,7 @@ import { useTasksStore } from '@/stores/tasks'
 import { useProjectsStore } from '@/stores/projects'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
+import { trackEvent } from '@/analytics'
 import { undoableDelete } from '@/composables/useUndoDelete'
 import { useRealtime } from '@/composables/useRealtime'
 import { confetti } from '@/components/orb/confetti'
@@ -747,7 +748,9 @@ function persistBoard() {
   }
   if (celebrated.length) celebrate(celebrated[0])
   if (updates.length) {
-    tasksApi.reorder(projectId, updates).catch(() => toast.error('Erro ao salvar a ordem.'))
+    tasksApi.reorder(projectId, updates)
+      .then(() => celebrated.forEach(() => trackEvent('task_completed', { entity_type: 'task', completion_method: 'kanban_drag' })))
+      .catch(() => toast.error('Erro ao salvar a ordem.'))
   }
 }
 
@@ -761,6 +764,7 @@ async function handleStatusChange(task: Task, status: TaskStatus) {
   if (finished) { await nextTick(); celebrate(task.id) }
   try {
     await tasksApi.reorder(projectId, [{ id: task.id, status, position: newPos }])
+    if (finished) trackEvent('task_completed', { entity_type: 'task', completion_method: 'kanban_status' })
   } catch {
     toast.error('Erro ao mover tarefa.')
   }

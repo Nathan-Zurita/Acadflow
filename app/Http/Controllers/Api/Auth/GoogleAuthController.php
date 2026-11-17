@@ -51,12 +51,12 @@ class GoogleAuthController extends Controller
             // forceCreate: email_verified_at não é "fillable" e o create() o descartava
             // em silêncio — a conta caía na tela do código sem nenhum código enviado.
             $user = User::forceCreate([
-                'name'              => $googleUser->getName() ?: ($googleUser->getNickname() ?: 'Usuário'),
-                'email'             => $googleUser->getEmail(),
-                'google_id'         => $googleUser->getId(),
-                'avatar'            => $googleUser->getAvatar(),
-                'password'          => null,
-                'role'              => 'member',
+                'name' => $googleUser->getName() ?: ($googleUser->getNickname() ?: 'Usuário'),
+                'email' => $googleUser->getEmail(),
+                'google_id' => $googleUser->getId(),
+                'avatar' => $googleUser->getAvatar(),
+                'password' => null,
+                'role' => 'member',
                 'email_verified_at' => now(), // Google já garante o e-mail
             ]);
 
@@ -97,8 +97,10 @@ class GoogleAuthController extends Controller
         $request->session()->regenerate();
         $user->recordLogin($request->ip());
 
-        // Conta nova volta com ?bemvindo=1: o navegador conta o cadastro na estatística anônima (de qual cartaz veio)
+        // O tipo da conversão viaja uma vez pela sessão, não pela URL, e não
+        // contém usuário nem outro dado pessoal.
         $to = $request->session()->pull('auth.google_redirect', '/');
+        $request->session()->flash('analytics.auth_event', $isNew ? 'sign_up' : 'login');
 
         return redirect($isNew ? $to.(str_contains($to, '?') ? '&' : '?').'bemvindo=1' : $to);
     }

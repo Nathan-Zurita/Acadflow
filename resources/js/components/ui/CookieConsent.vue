@@ -14,7 +14,8 @@
                 </svg>
               </span>
               <p class="text-[13px] leading-relaxed text-dark-300">
-                Usamos cookies essenciais para manter você conectado e melhorar sua experiência.
+                Usamos cookies essenciais para manter você conectado. Com sua permissão,
+                o Google Analytics nos ajuda a entender o uso do AcadFlow.
                 Saiba mais na
                 <RouterLink to="/privacidade" target="_blank" class="font-medium text-accent-400 hover:text-accent-300">Política de Privacidade</RouterLink>.
               </p>
@@ -32,13 +33,13 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { ANALYTICS_CONSENT_EVENT, ANALYTICS_CONSENT_KEY } from '@/analytics'
 
-const KEY = 'acadflow:cookie-consent'
 const visible = ref(false)
 
 onMounted(() => {
   try {
-    visible.value = !localStorage.getItem(KEY)
+    visible.value = !localStorage.getItem(ANALYTICS_CONSENT_KEY)
   } catch {
     visible.value = false
   }
@@ -46,8 +47,9 @@ onMounted(() => {
 
 function decide(choice: 'all' | 'essential') {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ choice, at: new Date().toISOString() }))
+    localStorage.setItem(ANALYTICS_CONSENT_KEY, JSON.stringify({ choice, at: new Date().toISOString() }))
   } catch { /* modo privado etc. */ }
+  window.dispatchEvent(new CustomEvent(ANALYTICS_CONSENT_EVENT, { detail: { choice } }))
   visible.value = false
 }
 </script>

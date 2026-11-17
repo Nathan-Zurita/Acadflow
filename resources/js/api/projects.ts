@@ -1,5 +1,6 @@
 import api from './client'
 import type { Project, ProjectDashboard, MemberStats, Task, Attachment, Meeting, ProjectNote, ProjectWebhook, ProjectColumn, CalendarTask } from '@/types'
+import { trackEvent } from '@/analytics'
 
 /**
  * Ritmo do grupo (só em GET /projects/{id}): `time` = fração do prazo que já
@@ -37,9 +38,17 @@ export const tasksApi = {
   get: (projectId: number, taskId: number) => api.get<Task>(`/projects/${projectId}/tasks/${taskId}`),
   /** Cutucão em quem está com a tarefa (notificação + aviso ao vivo). */
   nudge: (projectId: number, taskId: number) => api.post<{ nudged: number }>(`/projects/${projectId}/tasks/${taskId}/nudge`),
-  create: (projectId: number, data: Partial<Task> & { tag_ids?: number[] }) => api.post<Task>(`/projects/${projectId}/tasks`, data),
+  create: async (projectId: number, data: Partial<Task> & { tag_ids?: number[] }) => {
+    const response = await api.post<Task>(`/projects/${projectId}/tasks`, data)
+    trackEvent('task_created', { entity_type: 'task' })
+    return response
+  },
   update: (projectId: number, taskId: number, data: Partial<Task> & { tag_ids?: number[] }) => api.put<Task>(`/projects/${projectId}/tasks/${taskId}`, data),
-  delete: (projectId: number, taskId: number) => api.delete(`/projects/${projectId}/tasks/${taskId}`),
+  delete: async (projectId: number, taskId: number) => {
+    const response = await api.delete(`/projects/${projectId}/tasks/${taskId}`)
+    trackEvent('task_deleted', { entity_type: 'task' })
+    return response
+  },
   reorder: (projectId: number, tasks: Array<{ id: number; status: string; position: number }>) =>
     api.post(`/projects/${projectId}/tasks/reorder`, { tasks }),
   addComment: (projectId: number, taskId: number, content: string) =>
@@ -166,15 +175,21 @@ export interface AiPlanTask {
 }
 
 export const aiApi = {
-  generatePlan: (projectId: number, payload: { content?: string; file?: File | null; due_date?: string }) => {
+  generatePlan: async (projectId: number, payload: { content?: string; file?: File | null; due_date?: string }) => {
     const form = new FormData()
     if (payload.content) form.append('content', payload.content)
     if (payload.file)    form.append('file', payload.file)
     if (payload.due_date) form.append('due_date', payload.due_date)
-    return api.post<{ tasks: AiPlanTask[] }>(`/projects/${projectId}/ai/generate-plan`, form)
+    const response = await api.post<{ tasks: AiPlanTask[] }>(`/projects/${projectId}/ai/generate-plan`, form)
+    trackEvent('ai_used', { feature_name: 'plan_generation' })
+    trackEvent('ai_request_completed', { feature_name: 'plan_generation', result: 'success' })
+    return response
   },
-  applyPlan: (projectId: number, tasks: Array<Record<string, unknown>>) =>
-    api.post<{ tasks: Task[] }>(`/projects/${projectId}/ai/apply-plan`, { tasks }),
+  applyPlan: async (projectId: number, tasks: Array<Record<string, unknown>>) => {
+    const response = await api.post<{ tasks: Task[] }>(`/projects/${projectId}/ai/apply-plan`, { tasks })
+    trackEvent('ai_task_generated', { item_count: response.data.tasks.length })
+    return response
+  },
 }
 
 export const projectInvitationsApi = {
@@ -214,8 +229,16 @@ export const timeApi = {
 
 export const meetingsApi = {
   list:   (projectId: number) => api.get<Meeting[]>(`/projects/${projectId}/meetings`),
-  create: (projectId: number, data: Partial<Meeting>) => api.post<Meeting>(`/projects/${projectId}/meetings`, data),
-  update: (projectId: number, id: number, data: Partial<Meeting>) => api.put<Meeting>(`/projects/${projectId}/meetings/${id}`, data),
+  create: async (projectId: number, data: Partial<Meeting>) => {
+    const response = await api.post<Meeting>(`/projects/${projectId}/meetings`, data)
+    trackEvent('meeting_created', { entity_type: 'meeting' })
+    return response
+  },
+  update: async (projectId: number, id: number, data: Partial<Meeting>) => {
+    const response = await api.put<Meeting>(`/projects/${projectId}/meetings/${id}`, data)
+    trackEvent('meeting_updated', { entity_type: 'meeting' })
+    return response
+  },
   delete: (projectId: number, id: number) => api.delete(`/projects/${projectId}/meetings/${id}`),
 }
 

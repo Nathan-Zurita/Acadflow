@@ -13,6 +13,13 @@
     <meta name="apple-mobile-web-app-title" content="AcadFlow">
     <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png">
     <meta name="description" content="AcadFlow: Kanban, calendário, reuniões e uma IA que transforma o enunciado em tarefas. Organização acadêmica para o seu grupo.">
+    @php
+        $indexable = request()->is('/') || request()->is('termos') || request()->is('privacidade');
+    @endphp
+    <meta name="robots" content="{{ $indexable ? 'index,follow' : 'noindex,nofollow' }}">
+    @if ($indexable)
+    <link rel="canonical" href="{{ url(request()->path() === '/' ? '/' : request()->path()) }}">
+    @endif
     <link rel="icon" type="image/png" href="/imagem/acadflow.png">
     {{-- Prévia do link (WhatsApp, Instagram, Discord…): o convite traz o próprio projeto --}}
     @php
@@ -39,6 +46,13 @@
     {{-- Estatísticas anônimas (GoatCounter): só liga quando GOATCOUNTER_URL está definida --}}
     @if ($goatcounter = config('services.goatcounter.url'))
     <meta name="goatcounter" content="{{ $goatcounter }}">
+    @endif
+    {{-- GA4 é carregado pelo cliente somente após consentimento analítico. --}}
+    @if (config('services.google_analytics.enabled') && ($gaId = config('services.google_analytics.measurement_id')))
+    <meta name="ga-measurement-id" content="{{ $gaId }}">
+    @endif
+    @if ($authEvent = session()->pull('analytics.auth_event'))
+    <meta name="analytics-auth-event" content="{{ $authEvent }}">
     @endif
     {{-- Tema (claro/noturno) aplicado antes de pintar, para não piscar --}}
     <script>try { var t = localStorage.getItem('acadflow-theme'); document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) {}</script>

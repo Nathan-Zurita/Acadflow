@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { trackEvent } from '@/analytics'
 
 /**
  * AcadFlow como app no celular: registra o service worker e guarda o convite
@@ -40,6 +41,7 @@ export function usePwa() {
     await p.prompt()
     const { outcome } = await p.userChoice
     deferred.value = null
+    if (outcome === 'accepted') trackEvent('feature_used', { feature_name: 'pwa_install', action: 'install' })
     return outcome === 'accepted'
   }
 

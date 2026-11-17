@@ -1,6 +1,7 @@
 import { tasksApi } from '@/api/projects'
 import { useToast } from '@/composables/useToast'
 import { undoableDelete } from '@/composables/useUndoDelete'
+import { trackEvent } from '@/analytics'
 
 /**
  * Ações rápidas de tarefa no celular (gestos e caixinha): concluir e apagar,
@@ -17,11 +18,15 @@ export function completeWithUndo(opts: {
 
   opts.apply('done')
   navigator.vibrate?.([8, 40, 14])
-  tasksApi.update(opts.projectId, opts.task.id, { status: 'done' }).catch(() => {
-    if (undone) return
-    opts.apply(prev)
-    toast.error('Não foi possível concluir. A tarefa voltou como estava.')
-  })
+  tasksApi.update(opts.projectId, opts.task.id, { status: 'done' })
+    .then(() => {
+      if (prev !== 'done') trackEvent('task_completed', { entity_type: 'task', completion_method: 'mobile_action' })
+    })
+    .catch(() => {
+      if (undone) return
+      opts.apply(prev)
+      toast.error('Não foi possível concluir. A tarefa voltou como estava.')
+    })
 
   const toastId = toast.show(`"${opts.task.title}" concluída.`, 'success', 4500, {
     label: 'Desfazer',

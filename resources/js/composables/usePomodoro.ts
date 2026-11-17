@@ -1,5 +1,6 @@
 import { computed, reactive } from 'vue'
 import { timeApi } from '@/api/projects'
+import { trackEvent } from '@/analytics'
 
 /**
  * Pomodoro compartilhado: o cronômetro da tarefa e o modo foco em tela cheia
@@ -44,6 +45,7 @@ function tick() {
 function start() {
   if (state.running) return
   state.running = true
+  trackEvent('feature_used', { feature_name: 'pomodoro', action: 'start' })
   endAt = Date.now() + state.remaining * 1000
   ticker = setInterval(tick, 250)
 }

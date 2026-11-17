@@ -93,6 +93,7 @@ import { useOnboarding } from '@/composables/useOnboarding'
 import { usePomodoro } from '@/composables/usePomodoro'
 import { useTheme } from '@/composables/useTheme'
 import { searchApi, type GlobalSearchResults } from '@/api/projects'
+import { trackEvent } from '@/analytics'
 
 interface Cmd {
   id: string
@@ -233,6 +234,8 @@ watch(query, (val) => {
     try {
       const { data } = await searchApi.global(term, controller.signal)
       results.value = data
+      const resultCount = data.projects.length + data.tasks.length + data.members.length
+      trackEvent('search_performed', { search_scope: 'global', result_count: resultCount })
     } catch (e: any) {
       if (e?.code !== 'ERR_CANCELED') results.value = { projects: [], tasks: [], members: [] }
     } finally {

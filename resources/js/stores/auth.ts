@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import { authApi } from '@/api/auth'
 import type { User } from '@/types'
 import { currentReferral } from '@/composables/referral'
-import { trackSignup } from '@/analytics'
+import { trackEvent, trackSignup } from '@/analytics'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
@@ -20,6 +20,7 @@ export const useAuthStore = defineStore('auth', () => {
       await authApi.csrf()
       const { data } = await authApi.login({ email, password })
       user.value = data.user
+      trackEvent('login', { method: 'password' })
       return data.user
     } finally {
       loading.value = false
@@ -56,8 +57,12 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function logout() {
-    try { await authApi.logout() } catch { /* ignora */ }
-    user.value = null
+    try {
+      await authApi.logout()
+      trackEvent('logout')
+    } finally {
+      user.value = null
+    }
   }
 
   /** Hidrata o usuário a partir do cookie de sessão. Nunca lança. */

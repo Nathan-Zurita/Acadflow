@@ -1,5 +1,5 @@
 <template>
-  <LegalDocument title="Política de Privacidade" updated-at="3 de novembro de 2026">
+  <LegalDocument title="Política de Privacidade" updated-at="16 de novembro de 2026">
     <p>
       Esta Política explica, em linguagem simples, quais dados pessoais o <strong>AcadFlow</strong> coleta,
       para que usa, com quem compartilha e por quanto tempo guarda, de acordo com a
@@ -22,7 +22,7 @@
       <li><strong>Conteúdo:</strong> projetos, tarefas, comentários, arquivos, notas, itens do mural e demais conteúdos que você cria;</li>
       <li><strong>Assinatura:</strong> plano, ciclo, datas de pagamento e o CPF ou CNPJ informado na contratação. Os dados do cartão ficam só com o Asaas, nunca passam por nós;</li>
       <li><strong>Registros de acesso:</strong> data, hora e endereço IP de quando você entra e usa o app, e o tipo de navegador;</li>
-      <li><strong>Estatísticas:</strong> contamos de forma anônima quais telas são abertas, o tipo de navegador e o site de origem, com o GoatCounter, sem cookies e sem identificar você.</li>
+      <li><strong>Estatísticas:</strong> contamos de forma anônima quais telas são abertas, o tipo de navegador e o site de origem com o GoatCounter, sem cookies. Se você consentir, o Google Analytics também registra telas, ações concluídas e dados técnicos do dispositivo, sem receber nomes, e-mails, conteúdo de projetos ou outros dados pessoais enviados pelo AcadFlow.</li>
     </ul>
 
     <h2>3. Para que usamos e com qual base legal</h2>
@@ -32,7 +32,8 @@
       <li><strong>Guardar os registros de acesso</strong>: cumprimento de obrigação legal (Marco Civil da Internet, art. 15);</li>
       <li><strong>Proteger sua conta e evitar fraudes</strong>: legítimo interesse;</li>
       <li><strong>Enviar avisos</strong> (confirmação de e-mail, segurança, cobrança, lembretes de prazo): execução do contrato;</li>
-      <li><strong>Estatísticas anônimas</strong> para melhorar o produto: legítimo interesse.</li>
+      <li><strong>Estatísticas sem cookies pelo GoatCounter</strong> para melhorar o produto: legítimo interesse;</li>
+      <li><strong>Google Analytics</strong> para entender navegação, uso de funcionalidades e conversões: seu consentimento, que pode ser recusado sem prejudicar o serviço.</li>
     </ul>
     <p>Não vendemos seus dados e não usamos seu conteúdo para publicidade.</p>
 
@@ -45,7 +46,7 @@
       <li><strong>Pusher</strong> (atualizações ao vivo, como cursores e mural);</li>
       <li><strong>Resend</strong> (envio de e-mails);</li>
       <li><strong>Anthropic</strong> (inteligência artificial, Estados Unidos): recebe apenas o enunciado ou o PDF que você envia ao pedir um plano com IA. Pelos termos desse fornecedor, os dados enviados pela API não são usados para treinar modelos;</li>
-      <li><strong>Google</strong> (login, só se você escolher entrar com o Google);</li>
+      <li><strong>Google</strong> (login, se você escolher entrar com o Google, e Google Analytics, somente com seu consentimento);</li>
       <li><strong>Asaas</strong> (pagamentos, Brasil);</li>
       <li><strong>GoatCounter</strong> (estatísticas anônimas, sem cookies).</li>
     </ul>
@@ -60,8 +61,14 @@
 
     <h2>6. Cookies e armazenamento no navegador</h2>
     <p>
-      Usamos apenas cookies essenciais, para manter você conectado e proteger o login. Preferências como tema
-      claro ou escuro e a visualização escolhida ficam guardadas no seu navegador. As estatísticas não usam cookies.
+      Cookies essenciais mantêm você conectado e protegem o login. Preferências como tema claro ou escuro e a
+      visualização escolhida ficam guardadas no seu navegador. O GoatCounter não usa cookies. O Google Analytics
+      só é carregado após você escolher “Aceitar”; “Somente essenciais” mantém esse rastreamento desligado.
+    </p>
+    <p>
+      <button type="button" class="btn-secondary" @click="disableAnalytics">
+        Desativar Google Analytics neste navegador
+      </button>
     </p>
 
     <h2>7. Por quanto tempo guardamos</h2>
@@ -110,6 +117,14 @@
 <script setup lang="ts">
 import LegalDocument from '@/components/legal/LegalDocument.vue'
 import { useLegalInfo } from '@/composables/useLegalInfo'
+import { ANALYTICS_CONSENT_EVENT, ANALYTICS_CONSENT_KEY } from '@/analytics'
 
 const legal = useLegalInfo()
+
+function disableAnalytics() {
+  try {
+    localStorage.setItem(ANALYTICS_CONSENT_KEY, JSON.stringify({ choice: 'essential', at: new Date().toISOString() }))
+  } catch { /* sem armazenamento: o consentimento já não persiste */ }
+  window.dispatchEvent(new CustomEvent(ANALYTICS_CONSENT_EVENT, { detail: { choice: 'essential' } }))
+}
 </script>

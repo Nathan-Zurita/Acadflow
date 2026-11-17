@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\Auth\ProfileController;
 use App\Http\Controllers\Api\Auth\RegisteredUserController;
 use App\Http\Controllers\Api\Auth\SessionManagementController;
+use App\Http\Controllers\OgController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -67,11 +68,22 @@ Route::prefix('api/auth')->name('auth.')->group(function () {
 });
 
 // Prévias de link (WhatsApp etc.): o convite já sai com título e imagem do projeto.
-Route::get('/invite/{token}', [\App\Http\Controllers\OgController::class, 'invitePage'])->name('invite.page');
-Route::get('/og/invite/{token}.png', [\App\Http\Controllers\OgController::class, 'inviteImage'])
+Route::get('/invite/{token}', [OgController::class, 'invitePage'])->name('invite.page');
+Route::get('/og/invite/{token}.png', [OgController::class, 'inviteImage'])
     ->middleware('throttle:60,1')->name('og.invite');
-Route::get('/og/acadflow.png', [\App\Http\Controllers\OgController::class, 'siteImage'])
+Route::get('/og/acadflow.png', [OgController::class, 'siteImage'])
     ->middleware('throttle:60,1')->name('og.site');
+
+// Somente páginas públicas e indexáveis. Áreas autenticadas nunca entram.
+Route::get('/sitemap.xml', function () {
+    $urls = [url('/'), url('/termos'), url('/privacidade')];
+    $items = collect($urls)->map(
+        fn (string $url) => '  <url><loc>'.e($url).'</loc></url>'
+    )->implode("\n");
+
+    return response("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{$items}\n</urlset>\n", 200)
+        ->header('Content-Type', 'application/xml; charset=UTF-8');
+})->name('sitemap');
 
 // SPA (catch-all) — precisa ser a última rota.
 Route::get('/{any}', function () {
