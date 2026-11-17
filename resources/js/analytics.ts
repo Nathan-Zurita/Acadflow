@@ -92,7 +92,9 @@ let latestPageView: { sequence: number; params: Record<string, unknown> } | null
 
 function ensureGtag(): Gtag {
   window.dataLayer = window.dataLayer ?? []
-  window.gtag = window.gtag ?? function (...args: unknown[]) { window.dataLayer?.push(args) } as Gtag
+  // A tag oficial espera o objeto `arguments` (array-like), não um Array.
+  // Empilhar `...args` impede o runtime do Google de processar consent/config/event.
+  window.gtag = window.gtag ?? function () { window.dataLayer?.push(arguments) } as Gtag
   return window.gtag
 }
 

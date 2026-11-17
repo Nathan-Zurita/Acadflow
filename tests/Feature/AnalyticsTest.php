@@ -55,3 +55,10 @@ it('bloqueia caminhos privados no robots e anuncia o sitemap', function () {
         ->toContain('Disallow: /projects')
         ->toContain('Sitemap: https://acadflow.online/sitemap.xml');
 });
+
+it('usa o formato oficial da fila gtag para que comandos sejam processados', function () {
+    $analytics = file_get_contents(resource_path('js/analytics.ts'));
+
+    expect($analytics)->toContain('dataLayer?.push(arguments)')
+        ->not->toContain('dataLayer?.push(args)');
+});
