@@ -60,6 +60,11 @@ services:
       # Sessão / cache / fila (sem worker: fila síncrona)
       - key: SESSION_DRIVER
         value: database
+      # Conta permanece conectada por até um ano sem uso; cada acesso renova.
+      - key: SESSION_LIFETIME
+        value: "525600"
+      - key: SESSION_EXPIRE_ON_CLOSE
+        value: "false"
       - key: SESSION_SECURE_COOKIE
         value: "true"
       - key: SANCTUM_STATEFUL_DOMAINS
