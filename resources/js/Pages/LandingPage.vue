@@ -88,8 +88,10 @@
             @click="pickFeature(f.shape)" @pointermove="tiltFeat" @pointerleave="untiltFeat"
           >
             <span class="glare" />
-            <div class="ib" :style="{ background: f.bg, color: f.fg }"><i class="ico" v-html="icon(f.icon)" /></div>
-            <h3>{{ f.title }}</h3>
+            <div class="feat-title">
+              <i class="ico" v-html="icon(f.icon)" />
+              <h3>{{ f.title }}</h3>
+            </div>
             <p>{{ f.text }}</p>
           </button>
         </div>
@@ -165,11 +167,11 @@ const SHAPES: { key: OrbShape; icon: LandingIcon; label: string; cap: string }[]
   { key: 'calendar', icon: 'calendar', label: 'Calendário', cap: 'Um mês inteiro; os quadrados cheios são dias de entrega e reunião.' },
   { key: 'team', icon: 'users', label: 'Equipe', cap: 'O projeto no centro e os 4 membros em órbita, cada um com sua parte.' },
 ]
-const FEATS: { icon: LandingIcon; title: string; text: string; bg: string; fg: string; shape: OrbShape }[] = [
-  { icon: 'kanban', title: 'Kanban do grupo', text: 'Arraste, conclua e comemore. Todo mundo vê o que falta e quem está fazendo.', bg: '#efe7ff', fg: '#7b4dff', shape: 'kanban' },
-  { icon: 'calendar', title: 'Calendário inteligente', text: 'Prazos e reuniões numa linha do tempo, com lembrete por e-mail na véspera.', bg: '#ffe7f1', fg: '#e8457f', shape: 'calendar' },
-  { icon: 'video', title: 'Reuniões e equipe', text: 'Pauta, presença e quem ficou com cada parte, sem grupo perdido no WhatsApp.', bg: '#e3f6ff', fg: '#0f9bd7', shape: 'team' },
-  { icon: 'sparkles', title: 'IA que entende o enunciado', text: 'Cole o texto ou o PDF da disciplina e receba o plano completo para revisar.', bg: '#f3ffd6', fg: '#4d7c0f', shape: 'sphere' },
+const FEATS: { icon: LandingIcon; title: string; text: string; shape: OrbShape }[] = [
+  { icon: 'kanban', title: 'Kanban do grupo', text: 'Arraste, conclua e comemore. Todo mundo vê o que falta e quem está fazendo.', shape: 'kanban' },
+  { icon: 'calendar', title: 'Calendário inteligente', text: 'Prazos e reuniões numa linha do tempo, com lembrete por e-mail na véspera.', shape: 'calendar' },
+  { icon: 'video', title: 'Reuniões e equipe', text: 'Pauta, presença e quem ficou com cada parte, sem grupo perdido no WhatsApp.', shape: 'team' },
+  { icon: 'sparkles', title: 'IA que entende o enunciado', text: 'Cole o texto ou o PDF da disciplina e receba o plano completo para revisar.', shape: 'sphere' },
 ]
 const STATS: [string, string][] = [
   ['Grátis', 'para começar com o seu grupo'],

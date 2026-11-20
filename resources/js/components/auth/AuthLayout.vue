@@ -36,7 +36,7 @@
               class="group flex items-start gap-4 animate-rise"
               :style="{ animationDelay: `${280 + i * 90}ms` }"
             >
-              <span class="feature-icon" :style="{ '--tint': f.tint }">
+              <span class="feature-icon">
                 <span v-html="f.icon" class="flex h-5 w-5 items-center justify-center" />
               </span>
               <div>
@@ -80,19 +80,16 @@ const features = [
   {
     title: 'Kanban do grupo',
     desc: 'Todo mundo vê o que falta, quem está fazendo e o que já foi entregue.',
-    tint: '123 77 255',
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>`,
   },
   {
     title: 'Calendário inteligente',
     desc: 'Prazos e reuniões numa linha do tempo, com lembrete na véspera.',
-    tint: '236 63 140',
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`,
   },
   {
     title: 'IA que entende o enunciado',
     desc: 'Cole o texto da disciplina e receba o plano completo para revisar.',
-    tint: '14 165 233',
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M12 3l1.9 4.6L18.5 9.5 14 11.4 12 16l-2-4.6L5.5 9.5 10 7.6 12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/></svg>`,
   },
 ]
@@ -144,20 +141,18 @@ const features = [
 /* ---------------- Ícones dos recursos ---------------- */
 .feature-icon {
   display: inline-flex;
-  height: 2.25rem;
-  width: 2.25rem;
+  height: 1.25rem;
+  width: 1.25rem;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border-radius: 0.75rem;
-  color: rgb(var(--tint));
-  background: rgb(var(--tint) / 0.13);
-  border: 1px solid rgb(var(--tint) / 0.22);
-  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s;
+  margin-top: 0.125rem;
+  color: rgb(var(--d-400));
+  transition: color 0.2s, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .group:hover .feature-icon {
-  transform: translateY(-2px) rotate(-6deg) scale(1.06);
-  background: rgb(var(--tint) / 0.2);
+  color: rgb(var(--ink-strong));
+  transform: translateY(-2px);
 }
 @media (prefers-reduced-motion: reduce) { .hl { animation: none; } }
 </style>

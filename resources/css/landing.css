@@ -219,10 +219,10 @@ html[data-theme="dark"] .lp .kdone { color: #4ade80; }
 .lp .feat { position: relative; border-radius: 22px; padding: 20px; background: var(--glass); border: 1px solid var(--edge); backdrop-filter: blur(12px); box-shadow: 0 20px 40px -28px rgba(60,30,140,0.35); transition: transform .3s cubic-bezier(.2,.8,.2,1); min-width: 0; overflow: hidden; cursor: pointer; text-align: left; color: var(--ink); }
 .lp .feat .glare { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(240px circle at var(--gx, 50%) var(--gy, 0%), rgba(255,255,255,0.7), transparent 60%); opacity: 0; transition: opacity .3s; }
 .lp .feat:hover .glare { opacity: 1; }
-.lp .feat .ib { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; margin-bottom: 14px; transition: transform .45s cubic-bezier(.3,1.8,.5,1); }
-.lp .feat:hover .ib { transform: rotate(-8deg) scale(1.08); }
-.lp .feat .ib .ico { width: 22px; height: 22px; }
-.lp .feat h3 { margin: 0 0 6px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 19px; letter-spacing: -0.02em; }
+.lp .feat-title { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.lp .feat-title .ico { width: 21px; height: 21px; color: var(--muted); transition: color .2s, transform .3s cubic-bezier(.2,.8,.2,1); }
+.lp .feat:hover .feat-title .ico { color: var(--ink); transform: translateY(-2px); }
+.lp .feat h3 { margin: 0; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 19px; letter-spacing: -0.02em; }
 .lp .feat p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
 .lp .stats { margin-top: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .lp .stat { border-radius: 22px; padding: 22px; background: color-mix(in srgb, var(--card) 55%, transparent); border: 1px solid var(--line); min-width: 0; }
