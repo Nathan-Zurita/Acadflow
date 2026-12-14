@@ -102,8 +102,8 @@ return [
             'name'        => 'Business',
             'description' => 'Para empresas, instituições e equipes maiores.',
             'prices' => [
-                'monthly' => 599.90,
-                'annual'  => 5999.00, // 599,90 × 10 (2 meses grátis)
+                'monthly' => 1899.00,
+                'annual'  => 18990.00, // 1.899,00 × 10 (2 meses grátis)
             ],
             'limits' => [
                 'projects'      => null,

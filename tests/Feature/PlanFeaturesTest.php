@@ -84,7 +84,7 @@ it('aceita a assinatura Business e envia o valor correto para a cobrança', func
         $mock->shouldReceive('ensureCustomer')->once()->andReturn('cus_business');
         $mock->shouldReceive('createSubscription')->once()->withArgs(function ($customerId, $value, $description, $cycle) {
             return $customerId === 'cus_business'
-                && $value === 599.90
+                && $value === 1899.0
                 && str_contains($description, 'Business')
                 && $cycle === 'MONTHLY';
         })->andReturn(['id' => 'sub_business']);
