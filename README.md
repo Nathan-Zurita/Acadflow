@@ -87,8 +87,9 @@ php artisan key:generate
 # DB_USERNAME=root
 # DB_PASSWORD=
 
-# 6. Rodar migrations e seeders
+# 6. Rodar migrations e dados de demonstração
 php artisan migrate --seed
+# Login: demo@acadflow.test / demo-acadflow-2026 (para recriar: php artisan migrate:fresh --seed)
 
 # 7. Criar link de storage
 php artisan storage:link

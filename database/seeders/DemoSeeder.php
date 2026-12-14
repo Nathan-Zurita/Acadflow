@@ -15,9 +15,12 @@ use RuntimeException;
 /**
  * Dados de DEMONSTRAÇÃO para revisar as telas localmente (nunca em produção).
  *
- *   APP_ENV=preview php artisan db:seed --class=DemoSeeder
+ *   php artisan migrate:fresh --seed
  *
- * Login local: demo@acadflow.test / demo-acadflow-2026
+ * Login local: demo@acadflow.test / demo-acadflow-2026 (colegas: colega0..2@acadflow.test,
+ * mesma senha). Para abrir o painel de admin: php artisan app:admin demo@acadflow.test
+ *
+ * Se a conta de demonstração já existir, não faz nada: para recriar, use migrate:fresh.
  */
 class DemoSeeder extends Seeder
 {
@@ -30,9 +33,18 @@ class DemoSeeder extends Seeder
             throw new RuntimeException('DemoSeeder não pode rodar em produção.');
         }
 
-        $demo = User::updateOrCreate(['email' => self::EMAIL], [
+        if (User::where('email', self::EMAIL)->exists()) {
+            $this->command?->warn('Os dados de demonstração já existem. Para recriar: php artisan migrate:fresh --seed');
+
+            return;
+        }
+
+        $password = Hash::make(self::PASSWORD);
+
+        $demo = User::create([
             'name'              => 'Ana Demonstração',
-            'password'          => Hash::make(self::PASSWORD),
+            'email'             => self::EMAIL,
+            'password'          => $password,
             'email_verified_at' => now(),
             'plan'              => 'pro',
             'plan_status'       => 'active',
@@ -41,10 +53,12 @@ class DemoSeeder extends Seeder
 
         $mates = collect([
             'Bruno Carvalho', 'Carla Mendes', 'Diego Rocha de Albuquerque Figueiredo',
-        ])->map(fn ($name, $i) => User::updateOrCreate(
-            ['email' => "colega{$i}@acadflow.test"],
-            ['name' => $name, 'password' => Hash::make(self::PASSWORD), 'email_verified_at' => now()],
-        ));
+        ])->map(fn ($name, $i) => User::create([
+            'name'              => $name,
+            'email'             => "colega{$i}@acadflow.test",
+            'password'          => $password,
+            'email_verified_at' => now(),
+        ]));
 
         $project = $projects->createProject($demo, [
             'name'        => 'TCC — Energia Solar em Comunidades Rurais do Nordeste Brasileiro',
@@ -57,7 +71,8 @@ class DemoSeeder extends Seeder
         foreach ($mates as $mate) {
             $projects->addMember($project, $mate->id);
         }
-        $people = $mates->prepend($demo)->values();
+        // collect() novo: prepend() alteraria $mates e trocaria os autores abaixo.
+        $people = collect([$demo])->concat($mates);
 
         $titles = [
             ['Definir tema e pergunta de pesquisa', 'done', 'high'],
@@ -75,9 +90,11 @@ class DemoSeeder extends Seeder
         ];
 
         foreach ($titles as $i => [$title, $status, $priority]) {
+            $assignee = $people[$i % $people->count()];
             $task = Task::create([
                 'project_id'  => $project->id,
                 'created_by'  => $demo->id,
+                'assignee_id' => $assignee->id,
                 'title'       => $title,
                 'description' => $i % 3 === 0 ? 'Detalhar os critérios com o orientador antes de começar. Incluir referências no formato ABNT.' : null,
                 'status'      => $status,
@@ -87,9 +104,7 @@ class DemoSeeder extends Seeder
                 'position'    => $i,
                 'approval_status' => $status === 'review' ? 'pending' : null,
             ]);
-            $assignee = $people[$i % $people->count()];
             $task->assignees()->sync([$assignee->id]);
-            $task->update(['assignee_id' => $assignee->id]);
 
             foreach (['Separar material', 'Rascunho', 'Revisão final'] as $p => $item) {
                 $task->checklists()->create(['title' => $item, 'completed' => $p < ($i % 4), 'position' => $p]);
