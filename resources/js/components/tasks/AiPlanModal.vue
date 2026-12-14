@@ -17,7 +17,7 @@
         </div>
 
         <!-- Esfera: caos enquanto a IA lê o enunciado, Kanban quando o plano chega -->
-        <div ref="orbBox" class="relative h-32 flex-shrink-0 overflow-hidden border-b border-dark-700 sm:h-40">
+        <div v-if="!business" ref="orbBox" class="relative h-32 flex-shrink-0 overflow-hidden border-b border-dark-700 sm:h-40">
           <LivingOrbView
             ref="orbRef" class="h-full w-full" :count="2200"
             :fraction="generating ? 0 : step === 'preview' ? 1 : 0.45"
@@ -28,13 +28,21 @@
 
         <!-- ── Etapa 1: entrada ───────────────────────────── -->
         <div v-if="step === 'input'" class="p-6 space-y-4 overflow-y-auto">
+          <!-- Visual Business: aviso discreto enquanto a IA trabalha -->
+          <div v-if="business && generating" class="ai-biz-load" role="status">
+            <span class="ai-biz-spin" aria-hidden="true" />
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-strong">Analisando o enunciado…</p>
+              <p class="text-xs text-dark-400">A IA está montando as tarefas. Você revisa tudo antes de criar.</p>
+            </div>
+          </div>
           <p class="text-sm text-dark-400">
             Cole o enunciado do trabalho (ou anexe o PDF) e a IA monta as tarefas do Kanban. Você revisa tudo antes de criar.
           </p>
 
           <div>
             <label class="label" for="ai-1">Enunciado do trabalho</label>
-            <textarea id="ai-1" ref="textArea" v-model="content" rows="7" class="input resize-none" :class="{ 'storm-out': generating }"
+            <textarea id="ai-1" ref="textArea" v-model="content" rows="7" class="input resize-none" :class="{ 'storm-out': generating && !business }" :readonly="generating && business"
               placeholder="Cole aqui o enunciado, requisitos, critérios de avaliação..." />
           </div>
 
@@ -86,7 +94,7 @@
           </div>
 
           <div class="flex-1 overflow-y-auto px-6 py-4 space-y-3">
-            <div v-for="(t, idx) in tasks" :key="idx" class="ai-row-in rounded-xl border border-dark-700 bg-dark-900/40 p-3 space-y-2.5" :style="{ animationDelay: idx * 80 + 'ms' }">
+            <div v-for="(t, idx) in tasks" :key="idx" :class="{ 'ai-row-in': !business }" class="rounded-xl border border-dark-700 bg-dark-900/40 p-3 space-y-2.5" :style="{ animationDelay: idx * 80 + 'ms' }">
               <div class="flex items-start gap-2">
                 <input aria-label="Título da tarefa" v-model="t.title" class="input flex-1 font-medium" placeholder="Título da tarefa" />
                 <button @click="tasks.splice(idx, 1)" class="p-2 rounded-lg hover:bg-red-600/20 text-dark-500 hover:text-red-400 flex-shrink-0" title="Remover">
@@ -158,6 +166,7 @@ import { aiApi, type AiPlanTask } from '@/api/projects'
 import LivingOrbView from '@/components/orb/LivingOrbView.vue'
 import { confetti } from '@/components/orb/confetti'
 import { startWordStorm } from '@/components/orb/wordStorm'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 
 const props = defineProps<{ projectId: number }>()
 const emit = defineEmits(['close', 'created'])
@@ -168,6 +177,8 @@ const toast = useToast()
 const auth = useAuthStore()
 
 const members = computed(() => currentProject.value?.members ?? [])
+// Visual Business: sem esfera, redemoinho de palavras nem confete; carregamento discreto
+const business = useBusinessUi()
 // O plano grátis não tem IA (config/plans.php); `plan` já vem como o plano efetivo.
 const aiLocked = computed(() => (auth.user?.plan ?? 'free') === 'free')
 
@@ -212,7 +223,7 @@ async function generate() {
   generating.value = true
   // As palavras do enunciado saem da caixa e giram até a esfera enquanto a IA lê
   const box = textArea.value?.getBoundingClientRect()
-  const storm = box && content.value.trim()
+  const storm = box && content.value.trim() && !business.value
     ? startWordStorm(box, () => {
         const r = orbBox.value?.getBoundingClientRect()
         return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: innerWidth / 2, y: 120 }
@@ -283,4 +294,9 @@ async function apply() {
   from { opacity: 0; transform: translateY(-14px) scale(0.96); filter: blur(6px); }
 }
 @media (prefers-reduced-motion: reduce) { .ai-row-in { animation: none; } }
+/* Visual Business: carregamento discreto */
+.ai-biz-load { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgb(var(--d-700)); background: rgb(var(--d-900) / 0.5); }
+.ai-biz-spin { width: 18px; height: 18px; flex: 0 0 auto; border-radius: 99px; border: 2px solid rgb(var(--accent-500) / 0.25); border-top-color: rgb(var(--accent-500)); animation: ai-spin 0.8s linear infinite; }
+@keyframes ai-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ai-biz-spin { animation-duration: 2.4s; } }
 </style>

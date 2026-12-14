@@ -1,3 +1,4 @@
+import { assertSceneAllowed } from '@/composables/useBusinessUi'
 import {
   AdditiveBlending, AmbientLight, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry,
   DirectionalLight, DoubleSide, DynamicDrawUsage, Group, HemisphereLight, IcosahedronGeometry, InstancedMesh, Mesh, MeshStandardMaterial,
@@ -54,6 +55,7 @@ export class ProjectTree {
     const canvas = document.createElement('canvas')
     canvas.className = 'tree-canvas'
     host.prepend(canvas)
+    assertSceneAllowed() // visual Business: a tela usa a versão 2D
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     this.renderer.outputColorSpace = SRGBColorSpace

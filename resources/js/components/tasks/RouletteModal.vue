@@ -1,26 +1,42 @@
 <template>
   <Teleport to="body">
     <div class="rl-overlay" @click.self="close">
-      <div class="rl-card" role="dialog" aria-modal="true" aria-label="Roleta da tarefa">
+      <div class="rl-card" :class="{ biz: business }" role="dialog" aria-modal="true" :aria-label="business ? 'Sorteio de responsável' : 'Roleta da tarefa'">
         <button type="button" class="rl-x" aria-label="Fechar" @click="close">
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
 
+        <!-- Visual Business: sorteio em lista (mesma conta da roda, mesmo resultado para quem assiste) -->
+        <div v-if="business" class="rl-draw">
+          <p class="rl-draw-k">Participantes</p>
+          <ul class="rl-draw-list">
+            <li
+              v-for="(s, i) in slices" :key="s.id" class="rl-draw-item"
+              :class="{ on: drawIdx === i && phase === 'spinning', won: phase === 'landed' && winner?.id === s.id }"
+            >
+              <UserAvatar :user="memberOf(s.id) ?? { name: s.name }" class="rl-draw-av" />
+              <span class="rl-draw-name">{{ memberOf(s.id)?.name ?? s.name }}</span>
+              <span v-if="phase === 'landed' && winner?.id === s.id" class="rl-draw-tag">Sorteado</span>
+            </li>
+          </ul>
+          <p v-if="slices.length < 2" class="rl-draw-empty">Escolha pelo menos 2 pessoas para sortear.</p>
+        </div>
+
         <!-- A roda -->
-        <div ref="wheelEl" class="rl-wheel" :class="{ 'rl-grab': !watch && phase === 'idle' }">
+        <div v-else ref="wheelEl" class="rl-wheel" :class="{ 'rl-grab': !watch && phase === 'idle' }">
           <p v-if="failed" class="rl-fail">Seu navegador não conseguiu desenhar a roleta.</p>
         </div>
 
         <!-- Painel -->
         <div class="rl-side">
-          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent-400">Roleta da tarefa</p>
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent-400">{{ business ? 'Sorteio de responsável' : 'Roleta da tarefa' }}</p>
 
           <template v-if="watch">
-            <h2 class="rl-title">{{ watch.byName.split(' ')[0] }} está girando a roleta</h2>
+            <h2 class="rl-title">{{ watch.byName.split(' ')[0] }} {{ business ? 'está sorteando o responsável' : 'está girando a roleta' }}</h2>
             <p class="rl-task">{{ watch.taskTitle }}</p>
           </template>
           <template v-else>
-            <h2 class="rl-title">Quem pega essa?</h2>
+            <h2 class="rl-title">{{ business ? 'Quem fica com esta tarefa?' : 'Quem pega essa?' }}</h2>
             <p class="label mt-4">
               Tarefa
               <span v-if="projectName" class="rl-proj">do projeto {{ projectName }}</span>
@@ -41,7 +57,7 @@
               <p v-if="!openTasks.length" class="px-3 py-4 text-sm text-dark-400">Nenhuma tarefa em aberto neste projeto.</p>
             </div>
 
-            <p class="label mt-4">Quem entra na roda</p>
+            <p class="label mt-4">{{ business ? 'Quem participa do sorteio' : 'Quem entra na roda' }}</p>
             <div class="flex flex-wrap gap-1.5">
               <button
                 v-for="(m, i) in members" :key="m.id" type="button" class="rl-chip"
@@ -56,10 +72,11 @@
 
           <!-- Resultado -->
           <Transition name="rl-pop">
-            <div v-if="winner" class="rl-result">
+            <div v-if="winner" class="rl-result" role="status">
               <UserAvatar :user="winner" class="h-12 w-12 rounded-full text-base font-bold" />
               <div class="min-w-0">
-                <p class="rl-win">{{ winner.id === meId ? 'Você pega essa!' : `${winner.name.split(' ')[0]} pega essa!` }}</p>
+                <p v-if="business" class="rl-win">{{ winner.id === meId ? 'Você ficou com a tarefa' : `${winner.name.split(' ')[0]} ficou com a tarefa` }}</p>
+                <p v-else class="rl-win">{{ winner.id === meId ? 'Você pega essa!' : `${winner.name.split(' ')[0]} pega essa!` }}</p>
                 <p class="text-xs text-dark-400">
                   {{ watch ? 'A tarefa vai para o nome sorteado.' : assigned ? 'A tarefa já está com essa pessoa.' : 'Atribuindo a tarefa…' }}
                 </p>
@@ -70,16 +87,17 @@
           <div class="mt-auto flex flex-wrap gap-2 pt-5">
             <template v-if="!watch">
               <button v-if="phase !== 'landed'" type="button" class="btn-primary flex-1 justify-center rl-go" :disabled="phase === 'spinning' || included.length < 2 || !taskId" @click="spinNow">
-                {{ phase === 'spinning' ? 'Girando…' : 'Girar' }}
+                <template v-if="business">{{ phase === 'spinning' ? 'Sorteando…' : 'Sortear' }}</template>
+                <template v-else>{{ phase === 'spinning' ? 'Girando…' : 'Girar' }}</template>
               </button>
               <template v-else>
                 <button type="button" class="btn-secondary flex-1 justify-center" :disabled="!assigned" @click="undo">Desfazer</button>
-                <button type="button" class="btn-primary flex-1 justify-center" @click="again">Girar de novo</button>
+                <button type="button" class="btn-primary flex-1 justify-center" @click="again">{{ business ? 'Sortear de novo' : 'Girar de novo' }}</button>
               </template>
             </template>
             <button v-else type="button" class="btn-secondary flex-1 justify-center" @click="close">Fechar</button>
           </div>
-          <p v-if="!watch && phase === 'idle'" class="mt-2 text-center text-xs text-dark-500">ou agarre a roda e gire com o mouse</p>
+          <p v-if="!watch && phase === 'idle' && !business" class="mt-2 text-center text-xs text-dark-500">ou agarre a roda e gire com o mouse</p>
           <p v-if="!watch && phase === 'idle' && others" class="mt-1 text-center text-xs text-emerald-400">{{ others }} vai assistir ao vivo</p>
         </div>
       </div>
@@ -92,16 +110,20 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch as watchRe
 import type { Task } from '@/types'
 import type { RouletteWhisper } from '@/composables/useProjectPresence'
 import { Roulette, type RouletteSlice } from '@/components/orb/roulette'
+import { START_THETA, landingIndex, randomForce, spinDist } from '@/components/orb/rouletteMath'
 import { confetti } from '@/components/orb/confetti'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import { useTasksStore } from '@/stores/tasks'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 
 /**
  * Roleta 3D para decidir quem pega uma tarefa. O líder gira (botão ou
  * arrastando a roda) e a tarefa vai para o sorteado, com "Desfazer". Quem
  * está online no projeto vê o mesmo giro ao vivo (modo `watch`).
+ * No visual Business vira um sorteio em lista, sem 3D nem som, com a mesma
+ * conta (rouletteMath): quem assiste chega ao mesmo nome.
  */
 interface Member { id: number; name: string; avatar: string | null }
 const props = defineProps<{
@@ -123,6 +145,8 @@ const emit = defineEmits<{ close: [] }>()
 const store = useTasksStore()
 const toast = useToast()
 const meId = useAuthStore().user?.id ?? 0
+const business = useBusinessUi()
+const memberOf = (id: number) => props.members.find(m => m.id === id) ?? null
 const COLORS = ['#7b4dff', '#ff5fa2', '#0ea5e9', '#f59e0b', '#16a34a', '#ec4899', '#14b8a6', '#a855f7', '#ef4444', '#6366f1']
 const colorOf = (i: number) => COLORS[i % COLORS.length]
 
@@ -203,7 +227,36 @@ function fanfare() {
 /* ── Giro ───────────────────────────────────────────────────────── */
 function spinNow() {
   if (phase.value !== 'idle' || included.value.length < 2) return
+  if (business.value) { draw(drawTheta, randomForce(), true); return }
   wheel.value?.spinRandom()
+}
+
+/* ── Sorteio em lista (visual Business) ─────────────────────────── */
+// Mesmo "ângulo" da roda: o próximo sorteio começa de onde o último parou
+let drawTheta = START_THETA
+let drawTimer = 0
+const drawIdx = ref(-1)
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+/** Destaca os nomes em sequência, desacelerando, até parar no sorteado (~1 s). */
+function draw(th0: number, w0: number, mine: boolean) {
+  const n = slices.value.length
+  if (n < 1) return
+  const target = landingIndex(th0, w0, n)
+  drawTheta = th0 + spinDist(w0)
+  if (mine) onUserSpin(th0, w0)
+  else { phase.value = 'spinning'; winner.value = null }
+  clearTimeout(drawTimer)
+  if (reduceMotion) { drawIdx.value = target; void onLand(target); return }
+  const start = Math.max(0, drawIdx.value)
+  const steps = n + ((target - start + n) % n)
+  let k = 0
+  const step = () => {
+    drawIdx.value = (start + k) % n
+    if (k >= steps) { void onLand(target); return }
+    k++
+    drawTimer = window.setTimeout(step, 45 + 190 * (k / steps) ** 2)
+  }
+  step()
 }
 function onUserSpin(th0: number, w0: number) {
   phase.value = 'spinning'
@@ -215,7 +268,7 @@ async function onLand(index: number) {
   const s = slices.value[index]
   winner.value = props.members.find(m => m.id === s?.id) ?? null
   phase.value = 'landed'
-  fanfare()
+  if (!business.value) fanfare()
   const r = wheelEl.value?.getBoundingClientRect()
   if (r) [0.3, 0.5, 0.7].forEach((x, i) => setTimeout(() => confetti(r.left + r.width * x, r.top + r.height * 0.35, 70), i * 160))
   if (props.watch || !winner.value || !taskId.value) return
@@ -253,6 +306,11 @@ onMounted(() => {
   addEventListener('keydown', onKey)
   // A tarefa já escolhida aparece na lista (sem precisar rolar)
   listEl.value?.querySelector<HTMLElement>(`[data-task="${taskId.value}"]`)?.scrollIntoView({ block: 'nearest' })
+  // Visual Business: sem roda 3D; quem assiste vê o mesmo sorteio em lista
+  if (business.value) {
+    if (props.watch) draw(props.watch.th0, props.watch.w0, false)
+    return
+  }
   if (!wheelEl.value) return
   try {
     wheel.value = new Roulette(wheelEl.value, slices.value, { interactive: !props.watch, onTick: tick, onLand, onUserSpin })
@@ -266,6 +324,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   removeEventListener('keydown', onKey)
+  clearTimeout(drawTimer)
   wheel.value?.destroy()
   void audio?.close()
 })
@@ -334,4 +393,27 @@ onBeforeUnmount(() => {
 }
 :global(html[data-theme="light"] .rl-card) { background: radial-gradient(120% 90% at 20% 0%, rgb(123 77 255 / 0.14), transparent 60%), rgb(255 255 255 / 0.96); }
 @media (prefers-reduced-motion: reduce) { .rl-overlay, .rl-card { animation: none; } }
+
+/* ── Visual Business: sorteio em lista ─────────────────────────── */
+.rl-card.biz { background: rgb(var(--d-900)); border-radius: 1.25rem; animation: none; }
+:global(html[data-theme="light"] .rl-card.biz) { background: #fff; }
+.rl-card.biz .rl-title { font-size: 1.5rem; }
+.rl-card.biz .rl-result { background: rgb(var(--d-800)); border-color: rgb(var(--d-700)); }
+.rl-card.biz .rl-win { font-size: 1.1rem; }
+.rl-draw { display: flex; flex-direction: column; justify-content: center; min-height: 20rem; padding: 2rem 1.25rem 1.75rem 1.75rem; }
+.rl-draw-k { margin-bottom: 0.6rem; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: rgb(var(--d-500)); }
+.rl-draw-list { display: grid; gap: 0.4rem; }
+.rl-draw-item {
+  display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0.75rem; border-radius: 0.75rem;
+  border: 1px solid rgb(var(--d-700)); background: rgb(var(--d-800) / 0.6); transition: background 0.12s, border-color 0.12s;
+}
+.rl-draw-item.on { border-color: rgb(var(--accent-500) / 0.7); background: rgb(var(--accent-500) / 0.12); }
+.rl-draw-item.won { border-color: #22c55e; background: rgb(34 197 94 / 0.12); }
+.rl-draw-av { width: 2rem; height: 2rem; flex: none; border-radius: 999px; font-size: 12px; }
+.rl-draw-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: rgb(var(--ink-strong)); }
+.rl-draw-tag { flex: none; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: #16a34a; background: rgb(34 197 94 / 0.15); }
+.rl-draw-empty { margin-top: 0.75rem; font-size: 13px; color: rgb(var(--d-400)); }
+@media (max-width: 760px) {
+  .rl-draw { min-height: 0; padding: 3.25rem 1.25rem 0.5rem; }
+}
 </style>

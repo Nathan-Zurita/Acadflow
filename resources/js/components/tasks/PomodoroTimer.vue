@@ -20,7 +20,13 @@
     </div>
 
     <!-- Ampulheta 3D e o tempo -->
-    <div class="flex items-center justify-center gap-5">
+    <!-- Visual Business: anel 2D com o tempo no meio -->
+    <div v-if="business" class="flex justify-center">
+      <ProgressRing :value="progress" :size="184" :stroke="10" :tone="phase === 'work' ? 'accent' : 'ok'" :label="`${phaseLabel}: ${display} restantes`">
+        <span class="text-4xl font-bold tabular-nums" :class="phaseStyle.text">{{ display }}</span>
+      </ProgressRing>
+    </div>
+    <div v-else class="flex items-center justify-center gap-5">
       <HourglassView
         class="h-56 w-40 shrink-0" :progress="progress" :running="running" :phase="phase"
         title="Arraste para os lados para girar; para cima ou para baixo para virar e recomeçar"
@@ -106,6 +112,8 @@
 import { computed, onMounted } from 'vue'
 import { POMODORO, usePomodoro } from '@/composables/usePomodoro'
 import HourglassView from '@/components/orb/HourglassView.vue'
+import ProgressRing from '@/components/business/ProgressRing.vue'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 
 const props = defineProps<{
   projectId: number
@@ -119,6 +127,8 @@ const { state, progress, display, toggle, skip, reset, openFocus } = pomo
 onMounted(() => pomo.bind(props.projectId, props.taskId, props.taskTitle ?? ''))
 
 const WORK_DURATION = POMODORO.work
+// Visual Business: anel 2D no lugar da ampulheta 3D
+const business = useBusinessUi()
 const phase = computed(() => state.phase)
 const running = computed(() => state.running)
 const completedCycles = computed(() => state.completedCycles)
@@ -153,4 +163,6 @@ function formatMin(seconds: number) {
   transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .focus-cta:hover { transform: translateY(-2px); }
+:global(html[data-ui="business"] .focus-cta) { background: rgb(var(--accent-600)); box-shadow: none; transition: background-color 0.2s; }
+:global(html[data-ui="business"] .focus-cta:hover) { transform: none; background: rgb(var(--accent-500)); }
 </style>

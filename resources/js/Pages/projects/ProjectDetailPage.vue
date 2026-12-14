@@ -18,7 +18,45 @@
         </button>
       </header>
 
-      <section class="road-hero" aria-label="Estrada até a entrega">
+      <!-- Visual Business: o ritmo do grupo em 2D (prazo decorrido x trabalho feito) -->
+      <section v-if="business" class="card biz-pace" aria-label="Ritmo do grupo">
+        <template v-if="pace && copy">
+          <div class="min-w-0">
+            <p class="biz-k">Ritmo do grupo</p>
+            <h2 class="biz-title" :class="{ behind: copy.behind }">{{ copy.title }}</h2>
+            <p class="biz-lead">{{ copy.lead }}</p>
+            <p v-if="undatedCount" class="biz-note">{{ undatedCount }} {{ undatedCount === 1 ? 'tarefa sem data não entra' : 'tarefas sem data não entram' }} no cálculo do prazo.</p>
+          </div>
+          <div class="biz-meters">
+            <div class="biz-meter">
+              <div class="biz-meter-head"><span>Prazo decorrido</span><b class="tabular-nums">{{ Math.round(pace.time * 100) }}%</b></div>
+              <div class="biz-track" role="progressbar" aria-label="Prazo decorrido" :aria-valuenow="Math.round(pace.time * 100)" aria-valuemin="0" aria-valuemax="100">
+                <i class="time" :style="{ width: `${pace.time * 100}%` }" />
+              </div>
+              <div class="biz-meter-foot"><span>{{ fmtShort(pace.start) }}</span><span>{{ pace.days_left >= 0 ? `${pace.days_left} ${pace.days_left === 1 ? 'dia restante' : 'dias restantes'}` : 'prazo vencido' }}</span><span>{{ fmtShort(pace.end) }}</span></div>
+            </div>
+            <div class="biz-meter">
+              <div class="biz-meter-head"><span>Trabalho concluído</span><b class="tabular-nums">{{ Math.round(pace.work * 100) }}%</b></div>
+              <div class="biz-track" role="progressbar" aria-label="Trabalho concluído" :aria-valuenow="Math.round(pace.work * 100)" aria-valuemin="0" aria-valuemax="100">
+                <i class="work" :class="{ behind: copy.behind }" :style="{ width: `${pace.work * 100}%` }" />
+              </div>
+              <div class="biz-meter-foot"><span>{{ doneCount }} de {{ roadTasks?.length ?? 0 }} tarefas</span><span class="biz-chip" :class="{ behind: copy.behind }">{{ paceText(pace) }}</span></div>
+            </div>
+          </div>
+        </template>
+        <div v-else-if="roadLoaded && !pace" class="biz-empty">
+          <div>
+            <p class="biz-k">Ritmo do grupo</p>
+            <h2 class="biz-title">Defina a data de entrega para acompanhar o ritmo.</h2>
+            <p class="biz-lead">Com a data, a visão geral compara o prazo decorrido com o trabalho concluído.</p>
+          </div>
+          <button v-if="isLeader" type="button" class="btn-primary shrink-0" @click="showEdit = true">Definir data de entrega</button>
+          <p v-else class="text-sm text-dark-400">Peça para quem lidera o projeto definir a data de entrega.</p>
+        </div>
+        <div v-else class="space-y-3"><Skeleton h="1.5rem" w="40%" /><Skeleton h="1rem" /><Skeleton h="1rem" w="80%" /></div>
+      </section>
+
+      <section v-else class="road-hero" aria-label="Estrada até a entrega">
         <template v-if="pace && roadData && copy">
           <DeliveryRoad ref="roadRef" :data="roadData" @open-task="openTaskById" />
           <div class="road-scrim" aria-hidden="true" />
@@ -74,7 +112,7 @@
 
       <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <div class="card">
-          <h3 class="text-sm font-semibold text-strong mb-3">Próximas na estrada</h3>
+          <h3 class="text-sm font-semibold text-strong mb-3">{{ business ? 'Próximas tarefas' : 'Próximas na estrada' }}</h3>
           <ul v-if="nextTasks.length" class="pd-list">
             <li v-for="t in nextTasks" :key="t.id">
               <button type="button" class="pd-task" @click="openTaskFromList(t)">
@@ -112,7 +150,7 @@
 
     <!-- Hero: o projeto como esfera viva (organizada pelo progresso) -->
     <section v-else class="proj-hero relative overflow-hidden rounded-3xl border border-dark-700/70 bg-dark-900/60 backdrop-blur-xl">
-      <span class="hero-blob hero-blob-1" aria-hidden="true" />
+      <span v-if="!business" class="hero-blob hero-blob-1" aria-hidden="true" />
       <div class="relative grid items-center lg:grid-cols-[1fr_1.05fr]">
         <div class="relative z-10 p-6 sm:p-8">
           <div class="flex flex-wrap items-center gap-2">
@@ -131,9 +169,17 @@
             <span class="font-display text-5xl font-extrabold tabular-nums tracking-tight text-strong">{{ dashboard.project.progress }}%</span>
             <span class="pb-2 text-sm leading-tight text-dark-400">do projeto<br>concluído</span>
           </div>
-          <p class="mt-2 text-sm text-dark-400">Cada ponto é uma tarefa; o que está concluído já está no lugar.</p>
+          <p v-if="!business" class="mt-2 text-sm text-dark-400">Cada ponto é uma tarefa; o que está concluído já está no lugar.</p>
         </div>
+        <!-- Visual Business: os mesmos dados da esfera, em lista -->
+        <ul v-if="business" class="biz-facts" aria-label="Resumo do projeto">
+          <li v-for="(c, n) in projectChips" :key="n">
+            <span class="biz-facts-ico" :style="{ color: c.color }" aria-hidden="true" v-html="c.icon" />
+            <span><strong>{{ c.strong }}</strong>{{ c.rest }}</span>
+          </li>
+        </ul>
         <LivingOrbView
+          v-else
           class="h-[300px] sm:h-[360px]" :fraction="projectFraction" shape="sphere" :chips="projectChips" :count="2800"
           :urgency="urgency" :late="dlPhase === 'late'" :countdown="orbCountdown"
         />
@@ -185,7 +231,7 @@
     </div>
 
     <!-- Árvore 3D: cada tarefa é uma folha, flor, broto ou folha seca -->
-    <ProjectTreeCard :project-id="projectId" :progress="dashboard.project.progress" :risk="dashboard.risk_level" />
+    <ProjectTreeCard v-if="!business" :project-id="projectId" :progress="dashboard.project.progress" :risk="dashboard.risk_level" />
 
 
     <ProjectModal v-if="showEdit" :project="dashboard.project" @close="showEdit = false" @updated="refresh" />
@@ -254,6 +300,10 @@ import DeadlineCountdown from '@/components/orb/DeadlineCountdown.vue'
 import ProjectTreeCard from '@/components/orb/ProjectTreeCard.vue'
 import { useDeadline } from '@/composables/useDeadline'
 import { useDeadlineMood } from '@/composables/useDeadlineMood'
+import { useBusinessUi } from '@/composables/useBusinessUi'
+
+// Visual Business: sem cenas 3D, com as mesmas informações em 2D
+const business = useBusinessUi()
 
 // Gráficos acompanham o tema (claro/noturno)
 const { isDark } = useTheme()
@@ -577,4 +627,35 @@ const barOptions = computed(() => ({
 .pd-who b { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: rgb(var(--ink-strong)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pd-who li > span:last-child { font-size: 12.5px; color: rgb(var(--d-400)); font-variant-numeric: tabular-nums; }
 .pd-nobody { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 99px; font-size: 12px; font-weight: 700; color: rgb(var(--d-400)); border: 1px dashed rgb(var(--d-600)); }
+
+/* ── Visual Business: ritmo em 2D no lugar da estrada 3D ─────── */
+.biz-pace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px 40px; align-items: center; padding: 26px 28px; }
+.biz-k { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--d-400)); }
+.biz-title { margin-top: 8px; font-family: 'Bricolage Grotesque', Geist, ui-sans-serif, system-ui, sans-serif; font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -0.015em; color: rgb(var(--ink-strong)); }
+.biz-title.behind { color: #e5484d; }
+.biz-lead { margin-top: 8px; max-width: 46ch; font-size: 14.5px; line-height: 1.55; color: rgb(var(--d-300)); }
+.biz-note { margin-top: 10px; font-size: 12.5px; color: rgb(var(--d-400)); }
+.biz-meters { display: grid; gap: 22px; }
+.biz-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 600; color: rgb(var(--d-300)); }
+.biz-meter-head b { font-size: 18px; font-weight: 800; color: rgb(var(--ink-strong)); }
+.biz-track { margin-top: 8px; height: 10px; border-radius: 99px; overflow: hidden; background: rgb(var(--d-700)); }
+.biz-track i { display: block; height: 100%; border-radius: inherit; transition: width 0.5s ease; }
+.biz-track i.time { background: rgb(var(--d-400)); }
+.biz-track i.work { background: rgb(var(--accent-500)); }
+.biz-track i.work.behind { background: #e5484d; }
+.biz-meter-foot { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: rgb(var(--d-400)); font-variant-numeric: tabular-nums; }
+.biz-chip { padding: 2px 9px; border-radius: 99px; font-weight: 700; color: rgb(var(--accent-400)); background: rgb(var(--accent-500) / 0.12); }
+.biz-chip.behind { color: #e5484d; background: rgb(229 72 77 / 0.12); }
+.biz-empty { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; }
+@media (max-width: 1100px) { .biz-pace { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .biz-track i { transition: none; } }
+
+/* Celular: os dados da esfera em lista */
+.biz-facts { display: grid; gap: 10px; padding: 0 24px 24px; }
+@media (min-width: 640px) { .biz-facts { padding: 0 32px 32px; grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1024px) { .biz-facts { padding: 32px; grid-template-columns: 1fr; } }
+.biz-facts li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgb(var(--d-700)); background: rgb(var(--d-800) / 0.6); font-size: 14px; color: rgb(var(--d-300)); }
+.biz-facts li strong { font-weight: 700; color: rgb(var(--ink-strong)); }
+.biz-facts-ico { display: grid; place-items: center; width: 22px; height: 22px; flex: 0 0 auto; }
+.biz-facts-ico :deep(svg) { width: 22px; height: 22px; }
 </style>

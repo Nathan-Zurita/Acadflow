@@ -1,3 +1,4 @@
+import { assertSceneAllowed } from '@/composables/useBusinessUi'
 import {
   AmbientLight, BoxGeometry, CanvasTexture, Color, DirectionalLight, Group, Mesh, MeshStandardMaterial, PerspectiveCamera,
   PlaneGeometry, PointLight, Raycaster, Scene, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer, type Texture,
@@ -88,6 +89,7 @@ export class Bookshelf {
     const canvas = document.createElement('canvas')
     canvas.className = 'shelf-canvas'
     host.prepend(canvas)
+    assertSceneAllowed() // visual Business: a tela usa a versão 2D
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     this.renderer.outputColorSpace = SRGBColorSpace

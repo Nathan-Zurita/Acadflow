@@ -293,6 +293,9 @@ class ProjectController extends Controller
             // Cursores ao vivo gastam muitas mensagens no tempo real: só nos planos pagos do dono.
             'live_cursors' => $project->allows('live_cursors'),
             'plan_access' => $project->planAccess(),
+            // Só para o visual: projeto de dono no Business abre com a interface
+            // profissional para o grupo todo. Não libera nem bloqueia recurso.
+            'owner_business' => (bool) $project->owner?->isBusiness(),
             'created_at' => $project->created_at,
         ];
     }

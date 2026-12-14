@@ -13,7 +13,7 @@
         <p class="text-dark-400 text-sm">Prazos, carga de trabalho e entregas dos seus projetos</p>
       </div>
       <!-- Mês (calendário) ou viagem 3D pela estrada das entregas -->
-      <div class="inline-flex rounded-xl border border-dark-700 bg-dark-900/60 p-1" role="group" aria-label="Como ver">
+      <div v-if="!business" class="inline-flex rounded-xl border border-dark-700 bg-dark-900/60 p-1" role="group" aria-label="Como ver">
         <button
           v-for="v in [{ k: 'month', l: 'Mês' }, { k: 'trip', l: 'Viagem 3D' }] as const" :key="v.k" type="button"
           class="rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors"
@@ -52,7 +52,8 @@
     </div>
 
     <!-- Viagem 3D pelas entregas (alternativa ao mês) -->
-    <TimelineTrip v-if="view === 'trip'" />
+    <!-- Visual Business (plano da conta): só o mês; a viagem 3D não é montada -->
+    <TimelineTrip v-if="view === 'trip' && !business" />
 
     <template v-else>
     <!-- Filtros -->
@@ -138,6 +139,7 @@
 import { ref, computed, watch, onUnmounted } from 'vue'
 import FullCalendar from '@fullcalendar/vue3'
 import TimelineTrip from '@/components/orb/TimelineTrip.vue'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import ptBrLocale from '@fullcalendar/core/locales/pt-br'
@@ -165,6 +167,7 @@ onUnmounted(() => mobileMq.removeEventListener('change', onMobileMq))
 const VIEW_KEY = 'acadflow:calendar-view'
 const view = ref<'month' | 'trip'>((() => { try { return localStorage.getItem(VIEW_KEY) === 'trip' ? 'trip' : 'month' } catch { return 'month' } })())
 function setView(v: 'month' | 'trip') { view.value = v; try { localStorage.setItem(VIEW_KEY, v) } catch { /* sem storage */ } }
+const business = useBusinessUi()
 
 const tasks = ref<CalendarTask[]>([])
 const loading = ref(true)

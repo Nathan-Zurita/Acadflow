@@ -1,3 +1,4 @@
+import { assertSceneAllowed } from '@/composables/useBusinessUi'
 import {
   AmbientLight, CanvasTexture, CylinderGeometry, DirectionalLight, Group, Mesh, MeshStandardMaterial,
   PerspectiveCamera, PointLight, SRGBColorSpace, Scene, TorusGeometry, WebGLRenderer,
@@ -43,6 +44,7 @@ export function createMedal(host: HTMLElement, icon: string, tier: string) {
   const canvas = document.createElement('canvas')
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'
   host.appendChild(canvas)
+  assertSceneAllowed() // visual Business: a tela usa a versão 2D
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
   const scene = new Scene()

@@ -1,3 +1,4 @@
+import { assertSceneAllowed } from '@/composables/useBusinessUi'
 import {
   AdditiveBlending, AmbientLight, BackSide, BufferAttribute, BufferGeometry, CircleGeometry, Color, ConeGeometry,
   DirectionalLight, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PointLight,
@@ -47,6 +48,7 @@ export class GroupPhoto {
     canvas.className = 'photo-canvas'
     host.prepend(canvas)
     // preserveDrawingBuffer: para tirar a foto do que está na tela
+    assertSceneAllowed() // visual Business: a tela usa a versão 2D
     this.renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     this.renderer.outputColorSpace = SRGBColorSpace

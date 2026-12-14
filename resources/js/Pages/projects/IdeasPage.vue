@@ -1,10 +1,10 @@
 <template>
-  <div class="space-y-5">
+  <div class="space-y-5" :class="{ biz: business }">
     <!-- Cabeçalho -->
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
         <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Ideias do grupo</h1>
-        <p class="text-sm text-dark-400">Joguem ideias, cada um tem 3 votos, e a bolha mais cheia vence.</p>
+        <p class="text-sm text-dark-400">{{ business ? 'Cada pessoa tem 3 votos. A proposta mais votada vence.' : 'Joguem ideias, cada um tem 3 votos, e a bolha mais cheia vence.' }}</p>
         <p v-if="pollLimit !== null && loaded" class="ip-quota">
           {{ Math.min(polls.length, pollLimit) }} de {{ pollLimit }} votações do plano Gratuito
           <RouterLink to="/settings/plans" class="ip-quota-pro">Ilimitadas no Pro</RouterLink>
@@ -75,7 +75,7 @@
         <span class="ml-auto shrink-0 text-sm font-bold text-strong">{{ winner.votes }} voto{{ winner.votes === 1 ? '' : 's' }}</span>
       </div>
 
-      <div ref="stageEl" class="ip-canvas h-[420px] sm:h-[480px]">
+      <div v-if="!business" ref="stageEl" class="ip-canvas h-[420px] sm:h-[480px]">
         <!-- Texto de cada bolha (HTML por cima do 3D, nítido) -->
         <div
           v-for="i in active.ideas" :key="i.id" :ref="el => { labelEls[i.id] = el as HTMLElement | null }"
@@ -90,15 +90,43 @@
         </p>
       </div>
 
-      <p v-if="isMobile && !active.closed_at && active.ideas.length" class="ip-tap-hint">Toque numa bolha para votar</p>
+      <!-- Visual Business: propostas em lista, com contagem de votos e os mesmos controles -->
+      <template v-else>
+        <p v-if="!active.ideas.length" class="ib-empty">Nenhuma proposta ainda. {{ active.closed_at ? '' : 'Envie a primeira no campo abaixo.' }}</p>
+        <ul v-else class="ib-list" aria-label="Propostas">
+          <li v-for="i in listIdeas" :key="i.id" class="ib-row" :class="{ win: i.id === active.winner_id && active.closed_at, mine: i.mine }">
+            <div class="min-w-0 flex-1">
+              <p class="ib-text">{{ i.text }}</p>
+              <p class="ib-meta">
+                <span v-if="i.author">Proposta de {{ i.author.split(' ')[0] }}</span>
+                <span v-if="i.id === active.winner_id && active.closed_at" class="ib-tag">Vencedora</span>
+                <span v-else-if="i.mine" class="ib-tag soft">Seu voto</span>
+              </p>
+              <div class="ib-bar" aria-hidden="true"><i :style="{ width: `${maxVotes ? (i.votes / maxVotes) * 100 : 0}%` }" /></div>
+            </div>
+            <span class="ib-count tabular-nums">{{ i.votes }} <span>voto{{ i.votes === 1 ? '' : 's' }}</span></span>
+            <div v-if="!active.closed_at" class="ib-acts">
+              <button
+                type="button" class="ib-vote" :class="{ on: i.mine }" :aria-pressed="i.mine" :disabled="busy"
+                :aria-label="i.mine ? `Tirar voto de ${i.text}` : `Votar em ${i.text}`" @click="vote(i.id)"
+              >{{ i.mine ? 'Tirar voto' : 'Votar' }}</button>
+              <button v-if="i.can_delete" type="button" class="ib-del" title="Apagar proposta" :aria-label="`Apagar ${i.text}`" :disabled="busy" @click="removeIdea(i.id)">
+                <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+              </button>
+            </div>
+          </li>
+        </ul>
+      </template>
+
+      <p v-if="!business && isMobile && !active.closed_at && active.ideas.length" class="ip-tap-hint">Toque numa bolha para votar</p>
 
       <!-- Mandar ideia (no celular ele fica fixo embaixo, como numa conversa) -->
       <form v-if="!active.closed_at && !isMobile" class="flex gap-2 border-t border-dark-700/70 p-4 sm:p-5" @submit.prevent="addIdea">
-        <input v-model="newIdea" class="input" maxlength="120" placeholder="Jogue uma ideia e aperte Enter…" aria-label="Nova ideia">
-        <button type="submit" class="btn-primary shrink-0" :disabled="!newIdea.trim() || busy">Jogar</button>
+        <input v-model="newIdea" class="input" maxlength="120" :placeholder="business ? 'Escreva uma proposta e aperte Enter…' : 'Jogue uma ideia e aperte Enter…'" :aria-label="business ? 'Nova proposta' : 'Nova ideia'">
+        <button type="submit" class="btn-primary shrink-0" :disabled="!newIdea.trim() || busy">{{ business ? 'Enviar' : 'Jogar' }}</button>
       </form>
       <!-- Minhas ideias (para apagar) -->
-      <div v-if="!active.closed_at && mineDeletable.length" class="flex flex-wrap gap-1.5 px-4 pb-4 sm:px-5">
+      <div v-if="!business && !active.closed_at && mineDeletable.length" class="flex flex-wrap gap-1.5 px-4 pb-4 sm:px-5">
         <span class="text-xs text-dark-500">Apagar:</span>
         <button v-for="i in mineDeletable" :key="i.id" type="button" class="ip-del" :disabled="busy" @click="removeIdea(i.id)">{{ i.text }} ✕</button>
       </div>
@@ -110,7 +138,7 @@
     <!-- Celular: campo de ideia fixo embaixo, acima da barra do app -->
     <Teleport to="body">
       <form v-if="showMobileComposer" class="ip-composer" @submit.prevent="addIdea">
-        <input v-model="newIdea" maxlength="120" placeholder="Jogar uma ideia…" aria-label="Nova ideia" enterkeyhint="send">
+        <input v-model="newIdea" maxlength="120" :placeholder="business ? 'Nova proposta…' : 'Jogar uma ideia…'" :aria-label="business ? 'Nova proposta' : 'Nova ideia'" enterkeyhint="send">
         <button type="submit" :disabled="!newIdea.trim() || busy">Enviar</button>
       </form>
     </Teleport>
@@ -129,6 +157,7 @@ import { useToast } from '@/composables/useToast'
 import { undoableDelete } from '@/composables/useUndoDelete'
 import { useProjectsStore } from '@/stores/projects'
 import { useFreePro } from '@/composables/useFreePro'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 
 /**
  * Votação de ideias do projeto: cada ideia é uma bolha 3D que cresce com os
@@ -159,6 +188,15 @@ const active = computed(() => polls.value.find(p => p.id === activeId.value) ?? 
 const winner = computed(() => (active.value?.closed_at ? active.value.ideas.find(i => i.id === active.value!.winner_id) ?? null : null))
 const hoverIdea = computed(() => active.value?.ideas.find(i => i.id === hovered.value) ?? null)
 const mineDeletable = computed(() => active.value?.ideas.filter(i => i.can_delete) ?? [])
+
+// Visual Business: lista no lugar das bolhas. Aberta, mantém a ordem de envio
+// (a linha não foge do clique ao votar); encerrada, ordena pelos votos.
+const business = useBusinessUi()
+const listIdeas = computed(() => {
+  const ideas = active.value?.ideas ?? []
+  return active.value?.closed_at ? [...ideas].sort((a, b) => b.votes - a.votes) : ideas
+})
+const maxVotes = computed(() => Math.max(0, ...(active.value?.ideas.map(i => i.votes) ?? [])))
 
 // Celular: abaixo de 1024px o campo de ideia fica fixo embaixo (acima da barra do app).
 const mobileMq = window.matchMedia('(max-width: 1023px)')
@@ -193,7 +231,7 @@ function syncBubbles() {
 
 function mountBubbles() {
   bubbles.value?.destroy(); bubbles.value = null
-  if (!stageEl.value) return
+  if (business.value || !stageEl.value) return
   try {
     bubbles.value = new Bubbles(stageEl.value, { onFrame: place, onPick: vote, onHover: id => { hovered.value = id } })
     syncBubbles()
@@ -387,4 +425,48 @@ onBeforeUnmount(() => bubbles.value?.destroy())
 .ip-composer button:disabled { opacity: 0.5; }
 .ip-composer button:active { transform: scale(0.96); }
 :global(html[data-theme="light"] .ip-stage) { background: radial-gradient(100% 80% at 50% 60%, rgb(123 77 255 / 0.12), transparent 65%), #fff; }
+
+/* ── Visual Business: propostas em lista ─────────────── */
+.biz .ip-stage { background: rgb(var(--d-800)); }
+:global(html[data-theme="light"] .biz .ip-stage) { background: #fff; }
+.biz .ip-tab.on { border-color: rgb(var(--accent-500) / 0.6); background: rgb(var(--accent-500) / 0.12); }
+.biz .ip-tab-dot { box-shadow: none; }
+.biz .ip-vote { background: rgb(var(--accent-500)); box-shadow: none; }
+.biz .ip-vote.used { background: rgb(var(--d-700)); }
+.biz .ip-winner { background: rgb(245 158 11 / 0.1); border-color: rgb(245 158 11 / 0.35); }
+.biz .ip-crown { background: rgb(245 158 11 / 0.18); box-shadow: none; }
+.biz .ip-crown svg { fill: #d97706; }
+:global(html:not([data-theme="light"]) .biz .ip-crown svg) { fill: #fbbf24; }
+.ib-empty { padding: 1.5rem 1.5rem 2rem; font-size: 14px; color: rgb(var(--d-400)); }
+.ib-list { display: grid; padding: 0 1.25rem 0.75rem; }
+.ib-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid rgb(var(--d-700)); }
+.ib-row:first-child { border-top: 0; }
+.ib-text { font-size: 15px; font-weight: 600; line-height: 1.35; color: rgb(var(--ink-strong)); overflow-wrap: anywhere; }
+.ib-meta { margin-top: 3px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; color: rgb(var(--d-400)); }
+.ib-tag { padding: 1px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; color: #b45309; background: rgb(245 158 11 / 0.16); }
+:global(html:not([data-theme="light"]) .ib-tag:not(.soft)) { color: #fbbf24; }
+.ib-tag.soft { color: rgb(var(--accent-400)); background: rgb(var(--accent-500) / 0.12); }
+.ib-bar { margin-top: 9px; height: 6px; max-width: 420px; border-radius: 99px; overflow: hidden; background: rgb(var(--d-700)); }
+.ib-bar i { display: block; height: 100%; border-radius: inherit; background: rgb(var(--accent-500)); transition: width 0.3s ease; }
+.ib-row.win .ib-bar i { background: #f59e0b; }
+.ib-count { flex: 0 0 auto; min-width: 64px; text-align: right; font-size: 18px; font-weight: 800; color: rgb(var(--ink-strong)); }
+.ib-count span { font-size: 12px; font-weight: 600; color: rgb(var(--d-400)); }
+.ib-acts { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; }
+.ib-vote { min-width: 96px; min-height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 700; color: rgb(var(--ink-strong)); border: 1px solid rgb(var(--d-600)); background: rgb(var(--d-800)); transition: background-color 0.15s, border-color 0.15s; }
+.ib-vote:hover:not(:disabled) { border-color: rgb(var(--accent-500)); }
+.ib-vote.on { color: #fff; border-color: rgb(var(--accent-600)); background: rgb(var(--accent-600)); }
+.ib-vote:disabled { opacity: 0.6; }
+.ib-del { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: rgb(var(--d-400)); }
+.ib-del:hover:not(:disabled) { color: #e5484d; background: rgb(229 72 77 / 0.12); }
+.ib-del svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { .ib-bar i { transition: none; } }
+@media (max-width: 640px) {
+  .ib-list { padding: 0 1rem 0.5rem; }
+  .ib-row { flex-wrap: wrap; gap: 10px 12px; }
+  .ib-row > .min-w-0 { flex-basis: 100%; }
+  .ib-count { min-width: 0; text-align: left; margin-right: auto; }
+  .ib-vote, .ib-del { min-height: 44px; }
+  .ib-del { width: 44px; height: 44px; }
+}
+:global(html[data-ui="business"] .ip-composer button) { background: rgb(var(--accent-600)); }
 </style>

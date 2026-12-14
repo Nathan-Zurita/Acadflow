@@ -1,10 +1,12 @@
 <template>
   <Teleport to="body">
     <Transition name="fm">
-      <div v-if="state.focusOpen" class="fm" :class="[state.phase, { hg: view === 'hourglass' }]" role="dialog" aria-modal="true" aria-label="Modo foco">
-        <div class="fm-bg" aria-hidden="true"><i /><i /><i /></div>
-        <div class="fm-flash" :class="{ on: flash }" aria-hidden="true" />
+      <div v-if="state.focusOpen" class="fm" :class="[state.phase, { hg: view === 'hourglass' && !business, biz: business }]" role="dialog" aria-modal="true" aria-label="Modo foco">
+        <div v-if="!business" class="fm-bg" aria-hidden="true"><i /><i /><i /></div>
+        <div v-if="!business" class="fm-flash" :class="{ on: flash }" aria-hidden="true" />
 
+        <!-- Visual Business: sem esfera, ampulheta, aurora nem respiração; o tempo vira uma barra -->
+        <template v-if="!business">
         <!-- Esfera que respira; no foco ela sai do caos conforme o tempo passa -->
         <div v-if="view === 'orb'" class="fm-orb-wrap" :style="{ animationDuration: breathMs + 'ms' }">
           <LivingOrbView ref="orb" class="fm-orb" :fraction="orbFraction" :count="3800" />
@@ -21,12 +23,19 @@
           <button type="button" :class="{ on: view === 'hourglass' }" @click="setView('hourglass')">Ampulheta</button>
           <button type="button" :class="{ on: view === 'orb' }" @click="setView('orb')">Esfera</button>
         </div>
+        </template>
 
         <div class="fm-ui">
           <p class="fm-phase">{{ phaseLabel }}</p>
           <p class="fm-time" aria-live="off">{{ display }}</p>
           <p v-if="state.taskTitle" class="fm-task">{{ state.taskTitle }}</p>
-          <p class="fm-breath" :key="breathIn ? 'in' : 'out'">{{ state.running ? (breathIn ? 'Inspire' : 'Expire') : 'Pausado' }}</p>
+          <template v-if="business">
+            <div class="fm-bar" role="progressbar" aria-label="Tempo da sessão" :aria-valuenow="Math.round(progress * 100)" aria-valuemin="0" aria-valuemax="100">
+              <i :style="{ width: `${progress * 100}%` }" />
+            </div>
+            <p v-if="!state.running" class="fm-breath">Pausado</p>
+          </template>
+          <p v-else class="fm-breath" :key="breathIn ? 'in' : 'out'">{{ state.running ? (breathIn ? 'Inspire' : 'Expire') : 'Pausado' }}</p>
 
           <div class="fm-dots" aria-label="Sessões do ciclo">
             <span v-for="i in 4" :key="i" :class="{ on: i <= state.completedCycles % 4 || (state.completedCycles > 0 && state.completedCycles % 4 === 0) }" />
@@ -59,6 +68,7 @@ import LivingOrbView from '@/components/orb/LivingOrbView.vue'
 import HourglassView from '@/components/orb/HourglassView.vue'
 import { confetti } from '@/components/orb/confetti'
 import { usePomodoro } from '@/composables/usePomodoro'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 
 /**
  * Modo foco imersivo: tela cheia com aurora, a esfera respirando no ritmo de
@@ -68,6 +78,7 @@ import { usePomodoro } from '@/composables/usePomodoro'
 const { state, progress, display, toggle, skip, reset, closeFocus } = usePomodoro()
 const orb = ref<InstanceType<typeof LivingOrbView> | null>(null)
 const flash = ref(false)
+const business = useBusinessUi()
 
 const phaseLabel = computed(() => ({ work: 'Em foco', 'short-break': 'Pausa curta', 'long-break': 'Pausa longa' }[state.phase]))
 const orbFraction = computed(() => (state.phase === 'work' ? 0.12 + 0.88 * progress.value : 1))
@@ -117,7 +128,7 @@ watch(() => state.focusOpen, open => {
 
 // Fim de uma sessão de foco: clarão, partículas explodindo e confete
 watch(() => state.phaseEndedAt, () => {
-  if (!state.focusOpen || state.lastEndedPhase !== 'work') return
+  if (!state.focusOpen || state.lastEndedPhase !== 'work' || business.value) return
   flash.value = true
   setTimeout(() => { flash.value = false }, 700)
   orb.value?.chaos(true)
@@ -189,4 +200,17 @@ onBeforeUnmount(() => {
 .fm-enter-active, .fm-leave-active { transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .fm-enter-from, .fm-leave-to { opacity: 0; transform: scale(1.04); }
 @media (prefers-reduced-motion: reduce) { .fm-orb-wrap, .fm-bg i, .fm-breath { animation: none; } }
+
+/* ── Visual Business: tela cheia sóbria, só o tempo e os controles ── */
+.fm.biz { background: #0c0d14; }
+.fm.biz .fm-time { text-shadow: none; }
+.fm.biz .fm-breath { animation: none; }
+.fm-bar { width: min(420px, 70vw); height: 6px; margin-top: 6px; border-radius: 99px; overflow: hidden; background: rgb(255 255 255 / 0.14); }
+.fm-bar i { display: block; height: 100%; border-radius: inherit; background: var(--a); transition: width 1s linear; }
+.fm.biz .fm-dots span.on { box-shadow: none; }
+.fm.biz .fm-btn { backdrop-filter: none; transition: background 0.2s; }
+.fm.biz .fm-btn:hover { transform: none; }
+.fm.biz .fm-btn.main { background: var(--a); box-shadow: none; }
+.fm.biz .fm-btn:focus-visible, .fm.biz .fm-exit:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .fm-bar i { transition: none; } }
 </style>

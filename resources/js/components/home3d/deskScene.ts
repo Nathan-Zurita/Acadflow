@@ -1,3 +1,4 @@
+import { assertSceneAllowed } from '@/composables/useBusinessUi'
 import * as THREE from 'three'
 
 /**
@@ -71,6 +72,7 @@ const FONT_B = 'Geist, system-ui, sans-serif'
 export function createStudyDesk(opts: DeskOptions) {
   const { canvas, host, tip, onAction } = opts
   // Lança se o WebGL não abrir: quem chama mostra o aviso discreto.
+  assertSceneAllowed() // visual Business: a tela usa a versão 2D
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
   renderer.outputColorSpace = THREE.SRGBColorSpace

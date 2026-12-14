@@ -35,7 +35,22 @@ class Task extends Model
             'due_date' => 'date',
             'start_date' => 'date',
             'position' => 'integer',
+            'completed_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Data de conclusão acompanha o status: marca ao entrar em Concluída
+        // e limpa ao reabrir (vale para toda gravação pelo modelo).
+        static::saving(function (Task $task) {
+            if ($task->exists && ! $task->isDirty('status')) return;
+            if ($task->status !== 'done') {
+                $task->completed_at = null;
+            } elseif (! $task->exists || $task->getOriginal('status') !== 'done' || ! $task->completed_at) {
+                $task->completed_at = now();
+            }
+        });
     }
 
     public function project(): BelongsTo
@@ -85,7 +100,8 @@ class Task extends Model
 
     public function isOverdue(): bool
     {
-        return $this->due_date && $this->due_date->isPast() && $this->status !== 'done';
+        // Vence hoje ainda não está atrasada: só a partir do dia seguinte (igual ao CURRENT_DATE das consultas)
+        return $this->due_date && $this->due_date->lt(today()) && $this->status !== 'done';
     }
 
     /**

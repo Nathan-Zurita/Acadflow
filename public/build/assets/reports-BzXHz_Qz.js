@@ -1,1 +1,0 @@
-import{t as e}from"./client-Bml7f4X5.js";var t={create:t=>e.post(`/projects/${t}/report`),pdf:t=>e.get(`/projects/${t}/report/pdf`,{responseType:`blob`}),verify:t=>e.get(`/public/reports/${encodeURIComponent(t)}`)};export{t};

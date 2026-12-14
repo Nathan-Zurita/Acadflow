@@ -1,1 +1,0 @@
-import{t as e}from"./client-Bml7f4X5.js";var t={get:()=>e.get(`/today`)};export{t};

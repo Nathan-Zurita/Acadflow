@@ -1,0 +1,1 @@
+import{t as e}from"./client-B8V9aChK.js";var t={get:(t={})=>e.get(`/today`,{params:t.projects?{projects:1}:void 0})};export{t};

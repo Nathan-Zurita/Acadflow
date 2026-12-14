@@ -5,10 +5,11 @@ import { onBeforeUnmount, onMounted } from 'vue'
  * - todo `.card` ganha um brilho suave que segue o mouse (--gx/--gy);
  * - quem tem `data-tilt` também inclina em 3D na direção do cursor.
  * Só com mouse; em toque e com movimento reduzido, nada acontece.
+ * `disabled` desliga os efeitos na hora (visual Business).
  */
 const MAX_TILT = 7 // graus, num cartão de ~320 px; cartões maiores inclinam menos
 
-export function useCardFx() {
+export function useCardFx(disabled: () => boolean = () => false) {
   let current: HTMLElement | null = null
   let raf = 0
   let pending: PointerEvent | null = null
@@ -23,6 +24,7 @@ export function useCardFx() {
     raf = 0
     const e = pending
     if (!e) return
+    if (disabled()) { if (current) { release(current); current = null } return }
     const el = (e.target as Element | null)?.closest?.<HTMLElement>('[data-tilt], .card') ?? null
     if (el !== current) { if (current) release(current); current = el }
     if (!el) return

@@ -1,3 +1,4 @@
+import { assertSceneAllowed } from '@/composables/useBusinessUi'
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, Group, Mesh,
   MeshBasicMaterial, PerspectiveCamera, Points, PointsMaterial, Scene, SRGBColorSpace, TorusGeometry, TubeGeometry,
@@ -50,6 +51,7 @@ export class Timeline {
     const canvas = document.createElement('canvas')
     canvas.className = 'timeline-canvas'
     host.prepend(canvas)
+    assertSceneAllowed() // visual Business: a tela usa a versão 2D
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     this.renderer.outputColorSpace = SRGBColorSpace

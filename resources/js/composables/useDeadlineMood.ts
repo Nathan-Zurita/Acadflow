@@ -2,6 +2,7 @@ import { onBeforeUnmount, watch, type Ref } from 'vue'
 import { confetti } from '@/components/orb/confetti'
 import type { DeadlinePhase } from './useDeadline'
 import { useToast } from './useToast'
+import { businessUiActive } from './useBusinessUi'
 
 /**
  * O clima da reta final fora da esfera:
@@ -26,7 +27,10 @@ export function useDeadlineMood(projectId: number, projectName: Ref<string | und
     } catch { /* sem storage: comemora mesmo assim */ }
     // Três rajadas, da esquerda, do meio e da direita
     ;[0.2, 0.5, 0.8].forEach((x, i) => setTimeout(() => confetti(innerWidth * x, innerHeight * 0.32, 90), 250 + i * 260))
-    toast.info(`É hoje! Dia de entregar ${projectName.value ?? 'o projeto'}. Bora fechar com chave de ouro.`)
+    // (o confete não aparece no visual Business; o aviso fica, em tom sóbrio)
+    toast.info(businessUiActive()
+      ? `A entrega de ${projectName.value ?? 'o projeto'} é hoje.`
+      : `É hoje! Dia de entregar ${projectName.value ?? 'o projeto'}. Bora fechar com chave de ouro.`)
   }, { immediate: true })
 
   onBeforeUnmount(() => {

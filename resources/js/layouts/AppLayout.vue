@@ -1,18 +1,20 @@
 ﻿<template>
   <div class="relative flex h-screen overflow-hidden bg-dark-950">
     <!-- Background ambiente vivo (sutil) -->
-    <AppAmbience />
+    <AppAmbience v-if="!business" />
 
-    <!-- Sidebar -->
+    <!-- Sidebar. No celular é gaveta (z-70, acima do fundo z-65). No desktop fica
+         em z-48: acima dos cursores ao vivo (z-45) e abaixo de toda janela (z-50+),
+         para o fundo escuro dos modais cobrir a barra também. -->
     <aside
-      :class="['fixed inset-y-0 left-0 z-[70] flex flex-col bg-dark-900/85 backdrop-blur-lg border-r border-dark-700/60 transition-all duration-300 lg:static lg:translate-x-0',
+      :class="['fixed inset-y-0 left-0 z-[70] lg:z-[48] flex flex-col bg-dark-900/85 backdrop-blur-lg border-r border-dark-700/60 transition-all duration-300 lg:static lg:translate-x-0',
         sidebarOpen ? 'translate-x-0' : '-translate-x-full',
         collapsed ? 'w-16' : 'w-64']"
     >
       <!-- Logo + collapse toggle -->
       <div class="flex items-center gap-3 px-4 py-4 border-b border-dark-700/60 flex-shrink-0">
         <span class="relative flex-shrink-0">
-          <span class="absolute -inset-1 rounded-full bg-accent-500/25 blur-md animate-glow-pulse" aria-hidden="true" />
+          <span v-if="!business" class="absolute -inset-1 rounded-full bg-accent-500/25 blur-md animate-glow-pulse" aria-hidden="true" />
           <img src="/imagem/acadflow.png" alt="AcadFlow" class="relative h-8 w-8 object-contain" />
         </span>
         <template v-if="!collapsed">
@@ -96,14 +98,15 @@
             <span class="hidden text-sm lg:inline">Buscar…</span>
             <kbd class="hidden rounded border border-dark-600 bg-dark-900 px-1.5 py-0.5 text-[10px] font-medium lg:inline">{{ searchHint }}</kbd>
           </button>
-          <span class="text-xs text-dark-500 bg-dark-800 border border-dark-700 px-2 py-1 rounded-md hidden lg:block">
+          <!-- No Business a data já aparece no cabeçalho do Dashboard -->
+          <span v-if="!business" class="text-xs text-dark-500 bg-dark-800 border border-dark-700 px-2 py-1 rounded-md hidden lg:block">
             {{ currentDate }}
           </span>
           <!-- Pro sem pagar: quantos dias faltam (teste ou meses de indicação) -->
           <RouterLink v-if="freePro" to="/settings/plans" class="free-pro-chip" :class="{ ending: daysLeft <= 2 }" :title="`Pro grátis até ${new Date(freePro.until).toLocaleDateString('pt-BR')}`">
             Pro grátis · {{ daysLeft <= 1 ? 'acaba hoje' : `${daysLeft} dias` }}
           </RouterLink>
-          <StreakFlame class="hidden sm:inline-flex" />
+          <StreakFlame v-if="!business" class="hidden sm:inline-flex" />
           <ThemeToggle class="!h-9 !w-9" />
           <NotificationBell />
 
@@ -157,8 +160,8 @@
       </main>
     </div>
 
-    <!-- Medalha 3D em tela cheia quando uma conquista é desbloqueada -->
-    <MedalUnlock />
+    <!-- Medalha 3D em tela cheia quando uma conquista é desbloqueada (fora do visual Business) -->
+    <MedalUnlock v-if="!business" />
     <!-- Modo foco imersivo (Pomodoro em tela cheia) -->
     <FocusMode />
     <TermsUpdateModal />
@@ -204,6 +207,7 @@ import OnboardingTour from '@/components/ui/OnboardingTour.vue'
 import { useShortcuts } from '@/composables/useShortcuts'
 import { useOnboarding } from '@/composables/useOnboarding'
 import { useCardFx } from '@/composables/useCardFx'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 
 const auth = useAuthStore()
 const projectsStore = useProjectsStore()
@@ -227,7 +231,9 @@ desktopMq.addEventListener('change', onDesktopChange)
 onUnmounted(() => desktopMq.removeEventListener('change', onDesktopChange))
 const collapsed = computed(() => sidebarCollapsed.value && isDesktop.value)
 const { maybeAutoStart } = useOnboarding()
-useCardFx()
+// Visual profissional (Business): sem ambiente animado, chama, medalhas nem cartões inclinando
+const business = useBusinessUi()
+useCardFx(() => business.value)
 const searchHint = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl K'
 
 const currentProject = computed(() => projectsStore.currentProject)
@@ -290,12 +296,17 @@ async function syncAchievements(force = false) {
   await checkAchievements()
   const d = achievementsState.data
   if (d?.first_sync && d.unlocked) {
-    useToast().success(`Você já tem ${d.unlocked} conquista${d.unlocked > 1 ? 's' : ''}. Veja no painel!`)
+    if (!business.value) useToast().success(`Você já tem ${d.unlocked} conquista${d.unlocked > 1 ? 's' : ''}. Veja no painel!`)
     d.first_sync = false
   }
 }
 const stopAchWatch = router.afterEach(() => { void syncAchievements() })
 onUnmounted(() => stopAchWatch())
+// Visual Business não tem medalhas: as recém-desbloqueadas não ficam na fila
+// esperando aparecer numa tela de outro plano depois.
+watch([business, () => achievementsState.queue.length], ([on, n]) => {
+  if (on && n) achievementsState.queue.splice(0)
+}, { immediate: true })
 
 onMounted(async () => {
   void syncAchievements(true)

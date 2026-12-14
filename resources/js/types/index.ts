@@ -66,6 +66,8 @@ export interface Project {
   live_cursors?: boolean
   /** O que o plano do dono libera para o grupo todo */
   plan_access?: { board: boolean; rehearsal: boolean; report?: boolean; polls_limit: number | null }
+  /** Dono no Business: o projeto abre com o visual profissional (só aparência, não libera recurso) */
+  owner_business?: boolean
   created_at: string
   risk_level?: 'low' | 'medium' | 'high'
 }

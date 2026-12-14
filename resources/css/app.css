@@ -604,3 +604,38 @@ input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; ma
   --mtb-h: 58px;
   --mtb-top: calc(var(--mtb-gap) + var(--mtb-h));
 }
+
+/* =====================================================================
+   VISUAL PROFISSIONAL (plano Business) — html[data-ui="business"]
+   Mesma identidade (cores, fontes, componentes), sem os efeitos de "jogo":
+   nada de brilho seguindo o mouse, cartão inclinando, títulos em gradiente
+   ou pulsação. A decisão de quando ligar fica em composables/useBusinessUi.ts.
+   ===================================================================== */
+html[data-ui="business"] .stagger-in > * { animation: biz-fade 0.2s ease-out both; animation-delay: 0s; }
+@keyframes biz-fade { from { opacity: 0; } }
+html[data-ui="business"] .card.fx-on,
+html[data-ui="business"] [data-tilt].fx-on { background-image: none; }
+html[data-ui="business"] [data-tilt],
+html[data-ui="business"] [data-tilt].fx-on { rotate: none; scale: none; will-change: auto; }
+html[data-ui="business"] .card-glow:hover { border-color: rgb(var(--d-600)); box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 12px 32px -20px rgb(0 0 0 / 0.6); }
+html[data-theme="light"][data-ui="business"] .card-glow:hover { box-shadow: 0 1px 2px rgb(60 30 140 / 0.08), 0 12px 32px -22px rgb(60 30 140 / 0.25); }
+html[data-ui="business"] .text-gradient { background: none; color: rgb(var(--ink-strong)); }
+html[data-ui="business"] .animate-glow-pulse { animation: none; opacity: 0; }
+/* Cutucão: continua dizendo quem cutucou, sem o cartão tremer */
+html[data-ui="business"] .card-nudged { animation: none; box-shadow: 0 0 0 2px rgb(var(--accent-500) / 0.7) !important; }
+html[data-ui="business"] .card-nudged::after { background: rgb(var(--accent-600)); }
+/* Reta final: atrasada fica marcada em vermelho, sem pulsar */
+html[data-ui="business"] .kb-final .kc-late { animation: none; border-color: rgb(239 68 68 / 0.7); }
+/* Foco visível em tudo que é clicável (navegação por teclado) */
+html[data-ui="business"] :is(a, button, input, select, textarea, summary, [role="button"], [role="tab"], [role="option"], [tabindex]):focus-visible {
+  outline: 2px solid rgb(var(--accent-400)); outline-offset: 2px;
+}
+/* Contagem da entrega: mesmos números, sem pulsar, brilhar ou "virar" o dígito */
+html[data-ui="business"] .dc-dot,
+html[data-ui="business"] .dc-chip { animation: none !important; }
+html[data-ui="business"] .dc-num { box-shadow: none !important; perspective: none; }
+html[data-ui="business"] .dc-num::after { display: none; }
+html[data-ui="business"] .dc-flip-enter-active,
+html[data-ui="business"] .dc-flip-leave-active { transition: none !important; }
+html[data-ui="business"] .dc-flip-enter-from,
+html[data-ui="business"] .dc-flip-leave-to { transform: none !important; opacity: 1 !important; }

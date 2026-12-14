@@ -108,6 +108,7 @@ import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import ProjectCard from '@/components/ui/ProjectCard.vue'
 import { expandInto } from '@/components/orb/expand'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 import ProjectModal from '@/components/ui/ProjectModal.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -115,6 +116,7 @@ import type { Project } from '@/types'
 import { useIsMobile } from '@/composables/useIsMobile'
 
 const isMobile = useIsMobile()
+const business = useBusinessUi()
 
 const store   = useProjectsStore()
 const router  = useRouter()
@@ -184,7 +186,8 @@ function goToProject(p: { id: number; name: string }, e?: MouseEvent) {
   // No celular abre na Lista (rende mais que o quadro); no computador, na visão do projeto
   const go = () => router.push(isMobile.value ? `/projects/${p.id}/lista` : `/projects/${p.id}`)
   // No celular a animação de crescer o cartão pesava e deixava um quadro na tela: abre direto
-  if (card && !isMobile.value) expandInto(card, go, p.name)
+  // Visual Business (plano da conta): abre direto, sem a animação do cartão
+  if (card && !isMobile.value && !business.value) expandInto(card, go, p.name)
   else go()
 }
 

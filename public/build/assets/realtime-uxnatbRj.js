@@ -1,0 +1,1 @@
+import{rt as e}from"./runtime-core.esm-bundler-CxPZjAdY.js";import{n as t}from"./pinia-ni_UMI4T.js";var n=t(`realtime`,()=>{let t=e(0);function n(){t.value++}return{dashboardStaleTick:t,markDashboardStale:n}});export{n as t};

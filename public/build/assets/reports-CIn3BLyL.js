@@ -1,0 +1,1 @@
+import{t as e}from"./client-B8V9aChK.js";var t={create:t=>e.post(`/projects/${t}/report`),pdf:t=>e.get(`/projects/${t}/report/pdf`,{responseType:`blob`}),verify:t=>e.get(`/public/reports/${encodeURIComponent(t)}`)};export{t};

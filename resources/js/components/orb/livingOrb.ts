@@ -1,3 +1,4 @@
+import { assertSceneAllowed } from '@/composables/useBusinessUi'
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, Mesh,
   MeshBasicMaterial, NormalBlending, PerspectiveCamera, Points, PointsMaterial, Scene,
@@ -144,6 +145,7 @@ export class LivingOrb {
     canvas.className = 'orb-canvas'; canvas.setAttribute('aria-hidden', 'true')
     host.prepend(canvas)
     const small = innerWidth < 700
+    assertSceneAllowed() // visual Business: a tela usa a versão 2D
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 2))
     this.camera.position.z = 11.6

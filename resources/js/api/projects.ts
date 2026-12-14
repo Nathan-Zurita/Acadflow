@@ -102,6 +102,8 @@ export const attachmentsApi = {
 export const dashboardApi = {
   global:   () => api.get('/dashboard'),
   myTasks:  () => api.get('/my-tasks'),
+  /** Concluídas da mais recente para a mais antiga, 30 por página */
+  myTasksDone: (page = 1) => api.get<{ data: any[]; has_more: boolean }>('/my-tasks/done', { params: { page } }),
   users:    (q: string) => api.get('/users/search', { params: { q } }),
   wrapped:  () => api.get<WrappedData>('/wrapped'),
 }
@@ -357,7 +359,7 @@ export interface RehearsalData {
   plan: { auto: boolean; speakers: RehearsalSpeaker[] }
   live: RehearsalLive | null
   last: { finished_at: string; total: number; speakers: { user_id: number; topic: string; planned: number; actual: number | null }[] } | null
-  members: { id: number; name: string; mascot: string }[]
+  members: { id: number; name: string; avatar?: string | null; mascot: string }[]
   /** Hora do servidor (ms), para todo mundo contar o mesmo tempo. */
   now: number
 }

@@ -5,7 +5,7 @@
         <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Kanban</h1>
         <p class="text-dark-400 text-sm">{{ store.tasks.length }} tarefa{{ store.tasks.length !== 1 ? 's' : '' }}</p>
         <!-- Contagem regressiva da entrega -->
-        <DeadlineCountdown compact class="mt-2" :phase="dlPhase" :label="dlLabel" :parts="dlParts" />
+        <DeadlineCountdown v-if="!business" compact class="mt-2" :phase="dlPhase" :label="dlLabel" :parts="dlParts" />
       </div>
       <!-- Quem do grupo está no projeto agora -->
       <OnlineAvatars :members="presence.members.value" :me-id="presence.meId" class="order-last sm:order-none" />
@@ -26,7 +26,7 @@
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="9" /><path d="M12 3v9l6.4 6.4M12 12 5.6 18.4M12 12H3" />
           </svg>
-          Roleta
+          {{ business ? 'Sortear responsável' : 'Roleta' }}
         </button>
         <button @click="showAi = true"
           class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-accent-600/15 hover:bg-accent-600/25 text-accent-300 border border-accent-500/30 transition-colors">
@@ -40,6 +40,12 @@
         </button>
       </div>
     </div>
+
+    <!-- Visual Business: resumo 2D do projeto (progresso, prazo e próximos passos) no lugar da esfera -->
+    <ProjectPulse
+      v-if="business" :tasks="store.tasks" :project-id="projectId" :deadline="currentProject?.id === projectId ? currentProject.deadline : null"
+      :phase="dlPhase" :label="dlLabel" @open="openTask"
+    />
 
     <!-- Filtros -->
     <div class="space-y-3">
@@ -160,8 +166,9 @@
     <!-- Cursores dos colegas ao vivo -->
     <LiveCursors :cursors="presence.cursors.value" :board="boardRef" />
 
-    <!-- Mini-esfera do projeto: recebe as partículas das tarefas concluídas -->
+    <!-- Mini-esfera do projeto: recebe as partículas das tarefas concluídas (fora do visual Business) -->
     <ProjectHud
+      v-if="!business"
       ref="hudRef" :done="doneCount" :total="store.tasks.length" :overdue="overdueCount"
       :urgency="urgency" :mood="mascotMood" :late="dlPhase === 'late'" :countdown="hudCountdown" :deadline-label="dlPhase === 'none' || dlPhase === 'calm' || dlPhase === 'done' ? '' : dlLabel"
       :to="`/projects/${projectId}`"
@@ -182,6 +189,8 @@ import { undoableDelete } from '@/composables/useUndoDelete'
 import { useRealtime } from '@/composables/useRealtime'
 import { confetti } from '@/components/orb/confetti'
 import ProjectHud from '@/components/orb/ProjectHud.vue'
+import ProjectPulse from '@/components/business/ProjectPulse.vue'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 import RouletteModal from '@/components/tasks/RouletteModal.vue'
 import type { MascotMood } from '@/components/orb/mascot'
 import DeadlineCountdown from '@/components/orb/DeadlineCountdown.vue'
@@ -207,6 +216,8 @@ const realtime      = useRealtime()
 const projectId     = Number(route.params.id)
 
 const { currentProject } = storeToRefs(projectsStore)
+// Visual profissional (projeto de dono no Business): resumo 2D, sem esfera, mascote nem confete
+const business = useBusinessUi()
 
 // Contagem regressiva da entrega: relógio no cabeçalho, mini-esfera agitada e fundo quente
 const { phase: dlPhase, urgency, fractionLeft, parts: dlParts, label: dlLabel } = useDeadline(
@@ -637,7 +648,10 @@ async function nudgeTask(task: Task) {
 presence.onNudge(p => {
   const first = p.byName.split(' ')[0]
   shakeCard(p.taskId, `${first} cutucou`)
-  if (p.targets.includes(presence.meId)) hudRef.value?.surprise(`${first} te cutucou!`)
+  if (!p.targets.includes(presence.meId)) return
+  // Sem mascote no visual Business: o aviso chega como notificação na tela
+  if (business.value) toast.info(`${first} pediu atenção para uma tarefa sua.`)
+  else hudRef.value?.surprise(`${first} te cutucou!`)
 })
 
 presence.onRoulette(p => {
@@ -832,6 +846,13 @@ const mascotMood = computed<MascotMood>(() => {
 
 // Tarefa concluída: o cartão brilha e vira partículas que voam até a esfera
 function celebrate(taskId?: number) {
+  // Visual Business: sem partículas nem confete; o aviso de "tudo concluído" continua
+  if (business.value) {
+    setTimeout(() => { void checkAchievements() }, 1400)
+    const all = store.tasks
+    if (all.length > 1 && all.every(t => t.status === 'done')) toast.success('Todas as tarefas do projeto foram concluídas.')
+    return
+  }
   const el = taskId != null ? boardRef.value?.querySelector<HTMLElement>(`[data-task-id="${taskId}"]`) : null
   const rect = el?.getBoundingClientRect() ?? new DOMRect(lastPointer.x - 40, lastPointer.y - 20, 80, 40)
   if (el) {
@@ -854,6 +875,7 @@ async function onAiCreated() {
   const before = new Set(store.tasks.map(t => t.id))
   await store.fetchTasks(projectId)
   await nextTick()
+  if (business.value) return // as tarefas novas já estão no quadro, sem animação de chegada
   flyCardsIn(store.tasks.filter(t => !before.has(t.id)).map(t => t.id))
   hudRef.value?.surprise()
 }

@@ -1,1 +1,0 @@
-import{At as e,P as t,kt as n,u as r,v as i}from"./runtime-core.esm-bundler-CgLk8E9U.js";var a=i({__name:`Icon`,props:{name:{},size:{default:20}},setup(i){return(a,o)=>(t(),r(`span`,{class:`material-symbols-outlined`,style:n({fontSize:`${i.size}px`}),"aria-hidden":`true`},e(i.name),5))}});export{a as t};

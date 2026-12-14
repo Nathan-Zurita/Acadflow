@@ -114,13 +114,15 @@
           <div class="flex items-center gap-2 mt-0.5 min-w-0">
             <span class="text-xs text-accent-400 truncate min-w-0">{{ task.project.name }}</span>
             <span class="text-dark-600 flex-shrink-0">·</span>
-            <span class="text-xs flex-shrink-0 whitespace-nowrap" :class="statusColor(task.status)">{{ statusLabel(task.status) }}</span>
+            <span class="text-xs flex-shrink-0 whitespace-nowrap" :class="statusColor(task.status)">{{ task.status_label || statusLabel(task.status) }}</span>
           </div>
         </div>
 
         <!-- Prazo -->
         <div class="flex-shrink-0 text-right hidden sm:block">
-          <span v-if="task.due_date" class="text-xs font-medium" :class="dueDateColor(task)">
+          <!-- Concluída: mostra quando terminou, não o prazo que já não importa -->
+          <span v-if="task.status === 'done'" class="text-xs text-dark-400">{{ doneLabel(task) }}</span>
+          <span v-else-if="task.due_date" class="text-xs font-medium" :class="dueDateColor(task)">
             {{ dueDateLabel(task) }}
           </span>
           <span v-else class="text-xs text-dark-600">Sem prazo</span>
@@ -163,9 +165,15 @@
         v-if="showAllDone"
         :lottie="trophyData"
         :lottie-size="180"
+        :orb="false"
         title="Tudo em dia!"
-        description="Você concluiu todas as suas tarefas. Bom trabalho! 🎉"
-      />
+        :description="business ? 'Você concluiu todas as suas tarefas.' : 'Você concluiu todas as suas tarefas. Bom trabalho! 🎉'"
+      >
+        <!-- Visual Business: no lugar do troféu animado -->
+        <template #icon>
+          <svg class="relative h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="m8 12.5 2.7 2.7L16.5 9.5" /></svg>
+        </template>
+      </EmptyState>
       <EmptyState
         v-else
         :title="allTasks.length ? 'Nenhuma tarefa encontrada' : 'Nenhuma tarefa alocada'"
@@ -198,10 +206,13 @@ import { undoableDelete } from '@/composables/useUndoDelete'
 import TaskModal from '@/components/tasks/TaskModal.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 
 const router = useRouter()
 const realtimeStore = useRealtimeStore()
 const toast = useToast()
+// Visual Business (plano da conta): sem troféu animado nem emoji
+const business = useBusinessUi()
 const loading = ref(true)
 const allTasks = ref<any[]>([])
 const selectedTask = ref<any>(null)
@@ -307,6 +318,7 @@ watch(showAllDone, (v) => {
 }, { immediate: true })
 
 function urgencyDot(task: any) {
+  if (task.status === 'done') return 'bg-dark-600'
   if (task.is_overdue) return 'bg-red-500'
   if (!task.due_date) return 'bg-dark-600'
   const diff = (new Date(task.due_date + 'T23:59:59').getTime() - Date.now()) / 86400000
@@ -325,6 +337,12 @@ function dueDateLabel(task: any) {
   if (diff < 2) return 'Vence amanhã'
   if (diff <= 7) return `${Math.ceil(diff)}d restantes`
   return new Date(task.due_date + 'T00:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
+}
+
+function doneLabel(task: any) {
+  if (!task.completed_at) return 'Concluída'
+  const d = new Date(task.completed_at)
+  return `Concluída em ${d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '')}`
 }
 
 function dueDateColor(task: any) {
@@ -361,7 +379,8 @@ function openTask(task: any) {
 }
 
 function goToKanban(task: any) {
-  router.push(`/projects/${task.project.id}/kanban`)
+  // Abre o quadro já com a tarefa aberta
+  router.push({ path: `/projects/${task.project.id}/kanban`, query: { tarefa: String(task.id) } })
 }
 
 function deleteTask(task: any) {

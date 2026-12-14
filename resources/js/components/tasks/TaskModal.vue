@@ -45,7 +45,7 @@
             </span>
           </button>
           <div class="flex-1" />
-          <button v-if="isLeader && props.task"
+          <button v-if="leader && props.task"
             @click="duplicateTask"
             :disabled="duplicating"
             class="ml-auto text-xs flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-dark-700 text-dark-400 hover:text-dark-200 hover:border-dark-600 transition-colors disabled:opacity-50 flex-shrink-0"
@@ -105,11 +105,11 @@
               <div class="flex items-center justify-between gap-2">
                 <label class="label">
                   Membros alocados
-                  <span v-if="!isLeader" class="ml-1.5 text-xs text-dark-600 font-normal normal-case">(somente o líder pode alterar)</span>
+                  <span v-if="!leader" class="ml-1.5 text-xs text-dark-600 font-normal normal-case">(somente o líder pode alterar)</span>
                 </label>
                 <!-- Ninguém quer? Sorteia na roleta 3D -->
                 <button
-                  v-if="isLeader && props.task && props.task.status !== 'done' && projectMembers.length > 1"
+                  v-if="leader && props.task && props.task.status !== 'done' && projectMembers.length > 1"
                   type="button" class="mb-1.5 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-accent-300 hover:bg-accent-500/10"
                   @click="emit('roulette', props.task)"
                 >
@@ -129,7 +129,7 @@
                   <UserAvatar :user="m" class="w-5 h-5 rounded-full bg-accent-600/40 text-xs font-bold" />
                   {{ m.name.split(' ')[0] }}
                   <button
-                    v-if="isLeader"
+                    v-if="leader"
                     @click="toggleMember(m.id)"
                     class="ml-0.5 -m-1.5 p-1.5 rounded-full hover:text-strong transition-colors"
                     :aria-label="`Remover ${m.name}`"
@@ -142,7 +142,7 @@
               </div>
 
               <!-- Picker (leader only) -->
-              <div v-if="isLeader" class="relative" ref="pickerRef">
+              <div v-if="leader" class="relative" ref="pickerRef">
                 <button
                   type="button"
                   @click="pickerOpen = !pickerOpen"
@@ -520,7 +520,7 @@ import { useProjectsStore } from '@/stores/projects'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { useRealtime } from '@/composables/useRealtime'
-import { tasksApi, attachmentsApi } from '@/api/projects'
+import { tasksApi, attachmentsApi, columnsApi } from '@/api/projects'
 import PomodoroTimer from '@/components/tasks/PomodoroTimer.vue'
 import { validateFields } from '@/composables/useFormValidation'
 import type { Task, TaskStatus, Attachment, Comment, ChecklistItem, KanbanColumnDef } from '@/types'
@@ -544,7 +544,16 @@ const defaultColumns: KanbanColumnDef[] = [
   { status: 'review',      label: 'Revisão',      color: 'text-purple-400' },
   { status: 'done',        label: 'Concluída',    color: 'text-emerald-400' },
 ]
-const statusOptions = computed<KanbanColumnDef[]>(() => props.columns?.length ? props.columns : defaultColumns)
+// Aberta fora do Kanban (Minhas tarefas, Calendário) vem sem colunas: busca as do
+// projeto, que podem ter sido renomeadas ou criadas pelo grupo
+const loadedColumns = ref<KanbanColumnDef[] | null>(null)
+const statusOptions = computed<KanbanColumnDef[]>(() =>
+  props.columns?.length ? props.columns : loadedColumns.value?.length ? loadedColumns.value : defaultColumns)
+if (!props.columns?.length) {
+  columnsApi.list(props.projectId)
+    .then(({ data }) => { loadedColumns.value = data.map(c => ({ status: c.key, label: c.label, color: c.color })) })
+    .catch(() => { /* fica com as colunas padrão */ })
+}
 const emit = defineEmits<{ close: []; saved: []; roulette: [task: Task] }>()
 
 // Celular: puxar a janela para baixo pela alça ou pelo topo fecha
@@ -658,6 +667,18 @@ const pickerRef    = ref<HTMLElement | null>(null)
 const selectedIds  = ref<number[]>(
   props.task?.assignees?.map(a => a.id) ?? []
 )
+// Listas resumidas (Minhas tarefas, Calendário) mandam a tarefa sem os responsáveis:
+// até a tarefa completa chegar, salvar não mexe em quem está alocado
+const assigneesKnown = ref(!props.task || props.task.assignees !== undefined)
+
+// Líder: o Kanban avisa; fora dele (Minhas tarefas, Calendário) descobre pelo projeto
+const leader = computed(() => {
+  if (props.isLeader) return true
+  const p = currentProject.value
+  if (!p || p.id !== props.projectId) return false
+  if (p.is_owner) return true
+  return (p.members ?? []).some(m => m.id === authStore.user?.id && m.role === 'leader')
+})
 
 const projectMembers = computed(() => currentProject.value?.members ?? [])
 
@@ -906,6 +927,10 @@ onMounted(async () => {
         form.value[key] = (res.data as any)[key] ?? ''
       }
     }
+    if (!assigneesKnown.value) {
+      selectedIds.value = (res.data.assignees ?? []).map(a => a.id)
+      assigneesKnown.value = true
+    }
     setupRealtime()
   }
   if (!currentProject.value || currentProject.value.id !== props.projectId) {
@@ -925,7 +950,7 @@ async function submit() {
   try {
     const payload = {
       ...form.value,
-      ...(props.isLeader ? { assignee_ids: selectedIds.value } : {}),
+      ...(leader.value && assigneesKnown.value ? { assignee_ids: selectedIds.value } : {}),
     }
     if (isEdit && props.task) {
       await store.updateTask(props.projectId, props.task.id, payload)

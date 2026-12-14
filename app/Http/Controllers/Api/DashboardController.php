@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Project;
+use App\Models\ProjectColumn;
 use App\Models\Task;
 use App\Services\ProjectService;
 use Illuminate\Http\JsonResponse;
@@ -147,33 +148,80 @@ class DashboardController extends Controller
         return response()->json($users);
     }
 
+    /** Quantas concluídas recentes vêm junto com as abertas (o resto em /my-tasks/done). */
+    private const RECENT_DONE = 50;
+
     public function myTasks(Request $request): JsonResponse
     {
         $user = $request->user();
 
-        $tasks = \App\Models\Task::with(['project:id,name', 'tags:id,name,color'])
-            ->assignedTo($user->id)
-            // Só projetos dos quais ainda é membro (removido não vê mais).
-            ->whereIn('project_id', $user->projects()->select('projects.id'))
+        // Abertas primeiro e separadas: concluídas antigas (com prazo vencido)
+        // não podem ocupar o limite e tirar tarefas abertas da lista.
+        $open = $this->myTasksQuery($request)
+            ->where('status', '!=', 'done')
             // CURRENT_DATE (não NOW()): tarefa que vence hoje não conta como atrasada.
             ->orderByRaw("CASE WHEN due_date IS NULL THEN 2 WHEN due_date < CURRENT_DATE THEN 0 ELSE 1 END")
             ->orderBy('due_date', 'asc')
             ->orderByRaw("CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END")
-            ->limit(200)
-            ->get()
-            ->map(fn($t) => [
-                'id'              => $t->id,
-                'title'           => $t->title,
-                'status'          => $t->status,
-                'priority'        => $t->priority,
-                'due_date'        => $t->due_date?->toDateString(),
-                'is_overdue'      => $t->isOverdue(),
-                'approval_status' => $t->approval_status,
-                'project'         => ['id' => $t->project->id, 'name' => $t->project->name],
-                'tags'            => $t->tags->map(fn($tag) => ['id' => $tag->id, 'name' => $tag->name, 'color' => $tag->color]),
-            ]);
+            ->limit(500)
+            ->get();
 
-        return response()->json($tasks);
+        $done = $this->doneOrder($this->myTasksQuery($request)->where('status', 'done'))
+            ->limit(self::RECENT_DONE)
+            ->get();
+
+        return response()->json($open->concat($done)->map(fn (Task $t) => $this->myTaskRow($t))->values());
+    }
+
+    /** Concluídas, da mais recente para a mais antiga, em páginas de 30. */
+    public function myDoneTasks(Request $request): JsonResponse
+    {
+        $page = $this->doneOrder($this->myTasksQuery($request)->where('status', 'done'))->simplePaginate(30);
+
+        return response()->json([
+            'data'     => collect($page->items())->map(fn (Task $t) => $this->myTaskRow($t))->values(),
+            'has_more' => $page->hasMorePages(),
+        ]);
+    }
+
+    private function myTasksQuery(Request $request)
+    {
+        $user = $request->user();
+
+        return Task::with(['project:id,name', 'project.columns:id,project_id,key,label,position', 'tags:id,name,color'])
+            ->assignedTo($user->id)
+            // Só projetos dos quais ainda é membro (removido não vê mais).
+            ->whereIn('project_id', $user->projects()->select('projects.id'));
+    }
+
+    private function doneOrder($query)
+    {
+        return $query->orderByRaw('CASE WHEN completed_at IS NULL THEN 1 ELSE 0 END')
+            ->orderByDesc('completed_at')
+            ->orderByDesc('id');
+    }
+
+    private function myTaskRow(Task $t): array
+    {
+        // Nome da coluna como o grupo chamou no Kanban (as colunas podem ser renomeadas)
+        $label = $t->project->columns->firstWhere('key', $t->status)?->label
+            ?? collect(ProjectColumn::DEFAULTS)->firstWhere('key', $t->status)['label']
+            ?? $t->status;
+
+        return [
+            'id'              => $t->id,
+            'title'           => $t->title,
+            'status'          => $t->status,
+            'status_label'    => $label,
+            'priority'        => $t->priority,
+            'due_date'        => $t->due_date?->toDateString(),
+            'is_overdue'      => $t->isOverdue(),
+            'completed_at'    => $t->completed_at?->toIso8601String(),
+            'approval_status' => $t->approval_status,
+            'rejection_note'  => $t->rejection_note,
+            'project'         => ['id' => $t->project->id, 'name' => $t->project->name],
+            'tags'            => $t->tags->map(fn ($tag) => ['id' => $tag->id, 'name' => $tag->name, 'color' => $tag->color]),
+        ];
     }
 
     /**

@@ -1,3 +1,4 @@
+import { assertSceneAllowed } from '@/composables/useBusinessUi'
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Mesh, MeshPhysicalMaterial,
   PerspectiveCamera, PMREMGenerator, Points, PointsMaterial, Raycaster, Scene, SphereGeometry, SRGBColorSpace,
@@ -55,6 +56,7 @@ export class Bubbles {
     const canvas = document.createElement('canvas')
     canvas.className = 'bubbles-canvas'
     host.prepend(canvas)
+    assertSceneAllowed() // visual Business: a tela usa a versão 2D
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     this.renderer.outputColorSpace = SRGBColorSpace

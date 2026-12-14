@@ -1,3 +1,4 @@
+import { assertSceneAllowed } from '@/composables/useBusinessUi'
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, LineBasicMaterial,
   LineLoop, Mesh, MeshBasicMaterial, NormalBlending, PerspectiveCamera, Plane, Points, PointsMaterial,
@@ -111,6 +112,7 @@ export class Universe {
     canvas.className = 'orb-canvas'; canvas.setAttribute('aria-hidden', 'true')
     host.prepend(canvas)
     const small = innerWidth < 700
+    assertSceneAllowed() // visual Business: a tela usa a versão 2D
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 2))
     this.dark = !!opts.dark

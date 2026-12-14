@@ -1,7 +1,7 @@
 <template>
   <div class="rh-page">
     <!-- Celular, durante o ensaio: relógio grande no centro e botões enormes embaixo -->
-    <section v-if="mobileLive && live" class="rh-m" :class="[`m-${ringMood}`, { paused: !!live.paused_at }]" aria-label="Ensaio em andamento">
+    <section v-if="mobileLive && live" class="rh-m" :class="[`m-${ringMood}`, { paused: !!live.paused_at, biz: business }]" aria-label="Ensaio em andamento">
       <div class="rh-m-top">
         <button type="button" class="rh-m-icon" aria-label="Voltar" @click="goBack">
           <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
@@ -35,6 +35,7 @@
         >
           <i>
             <svg v-if="i < cur.i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" /></svg>
+            <UserAvatar v-else-if="business" :user="memberOf(s.user_id)" class="h-full w-full rounded-full text-[15px]" />
             <template v-else>{{ firstName(s.user_id).charAt(0).toUpperCase() }}</template>
           </i>
           <span>{{ s.user_id === meId ? 'Você' : firstName(s.user_id) }}</span>
@@ -67,8 +68,54 @@
     </div>
 
     <!-- Palco -->
-    <section class="rh-stage card !p-0">
-      <div ref="stageEl" class="rh-canvas h-[360px] sm:h-[430px]">
+    <section class="rh-stage card !p-0" :class="{ biz: business }">
+      <!-- Visual Business: quem fala agora + ordem com foto/iniciais e tempos -->
+      <div v-if="business" class="rb">
+        <div class="rb-now" :class="[`m-${moodOf(cur.k)}`, { paused: live?.paused_at, over: cur.k > 1 }]" role="timer">
+          <template v-if="live && !cur.finished && current">
+            <p class="rb-k">{{ live.paused_at ? 'Pausado' : 'Falando agora' }}</p>
+            <div class="rb-who">
+              <UserAvatar :user="memberOf(current.user_id)" class="h-11 w-11 shrink-0 rounded-full text-base" />
+              <div class="min-w-0">
+                <p class="rb-name">{{ nameOf(current.user_id) }}<span v-if="current.user_id === meId" class="rb-you">Você</span></p>
+                <p v-if="current.topic" class="rb-topic">{{ current.topic }}</p>
+              </div>
+            </div>
+            <p class="rb-time tabular-nums">{{ cur.k > 1 ? `+${fmt(cur.t - current.seconds)}` : fmt(remaining) }}</p>
+            <p class="rb-sub">
+              <template v-if="cur.k > 1">Passou do tempo{{ data?.plan.auto ? '' : ', passe a vez quando terminar' }}</template>
+              <template v-else>de {{ fmt(current.seconds) }} combinados</template>
+              <template v-if="next"> · Depois: {{ firstName(next.user_id) }}</template>
+              <template v-else> · Última parte</template>
+            </p>
+          </template>
+          <template v-else>
+            <p class="rb-k">{{ live ? 'Encerrando' : 'Ensaio parado' }}</p>
+            <p class="rb-idle">{{ speakers.length ? `${speakers.length} ${speakers.length === 1 ? 'parte' : 'partes'} · ${fmt(totalPlanned)} no total` : 'Monte a ordem de quem fala abaixo.' }}</p>
+          </template>
+        </div>
+
+        <ol class="rb-list" aria-label="Ordem das falas">
+          <li
+            v-for="(s, i) in speakers" :key="`${s.user_id}-${i}`" class="rb-row"
+            :class="{ on: live && i === cur.i && !cur.finished, done: live && i < cur.i }"
+            :aria-current="live && i === cur.i && !cur.finished ? 'step' : undefined"
+          >
+            <span class="rb-n tabular-nums">{{ i + 1 }}</span>
+            <UserAvatar :user="memberOf(s.user_id)" class="h-8 w-8 shrink-0 rounded-full text-[12px]" />
+            <span class="min-w-0 flex-1">
+              <b>{{ nameOf(s.user_id) }}<template v-if="s.user_id === meId"> (você)</template></b>
+              <span v-if="s.topic" class="rb-row-topic">{{ s.topic }}</span>
+            </span>
+            <span v-if="live && i === cur.i && !cur.finished" class="rb-state on">Falando</span>
+            <span v-else-if="live && i < cur.i" class="rb-state done">Concluído</span>
+            <span class="rb-row-time tabular-nums">{{ live && i < cur.i ? `${fmt(cur.done[i] ?? 0)} / ${fmt(s.seconds)}` : fmt(s.seconds) }}</span>
+          </li>
+        </ol>
+        <p v-if="!speakers.length && loaded" class="rb-empty">Ninguém na ordem ainda. Adicione as pessoas abaixo.</p>
+      </div>
+
+      <div v-else ref="stageEl" class="rh-canvas h-[360px] sm:h-[430px]">
         <!-- Nome de cada um embaixo do pedestal -->
         <div
           v-for="(s, i) in speakers" :key="`${s.user_id}-${i}`" :ref="el => { labelEls[i] = el as HTMLElement | null }"
@@ -213,6 +260,8 @@ import { confetti } from '@/components/orb/confetti'
 import { useProjectPresence } from '@/composables/useProjectPresence'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
+import { useBusinessUi } from '@/composables/useBusinessUi'
+import UserAvatar from '@/components/ui/UserAvatar.vue'
 
 /**
  * Ensaio da apresentação: a ordem e o tempo de cada um ficam salvos no
@@ -240,6 +289,9 @@ const totalPlanned = computed(() => plan.speakers.reduce((s, x) => s + x.seconds
 const lastPlanned = computed(() => data.value?.last?.speakers.reduce((s, x) => s + x.planned, 0) ?? 0)
 const nameOf = (id: number) => data.value?.members.find(m => m.id === id)?.name ?? 'Alguém'
 const firstName = (id: number) => nameOf(id).split(' ')[0]
+// Visual Business: sem palco 3D; a lista mostra foto (ou iniciais) de cada um
+const business = useBusinessUi()
+const memberOf = (id: number) => data.value?.members.find(m => m.id === id) ?? { name: nameOf(id), avatar: null }
 const fmt = (s: number) => { const v = Math.max(0, Math.round(s)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}` }
 const diffText = (d: number) => (Math.abs(d) < 1 ? 'no tempo certinho' : d > 0 ? `${fmt(d)} a mais` : `${fmt(-d)} a menos`)
 const moodOf = (k: number) => (k < 0.75 ? 'ok' : k < 0.92 ? 'warn' : 'late')
@@ -325,7 +377,7 @@ function syncStage() {
 watch(() => plan.speakers.map(s => s.user_id).join(','), syncStage)
 /** Cria o palco 3D (não no celular durante o ensaio: lá ele some e não gasta bateria). */
 function mountStage() {
-  if (stage.value || !stageEl.value || mobileLive.value) return
+  if (business.value || stage.value || !stageEl.value || mobileLive.value) return
   try {
     stage.value = new RehearsalStage(stageEl.value, {
       state: () => {
@@ -679,4 +731,54 @@ onBeforeUnmount(() => {
 @media (max-width: 1023.98px) {
   html.rh-live .app-main > .mp { display: none !important; }
 }
+
+/* ── Visual Business: palco em 2D ───────────────────── */
+.rh-stage.biz { background: rgb(var(--d-800)); }
+:global(html[data-theme="light"] .rh-stage.biz) { background: #fff; }
+.rb { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 0; min-height: 300px; }
+.rb-now { --c: #16a34a; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 24px 28px; border-right: 1px solid rgb(var(--d-700)); }
+.rb-now.m-warn { --c: #d97706; }
+.rb-now.m-late, .rb-now.over { --c: #e5484d; }
+:global(html:not([data-theme="light"]) .rb-now) { --c: #4ade80; }
+:global(html:not([data-theme="light"]) .rb-now.m-warn) { --c: #fbbf24; }
+:global(html:not([data-theme="light"]) .rb-now.m-late), :global(html:not([data-theme="light"]) .rb-now.over) { --c: #f87171; }
+.rb-k { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--d-400)); }
+.rb-who { margin-top: 6px; display: flex; align-items: center; gap: 12px; }
+.rb-name { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; color: rgb(var(--ink-strong)); }
+.rb-you { padding: 1px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; color: rgb(var(--accent-400)); background: rgb(var(--accent-500) / 0.14); }
+.rb-topic { margin-top: 1px; font-size: 13px; color: rgb(var(--d-400)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-time { margin-top: 8px; font-family: theme('fontFamily.display'); font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: var(--c); }
+.rb-now.paused .rb-time { opacity: 0.5; }
+.rb-sub { font-size: 13px; color: rgb(var(--d-400)); }
+.rb-idle { font-size: 15px; color: rgb(var(--d-300)); }
+.rb-list { display: grid; align-content: start; gap: 2px; padding: 14px 16px; max-height: 430px; overflow-y: auto; }
+.rb-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid transparent; }
+.rb-row b { display: block; font-size: 14px; font-weight: 600; color: rgb(var(--ink-strong)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-row-topic { display: block; font-size: 12px; color: rgb(var(--d-400)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-row.on { border-color: rgb(var(--accent-500) / 0.45); background: rgb(var(--accent-500) / 0.08); }
+.rb-row.done b { color: rgb(var(--d-300)); }
+.rb-n { width: 20px; flex: 0 0 auto; text-align: right; font-size: 12px; font-weight: 700; color: rgb(var(--d-500)); }
+.rb-state { flex: 0 0 auto; padding: 1px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; }
+.rb-state.on { color: rgb(var(--accent-400)); background: rgb(var(--accent-500) / 0.14); }
+.rb-state.done { color: #15803d; background: rgb(34 197 94 / 0.14); }
+:global(html:not([data-theme="light"]) .rb-state.done) { color: #4ade80; }
+.rb-row-time { flex: 0 0 auto; min-width: 3.2rem; text-align: right; font-size: 12.5px; font-weight: 600; color: rgb(var(--d-300)); }
+.rb-empty { grid-column: 1 / -1; padding: 0 24px 24px; font-size: 14px; color: rgb(var(--d-400)); }
+.biz .rh-seg i { background: rgb(var(--accent-500)); }
+.biz .rh-seg.active { box-shadow: 0 0 0 1px rgb(var(--accent-500) / 0.6); }
+.biz .rh-bar { margin-top: 0; padding-bottom: 2px; }
+@media (max-width: 1023.98px) {
+  .rb { grid-template-columns: 1fr; }
+  .rb-now { border-right: 0; border-bottom: 1px solid rgb(var(--d-700)); padding: 18px; }
+  .rb-time { font-size: 48px; }
+  .rb-list { max-height: none; padding: 10px; }
+}
+/* Celular durante o ensaio: anel sem brilho e sem pulsar */
+.rh-m.biz:not(.m-warn):not(.m-late) { --c2: rgb(var(--accent-400)); }
+.rh-m.biz .rh-m-ring { box-shadow: none; }
+.rh-m.biz .rh-m-ring::before { background: rgb(var(--d-900)); }
+.rh-m.biz .rh-m-time { animation: none; }
+.rh-m.biz .rh-m-sp.on i { background: rgb(var(--accent-500)); box-shadow: 0 0 0 3px rgb(var(--accent-500) / 0.4); transform: none; }
+.rh-m.biz .rh-m-chip { color: rgb(var(--accent-400)); }
+:global(html[data-ui="business"] .rh-n) { background: rgb(var(--accent-600)); }
 </style>

@@ -1,4 +1,5 @@
 import api from './client'
+import type { Project } from '@/types'
 
 /** Ritmo do grupo (App\Support\ProjectPace): quanto do prazo passou x quanto do trabalho foi feito. */
 export interface ProjectPace {
@@ -26,13 +27,24 @@ export interface TodayDelivery {
   members: Array<{ id: number; name: string; avatar: string | null }>
 }
 
+/** Um projeto da carteira (`?projects=1`): o mesmo resumo das entregas, com ou sem prazo. */
+export interface TodayProject extends Omit<TodayDelivery, 'deadline'> {
+  deadline: string | null
+  status: Project['status']
+  /** Você é dono ou líder (pode aprovar tarefas ali) */
+  is_leader: boolean
+}
+
 export interface TodayData {
   deliveries: TodayDelivery[]
   approvals: Array<{ id: number; title: string; project: { id: number; name: string }; who: string | null }>
   meetings: Array<{ id: number; title: string; scheduled_at: string; location: string | null; project: { id: number; name: string } }>
+  /** Só quando pedido com `{ projects: true }` */
+  projects?: TodayProject[]
 }
 
 /** Tela "Hoje": entregas chegando, o que espera sua aprovação e próximas reuniões. */
 export const todayApi = {
-  get: () => api.get<TodayData>('/today'),
+  get: (opts: { projects?: boolean } = {}) =>
+    api.get<TodayData>('/today', { params: opts.projects ? { projects: 1 } : undefined }),
 }

@@ -1,3 +1,4 @@
+import { assertSceneAllowed } from '@/composables/useBusinessUi'
 import {
   AdditiveBlending, AmbientLight, CanvasTexture, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight,
   DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
@@ -63,6 +64,7 @@ export class RehearsalStage {
     const canvas = document.createElement('canvas')
     canvas.className = 'rehearsal-canvas'
     host.prepend(canvas)
+    assertSceneAllowed() // visual Business: a tela usa a versão 2D
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     this.renderer.outputColorSpace = SRGBColorSpace

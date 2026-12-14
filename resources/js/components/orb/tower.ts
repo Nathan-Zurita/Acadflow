@@ -1,3 +1,4 @@
+import { assertSceneAllowed } from '@/composables/useBusinessUi'
 import {
   AmbientLight, CircleGeometry, Color, DirectionalLight, DynamicDrawUsage, Euler, HemisphereLight, InstancedMesh,
   Mesh, MeshStandardMaterial, Object3D, PCFSoftShadowMap, PerspectiveCamera, Quaternion, Raycaster,
@@ -75,6 +76,7 @@ export class Tower {
     const canvas = document.createElement('canvas')
     canvas.className = 'tower-canvas'
     host.prepend(canvas)
+    assertSceneAllowed() // visual Business: a tela usa a versão 2D
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     this.renderer.outputColorSpace = SRGBColorSpace

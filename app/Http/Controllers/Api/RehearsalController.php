@@ -160,13 +160,14 @@ class RehearsalController extends Controller
     private function payload(Project $project): array
     {
         $r = $project->rehearsal ?? [];
-        $users = User::whereIn('id', $this->memberIds($project))->get(['id', 'name', 'display_name', 'mascot']);
+        $users = User::whereIn('id', $this->memberIds($project))->get(['id', 'name', 'display_name', 'mascot', 'avatar']);
 
         return [
             'plan' => $r['plan'] ?? $this->defaultPlan($project),
             'live' => $r['live'] ?? null,
             'last' => $r['last'] ?? null,
-            'members' => $users->map(fn (User $u) => ['id' => $u->id, 'name' => $u->display_name ?: $u->name, 'mascot' => $u->mascot ?: 'bolinha'])->values(),
+            // A foto aparece na lista de quem fala (visual Business); o mascote, no palco 3D.
+            'members' => $users->map(fn (User $u) => ['id' => $u->id, 'name' => $u->display_name ?: $u->name, 'avatar' => $u->avatar, 'mascot' => $u->mascot ?: 'bolinha'])->values(),
             'now' => $this->now(),
         ];
     }

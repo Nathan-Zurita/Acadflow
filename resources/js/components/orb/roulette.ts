@@ -1,8 +1,11 @@
+import { assertSceneAllowed } from '@/composables/useBusinessUi'
 import {
   AmbientLight, BoxGeometry, CanvasTexture, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DirectionalLight,
   Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, PointLight, Scene,
   SphereGeometry, SRGBColorSpace, TorusGeometry, WebGLRenderer,
 } from 'three'
+// Mesmas contas do sorteio 2D (visual Business): o giro para no mesmo nome
+import { START_THETA, TAU, randomForce, sliceAt, spinDist, spinTime } from './rouletteMath'
 
 /**
  * Roleta 3D da tarefa: uma roda com uma fatia por membro, borda dourada,
@@ -24,13 +27,8 @@ interface RouletteOptions {
   onUserSpin?: (th0: number, w0: number) => void
 }
 
-// Duração do giro (s) e distância total: começa na velocidade w0 e para suave em T
-const spinTime = (w0: number) => 4.8 + Math.min(3, Math.abs(w0) * 0.1)
-const spinDist = (w0: number) => (w0 * spinTime(w0)) / 3
 const R = 3            // raio das fatias
 const CAM_Z = 16        // distância da câmera: a roda inteira (com o halo e a lingueta) cabe no quadro
-const TAU = Math.PI * 2
-const norm = (a: number) => ((a % TAU) + TAU) % TAU
 
 export class Roulette {
   private readonly reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -46,7 +44,7 @@ export class Roulette {
   private sliceDisposables: { dispose(): void }[] = []
   private slices: RouletteSlice[] = []
 
-  private theta = Math.PI / 2 - 0.3
+  private theta = START_THETA
   private spin: { t0: number; th0: number; w0: number } | null = null
   private landed = -1
   private lastIdx = -1
@@ -59,6 +57,7 @@ export class Roulette {
     const canvas = document.createElement('canvas')
     canvas.className = 'roulette-canvas'
     host.prepend(canvas)
+    assertSceneAllowed() // visual Business: a tela usa a versão 2D
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     this.renderer.outputColorSpace = SRGBColorSpace
@@ -152,7 +151,7 @@ export class Roulette {
   /** Giro pelo botão: força sorteada (forte o bastante para dar várias voltas). */
   spinRandom() {
     if (this.spinning || this.slices.length < 2) return
-    const w0 = (13 + Math.random() * 9) * (Math.random() < 0.5 ? -1 : 1)
+    const w0 = randomForce()
     this.startSpin(this.theta, w0, true)
   }
 
@@ -191,8 +190,7 @@ export class Roulette {
 
   /** Fatia embaixo da lingueta (no topo da roda). */
   private indexAt(theta: number) {
-    const n = Math.max(1, this.slices.length)
-    return Math.floor(norm(Math.PI / 2 - theta) / (TAU / n)) % n
+    return sliceAt(theta, this.slices.length)
   }
 
   private label(text: string) {

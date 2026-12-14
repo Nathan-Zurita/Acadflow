@@ -2,14 +2,14 @@
   <div class="space-y-6">
     <!-- Topo: o grupo em órbita do projeto -->
     <section class="xr-hero relative overflow-hidden rounded-3xl border border-dark-700/70 bg-dark-900/60 backdrop-blur-xl">
-      <span class="xr-blob xr-blob-1" aria-hidden="true" />
-      <span class="xr-blob xr-blob-2" aria-hidden="true" />
+      <span v-if="!business" class="xr-blob xr-blob-1" aria-hidden="true" />
+      <span v-if="!business" class="xr-blob xr-blob-2" aria-hidden="true" />
       <div class="relative grid gap-2 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div class="p-6 sm:p-8 lg:pr-0">
           <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent-400">Raio-X do grupo</p>
           <h1 class="mt-2 font-display text-3xl font-extrabold leading-tight text-strong sm:text-4xl">{{ data?.project.name ?? 'Carregando…' }}</h1>
           <p class="mt-3 max-w-md text-sm leading-relaxed text-dark-400">
-            Quanto cada pessoa contribuiu: tarefas concluídas, horas de foco, conversas e arquivos. Cada membro é um planeta, do tamanho da sua parte.
+            Quanto cada pessoa contribuiu: tarefas concluídas, horas de foco, conversas e arquivos.<template v-if="!business"> Cada membro é um planeta, do tamanho da sua parte.</template>
           </p>
 
           <!-- Equilíbrio da divisão do trabalho -->
@@ -37,8 +37,25 @@
           </div>
         </div>
 
+        <!-- Visual Business: a parte de cada um em barras, no lugar do universo 3D -->
+        <div v-if="business && data && data.has_activity" class="xr-biz" aria-label="Parte de cada pessoa">
+          <p class="xr-biz-k">Parte de cada pessoa</p>
+          <ul>
+            <li v-for="m in data.members" :key="m.id">
+              <button type="button" class="xr-biz-row" :aria-label="`${m.name}: ${m.share}%. Ver detalhes`" @click="focusMember(m.id)">
+                <UserAvatar :user="m" class="h-8 w-8 shrink-0 rounded-full text-[12px]" />
+                <span class="min-w-0 flex-1">
+                  <span class="xr-biz-name">{{ m.name }}</span>
+                  <span class="xr-biz-track" aria-hidden="true"><i :style="{ width: `${m.share}%` }" /></span>
+                </span>
+                <b class="tabular-nums">{{ m.share }}%</b>
+              </button>
+            </li>
+          </ul>
+          <p class="xr-biz-foot">Projeto {{ data.project.progress }}% concluído</p>
+        </div>
         <UniverseView
-          v-if="data && data.has_activity"
+          v-else-if="data && data.has_activity"
           class="h-[340px] sm:h-[420px] lg:h-[460px]"
           :projects="planets" :overall="data.project.progress / 100"
           sun-label="do projeto concluído"
@@ -120,11 +137,14 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 import { useToast } from '@/composables/useToast'
 import { useProjectsStore } from '@/stores/projects'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 
 const route = useRoute()
 const projects = useProjectsStore()
 // Relatório para o professor é do Pro (plano do dono do grupo)
 const reportLocked = computed(() => projects.currentProject?.plan_access?.report === false)
+// Visual Business (plano do dono): sem universo 3D nem manchas de luz
+const business = useBusinessUi()
 const toast = useToast()
 const projectId = Number(route.params.id)
 const data = ref<GroupXray | null>(null)
@@ -158,6 +178,8 @@ const balanceShown = ref(0)
 function countUp() {
   const d = data.value
   if (!d) return
+  // Visual Business: os números aparecem prontos, sem a contagem subindo
+  if (business.value) { for (const m of d.members) shown[m.id] = m.share; balanceShown.value = d.balance; return }
   const t0 = performance.now(), dur = 1200
   const step = (now: number) => {
     const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3)
@@ -243,6 +265,18 @@ onMounted(async () => {
 .xr-blob-2 { width: 320px; height: 320px; left: -120px; bottom: -160px; background: #ff5fa2; opacity: 0.18; }
 :global(html[data-theme="light"] .xr-hero) { background: rgb(255 255 255 / 0.62); border-color: rgb(255 255 255 / 0.9); box-shadow: 0 30px 60px -34px rgb(60 30 140 / 0.35); }
 :global(html[data-theme="light"] .xr-hero .xr-blob) { opacity: 0.16; }
+/* Visual Business: parte de cada um em barras */
+.xr-biz { padding: 24px; align-self: center; }
+@media (min-width: 1024px) { .xr-biz { padding: 32px 32px 32px 8px; } }
+.xr-biz-k { margin-bottom: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--d-400)); }
+.xr-biz ul { display: grid; gap: 4px; }
+.xr-biz-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border-radius: 12px; text-align: left; transition: background-color 0.15s; }
+.xr-biz-row:hover { background: rgb(var(--d-800) / 0.7); }
+.xr-biz-row b { min-width: 3rem; text-align: right; font-size: 15px; font-weight: 800; color: rgb(var(--ink-strong)); }
+.xr-biz-name { display: block; font-size: 13.5px; font-weight: 600; color: rgb(var(--ink-strong)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xr-biz-track { display: block; margin-top: 5px; height: 6px; border-radius: 99px; overflow: hidden; background: rgb(var(--d-700)); }
+.xr-biz-track i { display: block; height: 100%; border-radius: inherit; background: rgb(var(--accent-500)); }
+.xr-biz-foot { margin-top: 12px; font-size: 12.5px; color: rgb(var(--d-400)); }
 
 /* Medidor do equilíbrio */
 .xr-gauge {

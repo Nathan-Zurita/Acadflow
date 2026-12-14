@@ -94,7 +94,8 @@ const router = createRouter({
         {
           path: 'my-tasks',
           name: 'my-tasks',
-          component: () => import('@/Pages/MyTasksPage.vue'),
+          // Business: lista profissional; demais planos: a tela de sempre
+          component: () => import('@/Pages/tasks/MyTasksSwitch.vue'),
         },
         {
           path: 'avisos',

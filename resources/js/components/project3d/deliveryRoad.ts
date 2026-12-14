@@ -1,3 +1,4 @@
+import { assertSceneAllowed } from '@/composables/useBusinessUi'
 import * as THREE from 'three'
 
 /**
@@ -140,6 +141,7 @@ export class DeliveryRoadScene {
 
   constructor(private host: HTMLElement, private opts: Options = {}) {
     // Sem WebGL o construtor lança: o componente mostra a versão sem 3D.
+    assertSceneAllowed() // visual Business: a tela usa a versão 2D
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     this.renderer.outputColorSpace = THREE.SRGBColorSpace

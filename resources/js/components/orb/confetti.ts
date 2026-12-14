@@ -1,4 +1,6 @@
-// Confete leve em canvas, criado na primeira vez que é usado.
+import { businessUiActive } from '@/composables/useBusinessUi'
+
+// Confete leve em canvas, criado na primeira vez que é usado. No visual Business não aparece.
 const COLORS = ['#7b4dff', '#ff5fa2', '#c6f432', '#3ec7ff', '#ffb547']
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -28,7 +30,7 @@ function loop() {
 }
 
 export function confetti(x: number, y: number, amount = 70) {
-  if (reduce()) return
+  if (reduce() || businessUiActive()) return
   if (!cv) {
     cv = document.createElement('canvas')
     cv.setAttribute('aria-hidden', 'true')

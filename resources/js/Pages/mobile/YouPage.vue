@@ -5,7 +5,7 @@
       <UserAvatar v-if="auth.user" :user="auth.user" class="yo-av h-20 w-20 rounded-full text-3xl" />
       <h1 class="font-display">{{ auth.user?.display_name || auth.user?.name }}</h1>
       <p>{{ auth.user?.email }}</p>
-      <span v-if="streak > 0" class="yo-streak">{{ streak }} {{ streak === 1 ? 'dia seguido' : 'dias seguidos' }} usando o AcadFlow</span>
+      <span v-if="streak > 0 && !business" class="yo-streak">{{ streak }} {{ streak === 1 ? 'dia seguido' : 'dias seguidos' }} usando o AcadFlow</span>
     </section>
 
     <!-- Plano -->
@@ -16,7 +16,7 @@
     </RouterLink>
 
     <!-- Conquistas -->
-    <section v-if="medals.length">
+    <section v-if="medals.length && !business">
       <h2 class="yo-h">Conquistas<span>{{ unlocked }} de {{ medals.length }}</span></h2>
       <div class="yo-medals">
         <div v-for="m in medals.slice(0, 8)" :key="m.key" class="yo-medal" :class="[m.tier, { off: !m.unlocked }]" :title="m.text">
@@ -73,6 +73,7 @@ import { usePwa } from '@/composables/usePwa'
 import { useFreePro } from '@/composables/useFreePro'
 import { useToast } from '@/composables/useToast'
 import { achievementsState } from '@/components/achievements/achievements'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 import UserAvatar from '@/components/ui/UserAvatar.vue'
 
 /**
@@ -86,6 +87,8 @@ const { canInstall, showIosHelp, install } = usePwa()
 const { freePro, daysLeft } = useFreePro()
 const toast = useToast()
 
+// Visual Business (plano da conta): sem sequência nem conquistas
+const business = useBusinessUi()
 const streak = computed(() => achievementsState.data?.streak.current ?? 0)
 const medals = computed(() => [...(achievementsState.data?.items ?? [])].sort((a, b) => Number(b.unlocked) - Number(a.unlocked)))
 const unlocked = computed(() => medals.value.filter(m => m.unlocked).length)

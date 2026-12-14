@@ -1,1 +1,0 @@
-import{O as e,nt as t}from"./runtime-core.esm-bundler-CgLk8E9U.js";var n=`(max-width: 1023.98px)`;function r(){let r=typeof window<`u`&&window.matchMedia?window.matchMedia(n):null,i=t(!!r?.matches),a=e=>{i.value=e.matches};return r?.addEventListener?.(`change`,a),e(()=>r?.removeEventListener?.(`change`,a)),i}export{r as t};

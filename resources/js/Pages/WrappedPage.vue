@@ -1,7 +1,7 @@
 <template>
   <div class="wr" :style="{ '--c1': slide?.colors[0], '--c2': slide?.colors[1] }" @keydown.stop>
-    <div class="wr-bg" aria-hidden="true"><i /><i /><i /></div>
-    <LivingOrbView class="wr-orb" :fraction="slide?.orb ?? 0" :shape="slide?.shape ?? 'sphere'" :count="2600" />
+    <div class="wr-bg" :class="{ still: business }" aria-hidden="true"><i /><i /><i /></div>
+    <LivingOrbView v-if="!business" class="wr-orb" :fraction="slide?.orb ?? 0" :shape="slide?.shape ?? 'sphere'" :count="2600" />
 
     <!-- Barras de progresso dos stories -->
     <div class="wr-top">
@@ -106,6 +106,7 @@ import LivingOrbView from '@/components/orb/LivingOrbView.vue'
 import { confetti } from '@/components/orb/confetti'
 import type { OrbShape } from '@/components/orb/livingOrb'
 import { renderWrappedImage } from '@/components/orb/wrappedImage'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 
 /**
  * AcadFlow Wrapped: a retrospectiva do semestre em stories animados (tela
@@ -115,6 +116,8 @@ import { renderWrappedImage } from '@/components/orb/wrappedImage'
 const WEEK = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo']
 const DURATION = 6000
 const router = useRouter()
+// Visual Business (plano da conta): sem esfera 3D e com o fundo parado
+const business = useBusinessUi()
 const toast = useToast()
 const data = ref<WrappedData | null>(null)
 
@@ -265,6 +268,7 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); removeEventListener('keydown'
 .wr-bg i:nth-child(3) { width: 30vmax; height: 30vmax; left: 40%; top: 45%; background: var(--c1); opacity: 0.25; animation-duration: 24s; }
 @keyframes wr-drift { to { transform: translate(6vmax, 4vmax) scale(1.12); } }
 .wr-orb { position: absolute !important; inset: 0; opacity: 0.55; pointer-events: none; }
+.wr-bg.still i { animation: none; opacity: 0.22; filter: blur(120px); }
 
 .wr-top { position: absolute; z-index: 3; inset: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: max(14px, env(safe-area-inset-top)) 16px 0; }
 .wr-bars { flex: 1; display: flex; gap: 6px; }

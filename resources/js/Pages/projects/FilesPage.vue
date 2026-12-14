@@ -24,7 +24,11 @@
         <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Arquivos</h1>
         <p class="text-dark-400 text-sm">{{ filtered.length }} de {{ attachments.length }} arquivo{{ attachments.length !== 1 ? 's' : '' }}</p>
       </div>
-      <div class="ml-auto mr-2 fp-view" role="group" aria-label="Como ver os arquivos">
+      <div v-if="business" class="ml-auto mr-2 fp-view" role="group" aria-label="Como ver os arquivos">
+        <button type="button" :class="{ on: bizView === 'list' }" :aria-pressed="bizView === 'list'" @click="setBizView('list')">Lista</button>
+        <button type="button" :class="{ on: bizView === 'grid' }" :aria-pressed="bizView === 'grid'" @click="setBizView('grid')">Grade</button>
+      </div>
+      <div v-else class="ml-auto mr-2 fp-view" role="group" aria-label="Como ver os arquivos">
         <button type="button" :class="{ on: view === 'shelf' }" @click="setView('shelf')">Estante</button>
         <button type="button" :class="{ on: view === 'grid' }" @click="setView('grid')">Grade</button>
       </div>
@@ -104,7 +108,51 @@
     </div>
 
     <!-- Estante 3D: cada arquivo é um livro (as imagens, porta-retratos) -->
-    <div v-else-if="filtered.length && view === 'shelf' && !shelfFailed" ref="shelfEl" class="fp-shelf" :style="{ height: `${Math.min(760, 150 + Math.ceil(filtered.length / 12) * 170)}px` }">
+    <!-- Visual Business: lista clara com tipo, tamanho, autor, data e ações -->
+    <div v-else-if="filtered.length && business && bizView === 'list'" class="card !p-0 overflow-hidden">
+      <table class="fp-table">
+        <caption class="sr-only">Arquivos do projeto</caption>
+        <thead>
+          <tr>
+            <th scope="col">Nome</th>
+            <th scope="col" class="fp-col-type">Tipo</th>
+            <th scope="col" class="fp-col-size">Tamanho</th>
+            <th scope="col" class="fp-col-who">Enviado por</th>
+            <th scope="col" class="fp-col-date">Data</th>
+            <th scope="col" class="fp-col-act"><span class="sr-only">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="a in filtered" :key="a.id">
+            <td>
+              <button type="button" class="fp-name" :title="a.name" @click="openFile = a">
+                <span class="fp-ico" :class="fileIconBg(a.mime_type)"><span :class="fileIconColor(a.mime_type)">{{ fileExt(a.name) }}</span></span>
+                <span class="truncate">{{ a.name }}</span>
+              </button>
+            </td>
+            <td class="fp-col-type">{{ typeLabel(a) }}</td>
+            <td class="fp-col-size tabular-nums">{{ formatSize(a.size) }}</td>
+            <td class="fp-col-who truncate">{{ a.uploader?.name ?? '—' }}</td>
+            <td class="fp-col-date tabular-nums">{{ fmtDate(a.created_at) }}</td>
+            <td class="fp-col-act">
+              <div class="fp-acts">
+                <button type="button" class="fp-act" title="Visualizar" :aria-label="`Visualizar ${a.name}`" @click="openFile = a">
+                  <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                </button>
+                <a class="fp-act" :href="attachmentsApi.downloadUrl(projectId, a.id)" title="Baixar" :aria-label="`Baixar ${a.name}`">
+                  <svg viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1M16 12l-4 4-4-4M12 16V4" /></svg>
+                </a>
+                <button type="button" class="fp-act danger" title="Excluir" :aria-label="`Excluir ${a.name}`" @click="deleteFile(a.id)">
+                  <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div v-else-if="filtered.length && !business && view === 'shelf' && !shelfFailed" ref="shelfEl" class="fp-shelf" :style="{ height: `${Math.min(760, 150 + Math.ceil(filtered.length / 12) * 170)}px` }">
       <div v-if="hoverFile" class="fp-tip" :style="{ transform: `translate(${tip.x}px, ${tip.y}px) translate(-50%, -100%)` }">
         <strong>{{ hoverFile.name }}</strong>
         <span>{{ formatSize(hoverFile.size) }}<template v-if="hoverFile.uploader"> · {{ hoverFile.uploader.name.split(' ')[0] }}</template> · clique para abrir</span>
@@ -132,7 +180,12 @@
           </div>
 
           <!-- Hover actions overlay -->
-          <div class="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div class="absolute top-2 right-2 flex items-center gap-1 transition-opacity" :class="business ? '' : 'opacity-0 group-hover:opacity-100'">
+            <button v-if="business" type="button" @click.stop="openFile = a"
+              class="p-1.5 rounded-lg bg-dark-900/80 backdrop-blur hover:bg-dark-700 text-dark-200 transition-colors"
+              title="Visualizar" :aria-label="`Visualizar ${a.name}`">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+            </button>
             <a :href="a.url" target="_blank" rel="noopener"
               class="p-1.5 rounded-lg bg-dark-900/80 backdrop-blur hover:bg-dark-700 text-dark-200 transition-colors"
               title="Abrir em nova aba" @click.stop>
@@ -380,6 +433,7 @@ import { undoableDelete } from '@/composables/useUndoDelete'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import PdfThumb from '@/components/files/PdfThumb.vue'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 import type { Attachment } from '@/types'
 
 const route = useRoute()
@@ -673,6 +727,14 @@ function formatSize(bytes: number) {
 const VIEW_KEY = 'acadflow:files-view'
 const view = ref<'shelf' | 'grid'>((() => { try { return localStorage.getItem(VIEW_KEY) === 'shelf' ? 'shelf' : 'grid' } catch { return 'grid' } })())
 function setView(v: 'shelf' | 'grid') { view.value = v; try { localStorage.setItem(VIEW_KEY, v) } catch { /* sem armazenamento */ } }
+
+// Visual Business: sem estante 3D; lista (padrão) ou grade, lembrada à parte
+const business = useBusinessUi()
+const BIZ_VIEW_KEY = 'acadflow:files-view-business'
+const bizView = ref<'list' | 'grid'>((() => { try { return localStorage.getItem(BIZ_VIEW_KEY) === 'grid' ? 'grid' : 'list' } catch { return 'list' } })())
+function setBizView(v: 'list' | 'grid') { bizView.value = v; try { localStorage.setItem(BIZ_VIEW_KEY, v) } catch { /* sem armazenamento */ } }
+const fmtDate = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('pt-BR') }
+function typeLabel(a: Attachment) { const k = thumbKind(a); return ({ img: 'Imagem', pdf: 'PDF', xls: 'Planilha', ppt: 'Apresentação', doc: 'Documento', vid: 'Vídeo' } as Record<string, string>)[k] ?? fileExt(a.name) }
 const shelfEl = ref<HTMLElement | null>(null)
 const shelf = shallowRef<Bookshelf | null>(null)
 const shelfFailed = ref(false)
@@ -684,9 +746,9 @@ const openFile = ref<Attachment | null>(null)
 function syncShelf() {
   shelf.value?.setFiles(filtered.value.map(a => ({ id: a.id, name: a.name, mime: a.mime_type, size: a.size, url: a.url })))
 }
-watch([view, () => filtered.value.map(a => a.id).join(), loading, isMobile], async () => {
+watch([view, () => filtered.value.map(a => a.id).join(), loading, isMobile, business], async () => {
   await nextTick()
-  if (view.value !== 'shelf' || isMobile.value || !shelfEl.value) { shelf.value?.destroy(); shelf.value = null; return }
+  if (business.value || view.value !== 'shelf' || isMobile.value || !shelfEl.value) { shelf.value?.destroy(); shelf.value = null; return }
   if (!shelf.value) {
     try {
       shelf.value = new Bookshelf(shelfEl.value, {
@@ -712,6 +774,27 @@ onBeforeUnmount(() => shelf.value?.destroy())
 }
 .fp-tip strong { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fp-tip span { font-size: 11px; color: rgb(255 255 255 / 0.7); }
+
+/* ── Visual Business: lista de arquivos ───────────────── */
+.fp-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13.5px; }
+.fp-table th { padding: 10px 14px; text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: rgb(var(--d-400)); background: rgb(var(--d-900) / 0.5); border-bottom: 1px solid rgb(var(--d-700)); }
+.fp-table td { padding: 8px 14px; color: rgb(var(--d-300)); border-top: 1px solid rgb(var(--d-700)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-table tbody tr:first-child td { border-top: 0; }
+.fp-table tbody tr:hover td { background: rgb(var(--d-800) / 0.6); }
+.fp-col-type { width: 120px; }
+.fp-col-size { width: 96px; }
+.fp-col-who { width: 170px; }
+.fp-col-date { width: 128px; }
+.fp-col-act { width: 124px; }
+.fp-name { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 4px; margin: -4px; border-radius: 8px; text-align: left; font-weight: 600; color: rgb(var(--ink-strong)); }
+.fp-name:hover .truncate { text-decoration: underline; text-underline-offset: 3px; }
+.fp-ico { display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 auto; border-radius: 8px; font-size: 9.5px; font-weight: 800; }
+.fp-acts { display: flex; justify-content: flex-end; gap: 4px; }
+.fp-act { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: rgb(var(--d-300)); transition: background-color 0.15s, color 0.15s; }
+.fp-act:hover { background: rgb(var(--d-700)); color: rgb(var(--ink-strong)); }
+.fp-act.danger:hover { background: rgb(229 72 77 / 0.14); color: #e5484d; }
+.fp-act svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 1279px) { .fp-col-type, .fp-col-who { display: none; } }
 
 /* ── Celular (< 1024px) ─────────────────────────────── */
 .fm-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem; margin: 0.25rem 0 0.75rem; }

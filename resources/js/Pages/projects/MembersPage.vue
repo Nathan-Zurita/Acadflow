@@ -126,7 +126,7 @@
 
   <!-- Invite link modal -->
   <GroupPhotoModal
-    v-if="showPhoto"
+    v-if="showPhoto && !business"
     :project-name="currentProject?.name ?? 'Nosso grupo'"
     :members="stats.map(s => ({ name: s.user.display_name || s.user.name, mascot: s.user.mascot }))"
     @close="showPhoto = false"
@@ -230,6 +230,7 @@ import GroupPhotoModal from '@/components/orb/GroupPhotoModal.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import { useTheme } from '@/composables/useTheme'
 import RevealChart from '@/components/charts/RevealChart.vue'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 
 // Gráficos acompanham o tema (claro/noturno)
 const { isDark } = useTheme()
@@ -241,6 +242,8 @@ const projectId = Number(route.params.id)
 const projectsStore = useProjectsStore()
 const authStore = useAuthStore()
 const toast = useToast()
+// Visual Business (plano do dono): a foto do grupo com mascotes 3D não abre
+const business = useBusinessUi()
 const realtime = useRealtime()
 const { currentProject } = storeToRefs(projectsStore)
 
