@@ -26,7 +26,7 @@
           </div>
           <div>
             <label class="label" for="pm-1">Nome do projeto *</label>
-            <input id="pm-1" v-model="form.name" class="input" placeholder="Ex: Monografia de TCC" />
+            <input id="pm-1" v-model="form.name" class="input" :placeholder="business ? 'Ex: Lançamento do novo site' : 'Ex: Monografia de TCC'" />
           </div>
           <div>
             <label class="label" for="pm-2">Descrição</label>
@@ -35,7 +35,7 @@
           </div>
           <div>
             <label class="label" for="pm-3">Categoria</label>
-            <input id="pm-3" v-model="form.category" class="input" placeholder="Ex: TCC, IC, Extensão" />
+            <input id="pm-3" v-model="form.category" class="input" :placeholder="business ? 'Ex: Cliente, Interno, Produto' : 'Ex: TCC, IC, Extensão'" />
           </div>
           <div class="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
             <div>
@@ -73,6 +73,7 @@ import { computed, ref } from 'vue'
 import { useProjectsStore } from '@/stores/projects'
 import { useAuthStore } from '@/stores/auth'
 import { validateFields } from '@/composables/useFormValidation'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 import type { Project } from '@/types'
 
 const props = defineProps<{ project?: Project }>()
@@ -80,6 +81,7 @@ const emit = defineEmits(['close', 'created', 'updated'])
 
 const store = useProjectsStore()
 const auth = useAuthStore()
+const business = useBusinessUi()
 // Só na criação: projeto novo nasce na organização (padrão) ou como pessoal
 const org = computed(() => (props.project ? null : auth.user?.organization ?? null))
 const where = ref<'org' | 'personal'>('org')

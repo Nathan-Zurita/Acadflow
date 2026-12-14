@@ -211,7 +211,7 @@ it('a IA nos projetos da organização usa a cota compartilhada dela', function 
         ->and((int) $member->fresh()->ai_usage_count)->toBe(0);
 
     // Cota da organização esgotada
-    $org->forceFill(['ai_usage_period' => now()->format('Y-m'), 'ai_usage_count' => 300])->save();
+    $org->forceFill(['ai_usage_period' => now()->format('Y-m'), 'ai_usage_count' => (int) config('plans.plans.business.limits.ai_per_month')])->save();
     $this->actingAs($member)->postJson("/api/projects/{$project->id}/ai/generate-plan", ['content' => 'Enunciado'])
         ->assertForbidden()->assertJsonPath('limit_reached', 'ai_per_month');
 });

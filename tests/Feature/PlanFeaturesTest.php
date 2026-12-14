@@ -73,8 +73,9 @@ it('mostra mural, ensaio e votações na tabela de planos', function () {
         ->and($plans['pro']['features']['board'])->toBeTrue()
         ->and($plans['pro']['limits']['polls'])->toBeNull()
         ->and($plans['business']['limits']['members'])->toBe(50)
-        ->and($plans['business']['limits']['ai_per_month'])->toBe(300)
-        ->and($plans['business']['limits']['storage_mb'])->toBe(10240);
+        ->and($plans['business']['limits']['ai_per_month'])->toBe(1500)
+        ->and($plans['business']['limits']['storage_mb'])->toBe(102400)
+        ->and($plans['business']['limits']['file_mb'])->toBe(250);
 });
 
 it('aceita a assinatura Business e envia o valor correto para a cobrança', function () {

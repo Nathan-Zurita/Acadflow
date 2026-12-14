@@ -29,7 +29,7 @@
         </template>
 
         <template v-else-if="slide.key === 'done'">
-          <p class="wr-kicker">{{ data.done ? 'Você concluiu' : 'Seu grupo concluiu' }}</p>
+          <p class="wr-kicker">{{ data.done ? 'Você concluiu' : business ? 'Sua equipe concluiu' : 'Seu grupo concluiu' }}</p>
           <p class="wr-big">{{ counted }}</p>
           <h2 class="wr-title sm">tarefas neste semestre</h2>
           <p class="wr-sub">{{ data.done ? `Uma média de ${String(data.per_week).replace('.', ',')} por semana.` : 'As suas começam agora.' }}</p>

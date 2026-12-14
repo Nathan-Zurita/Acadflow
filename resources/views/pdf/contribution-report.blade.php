@@ -74,7 +74,7 @@
         <tr>
             <td>
                 <div class="brand"><span></span>AcadFlow</div>
-                <h1>Relatório de contribuição do grupo</h1>
+                <h1>Relatório de contribuição {{ $team ? 'da equipe' : 'do grupo' }}</h1>
                 <div class="sub">{{ $p['name'] }}@if ($p['category']) · {{ $p['category'] }}@endif</div>
             </td>
             <td class="meta" width="33%">
@@ -92,7 +92,7 @@
             <td class="kpi"><b>{{ $r['totals']['done'] }} de {{ $r['totals']['tasks'] }}</b><span>tarefas concluídas</span></td>
             <td class="kpi"><b>{{ $hm($r['totals']['focus_minutes'], true) }}</b><span>de foco registrado</span></td>
             <td class="kpi"><b>{{ $r['totals']['on_time_pct'] === null ? '—' : $r['totals']['on_time_pct'].'%' }}</b><span>entregues no prazo</span></td>
-            <td class="kpi"><b>{{ $r['totals']['balance'] === null ? '—' : $r['totals']['balance'].'/100' }}</b><span>equilíbrio do grupo</span></td>
+            <td class="kpi"><b>{{ $r['totals']['balance'] === null ? '—' : $r['totals']['balance'].'/100' }}</b><span>equilíbrio {{ $team ? 'da equipe' : 'do grupo' }}</span></td>
         </tr>
     </table>
 
@@ -133,13 +133,13 @@
             </tbody>
         </table>
     @else
-        <p class="muted">O grupo ainda não criou tarefas.</p>
+        <p class="muted">{{ $team ? 'A equipe' : 'O grupo' }} ainda não criou tarefas.</p>
     @endif
 
     <div class="note">
         <b>Como a participação é calculada:</b> tarefas concluídas (divididas entre os responsáveis, com peso pela prioridade),
         horas de foco registradas no cronômetro, comentários nas tarefas e arquivos enviados, descontando tarefas atrasadas em aberto.
-        Os números vêm do que o grupo registrou no AcadFlow durante o trabalho.
+        Os números vêm do que {{ $team ? 'a equipe' : 'o grupo' }} registrou no AcadFlow durante {{ $team ? 'o projeto' : 'o trabalho' }}.
     </div>
 
     <table class="signs">

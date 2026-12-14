@@ -203,7 +203,7 @@
       </div>
       <div v-else class="bh-empty">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z" /></svg>
-        <div><b>Nenhum projeto em andamento</b><span>Crie um projeto ou entre num grupo pelo convite.</span></div>
+        <div><b>Nenhum projeto em andamento</b><span>Crie um projeto ou entre numa equipe pelo convite.</span></div>
         <RouterLink to="/projects" class="bh-act bh-push">Ir para Projetos</RouterLink>
       </div>
       <p v-if="doneCount" class="bh-note">{{ plural(doneCount, 'projeto concluído fica', 'projetos concluídos ficam') }} em Projetos.</p>

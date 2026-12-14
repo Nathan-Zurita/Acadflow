@@ -56,7 +56,7 @@
       <EmptyState
         v-if="!upcoming.length && !past.length"
         title="Nenhuma reunião agendada"
-        description="Crie a primeira reunião do grupo e mantenha todos alinhados."
+        :description="business ? 'Crie a primeira reunião da equipe e mantenha todo mundo alinhado.' : 'Crie a primeira reunião do grupo e mantenha todos alinhados.'"
       >
         <template #icon>
           <svg class="relative h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
@@ -129,6 +129,7 @@ import { storeToRefs } from 'pinia'
 import { useProjectsStore } from '@/stores/projects'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 import { undoableDelete } from '@/composables/useUndoDelete'
 import { meetingsApi } from '@/api/projects'
 import MeetingCard from '@/components/ui/MeetingCard.vue'
@@ -143,6 +144,7 @@ const projectsStore = useProjectsStore()
 const { currentProject: project } = storeToRefs(projectsStore)
 const auth = useAuthStore()
 const toast = useToast()
+const business = useBusinessUi()
 
 const meetings  = ref<Meeting[]>([])
 const loading   = ref(true)

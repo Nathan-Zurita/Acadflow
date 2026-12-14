@@ -9,7 +9,7 @@ const BAR_COLORS: [string, string][] = [
   ['#22c55e', '#3ec7ff'], ['#ff5fa2', '#ffb547'], ['#a78bfa', '#3ec7ff'],
 ]
 
-export async function renderXrayImage(x: GroupXray): Promise<Blob> {
+export async function renderXrayImage(x: GroupXray, business = false): Promise<Blob> {
   const W = 1080, H = 1350
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H
   const g = cv.getContext('2d')!
@@ -37,7 +37,7 @@ export async function renderXrayImage(x: GroupXray): Promise<Blob> {
 
   // Cabeçalho
   g.fillStyle = 'rgba(255,255,255,0.65)'; g.font = `600 30px ${body}`
-  g.fillText('ACADFLOW · RAIO-X DO GRUPO', 80, 120)
+  g.fillText(business ? 'ACADFLOW · RAIO-X DA EQUIPE' : 'ACADFLOW · RAIO-X DO GRUPO', 80, 120)
   // Nome do projeto em até duas linhas
   g.fillStyle = '#ffffff'; g.font = `800 66px ${display}`
   const lines: string[] = []

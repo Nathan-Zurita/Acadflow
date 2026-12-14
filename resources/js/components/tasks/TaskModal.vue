@@ -440,7 +440,7 @@
                     d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                 </svg>
                 <p class="text-sm text-dark-400">Arraste arquivos aqui ou <span class="text-accent-400 font-medium">clique para selecionar</span></p>
-                <p class="text-xs text-dark-600 mt-1">Imagens, PDFs, documentos — qualquer formato, até 50MB</p>
+                <p class="text-xs text-dark-600 mt-1">Imagens, PDFs, documentos — qualquer formato, até {{ maxUploadMb }} MB</p>
               </div>
               <div v-else class="flex flex-col items-center gap-2">
                 <div class="w-6 h-6 border-2 border-accent-500/30 border-t-accent-500 rounded-full animate-spin" />
@@ -520,7 +520,7 @@ import { useProjectsStore } from '@/stores/projects'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { useRealtime } from '@/composables/useRealtime'
-import { tasksApi, attachmentsApi, columnsApi } from '@/api/projects'
+import { tasksApi, attachmentsApi, columnsApi, DEFAULT_UPLOAD_MAX_MB } from '@/api/projects'
 import PomodoroTimer from '@/components/tasks/PomodoroTimer.vue'
 import { validateFields } from '@/composables/useFormValidation'
 import type { Task, TaskStatus, Attachment, Comment, ChecklistItem, KanbanColumnDef } from '@/types'
@@ -609,6 +609,10 @@ const projectsStore = useProjectsStore()
 const authStore     = useAuthStore()
 const toast         = useToast()
 const { currentProject } = storeToRefs(projectsStore)
+
+/** Maior arquivo deste projeto (plano do dono + armazenamento); o servidor confere de novo. */
+const maxUploadMb = computed(() =>
+  currentProject.value?.id === props.projectId ? (currentProject.value.upload_max_mb ?? DEFAULT_UPLOAD_MAX_MB) : DEFAULT_UPLOAD_MAX_MB)
 
 const currentUserId = computed(() => authStore.user?.id)
 
@@ -1078,13 +1082,18 @@ async function uploadFiles(files: File[]) {
   uploading.value = true
   uploadProgress.value = 0
   for (let i = 0; i < files.length; i++) {
+    if (files[i].size > maxUploadMb.value * 1048576) {
+      toast.error(`"${files[i].name}" é grande demais (máx. ${maxUploadMb.value} MB).`)
+      uploadProgress.value = Math.round(((i + 1) / files.length) * 100)
+      continue
+    }
     try {
       const { data } = await attachmentsApi.upload(props.projectId, files[i], props.task.id)
       attachments.value.unshift(data)
     } catch (e: any) {
       const tooLarge = e.response?.status === 413
       toast.error(tooLarge
-        ? `"${files[i].name}" é grande demais (máx. 50 MB).`
+        ? `"${files[i].name}" é grande demais (máx. ${maxUploadMb.value} MB).`
         : (e.response?.data?.message ?? `Não foi possível enviar "${files[i].name}".`))
     }
     uploadProgress.value = Math.round(((i + 1) / files.length) * 100)

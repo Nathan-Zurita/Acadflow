@@ -79,6 +79,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useProjectsStore } from '@/stores/projects'
 import NavItem from '@/components/ui/NavItem.vue'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 
 /**
  * Menu lateral do app: atalhos gerais e, com um projeto aberto, as telas dele
@@ -90,6 +91,7 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const projects = useProjectsStore()
+const business = useBusinessUi()
 // Organização: quem faz parte de uma, ou quem assina o Business (para criar a sua)
 const showOrg = computed(() => !!auth.user?.organization || auth.user?.plan === 'business')
 
@@ -117,16 +119,16 @@ const groups = computed<{ key: string; label: string; items: Item[] }[]>(() => {
     },
     {
       key: 'team', label: 'Equipe', items: [
-        { to: `${base}/conversa`, icon: 'notes', label: 'Conversa do grupo' },
+        { to: `${base}/conversa`, icon: 'notes', label: business.value ? 'Conversa da equipe' : 'Conversa do grupo' },
         { to: `${base}/members`, icon: 'users', label: 'Membros' },
-        { to: `${base}/raio-x`, icon: 'sparkles', label: 'Raio-X do grupo' },
-        { to: `${base}/ideias`, icon: 'crown', label: 'Ideias do grupo' },
+        { to: `${base}/raio-x`, icon: 'sparkles', label: business.value ? 'Raio-X da equipe' : 'Raio-X do grupo' },
+        { to: `${base}/ideias`, icon: 'crown', label: business.value ? 'Ideias da equipe' : 'Ideias do grupo' },
       ],
     },
     {
       key: 'create', label: 'Criar e apresentar', items: [
         { to: `${base}/mural`, icon: 'board', label: 'Mural', pro: p.plan_access?.board === false },
-        { to: `${base}/ensaio`, icon: 'baton', label: 'Ensaio da apresentação', pro: p.plan_access?.rehearsal === false, hidden: true },
+        { to: `${base}/ensaio`, icon: 'baton', label: business.value ? 'Treino da apresentação' : 'Ensaio da apresentação', pro: p.plan_access?.rehearsal === false, hidden: true },
       ],
     },
   ]

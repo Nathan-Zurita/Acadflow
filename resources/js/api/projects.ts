@@ -1,3 +1,4 @@
+import axios from 'axios'
 import api from './client'
 import type { Project, ProjectDashboard, MemberStats, Task, Attachment, Meeting, ProjectNote, ProjectWebhook, ProjectColumn, CalendarTask } from '@/types'
 import { trackEvent } from '@/analytics'
@@ -83,14 +84,41 @@ export const columnsApi = {
     api.post<ProjectColumn[]>(`/projects/${projectId}/columns/reorder`, { ids }),
 }
 
+/** O servidor recebe arquivos até este tamanho; acima disso o envio vai direto para o storage. */
+export const SERVER_UPLOAD_MAX_BYTES = 50 * 1024 * 1024
+
+/** Limite padrão quando o projeto ainda não disse o dele (`upload_max_mb`). */
+export const DEFAULT_UPLOAD_MAX_MB = 50
+
+/**
+ * Arquivo grande (Business): pede um link assinado, envia direto do navegador
+ * para o storage e confirma. O servidor nunca recebe o arquivo.
+ */
+async function uploadDirect(projectId: number, file: File, taskId?: number, name?: string, onProgress?: (pct: number) => void) {
+  const { data: slot } = await api.post<{ url: string; headers: Record<string, string>; token: string }>(
+    `/projects/${projectId}/attachments/upload-url`,
+    { file_name: file.name, size: file.size, mime_type: file.type || 'application/octet-stream', task_id: taskId ?? null, name: name ?? null },
+  )
+  // axios "puro": sem a base /api, sem cookie de sessão e sem o cabeçalho XSRF
+  await axios.put(slot.url, file, {
+    headers: slot.headers,
+    withCredentials: false,
+    onUploadProgress: (e) => { if (onProgress && e.total) onProgress(Math.round((e.loaded / e.total) * 100)) },
+  })
+  return api.post<Attachment>(`/projects/${projectId}/attachments/complete`, { token: slot.token })
+}
+
 export const attachmentsApi = {
   list: (projectId: number) => api.get<Attachment[]>(`/projects/${projectId}/attachments`),
-  upload: (projectId: number, file: File, taskId?: number, name?: string) => {
+  upload: (projectId: number, file: File, taskId?: number, name?: string, onProgress?: (pct: number) => void) => {
+    if (file.size > SERVER_UPLOAD_MAX_BYTES) return uploadDirect(projectId, file, taskId, name, onProgress)
     const form = new FormData()
     form.append('file', file)
     if (taskId) form.append('task_id', String(taskId))
     if (name)   form.append('name', name)
-    return api.post<Attachment>(`/projects/${projectId}/attachments`, form)
+    return api.post<Attachment>(`/projects/${projectId}/attachments`, form, {
+      onUploadProgress: (e) => { if (onProgress && e.total) onProgress(Math.round((e.loaded / e.total) * 100)) },
+    })
   },
   viewUrl:     (projectId: number, attachmentId: number) =>
     `/api/projects/${projectId}/attachments/${attachmentId}/view`,

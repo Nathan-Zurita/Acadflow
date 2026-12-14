@@ -22,7 +22,7 @@
       <header class="head">
         <div>
           <div class="brand"><i />AcadFlow</div>
-          <h1>Relatório de contribuição do grupo</h1>
+          <h1>{{ business ? 'Relatório de contribuição da equipe' : 'Relatório de contribuição do grupo' }}</h1>
           <p class="sub">{{ report.project.name }}<template v-if="report.project.category"> · {{ report.project.category }}</template></p>
         </div>
         <div class="meta">
@@ -37,7 +37,7 @@
         <div class="kpi"><b>{{ report.totals.done }} de {{ report.totals.tasks }}</b><span>tarefas concluídas</span></div>
         <div class="kpi"><b>{{ hm(report.totals.focus_minutes, true) }}</b><span>de foco registrado</span></div>
         <div class="kpi"><b>{{ report.totals.on_time_pct === null ? '—' : `${report.totals.on_time_pct}%` }}</b><span>entregues no prazo</span></div>
-        <div class="kpi"><b>{{ report.totals.balance === null ? '—' : `${report.totals.balance}/100` }}</b><span>equilíbrio do grupo</span></div>
+        <div class="kpi"><b>{{ report.totals.balance === null ? '—' : `${report.totals.balance}/100` }}</b><span>{{ business ? 'equilíbrio da equipe' : 'equilíbrio do grupo' }}</span></div>
       </div>
 
       <h2>Participação de cada um</h2>
@@ -71,12 +71,12 @@
           </tr>
         </tbody>
       </table>
-      <p v-else class="empty">O grupo ainda não criou tarefas.</p>
+      <p v-else class="empty">{{ business ? 'A equipe ainda não criou tarefas.' : 'O grupo ainda não criou tarefas.' }}</p>
 
       <div class="note">
         <b>Como a participação é calculada:</b> tarefas concluídas (divididas entre os responsáveis, com peso pela prioridade),
         horas de foco registradas no cronômetro, comentários nas tarefas e arquivos enviados, descontando tarefas atrasadas em aberto.
-        Os números vêm do que o grupo registrou no AcadFlow durante o trabalho.
+        {{ business ? 'Os números vêm do que a equipe registrou no AcadFlow durante o projeto.' : 'Os números vêm do que o grupo registrou no AcadFlow durante o trabalho.' }}
       </div>
 
       <div class="signs">
@@ -98,6 +98,7 @@ import { reportsApi, type ContributionReport } from '@/api/reports'
 import { useProjectsStore } from '@/stores/projects'
 import PlanLocked from '@/components/billing/PlanLocked.vue'
 import { useToast } from '@/composables/useToast'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 
 /**
  * Relatório de contribuição em folha A4 para entregar ao professor. "Baixar
@@ -107,6 +108,7 @@ import { useToast } from '@/composables/useToast'
 const route = useRoute()
 const projectId = Number(route.params.id)
 const projects = useProjectsStore()
+const business = useBusinessUi()
 const project = computed(() => (projects.currentProject?.id === projectId ? projects.currentProject : null))
 
 const report = ref<ContributionReport | null>(null)

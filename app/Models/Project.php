@@ -69,6 +69,18 @@ class Project extends Model
         return (int) $this->owner?->storageUsedBytes();
     }
 
+    /**
+     * Maior arquivo aceito neste projeto, em MB: o limite do plano que vale para
+     * ele, travado pelo que o armazenamento aceita hoje (filesystems.upload_max_mb).
+     */
+    public function uploadMaxMb(): int
+    {
+        $plan = $this->planHolder()?->limitFor('file_mb');
+        $storage = (int) config('filesystems.upload_max_mb', 50);
+
+        return $plan === null ? $storage : min($plan, $storage);
+    }
+
     /** O grupo já está no limite de membros do plano que vale para ele (config/plans.php)? */
     public function memberLimitReached(): bool
     {

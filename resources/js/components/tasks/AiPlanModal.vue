@@ -32,18 +32,18 @@
           <div v-if="business && generating" class="ai-biz-load" role="status">
             <span class="ai-biz-spin" aria-hidden="true" />
             <div class="min-w-0">
-              <p class="text-sm font-medium text-strong">Analisando o enunciado…</p>
+              <p class="text-sm font-medium text-strong">Analisando o escopo…</p>
               <p class="text-xs text-dark-400">A IA está montando as tarefas. Você revisa tudo antes de criar.</p>
             </div>
           </div>
           <p class="text-sm text-dark-400">
-            Cole o enunciado do trabalho (ou anexe o PDF) e a IA monta as tarefas do Kanban. Você revisa tudo antes de criar.
+            {{ business ? 'Cole o escopo do projeto (ou anexe o PDF) e a IA monta as tarefas do Kanban. Você revisa tudo antes de criar.' : 'Cole o enunciado do trabalho (ou anexe o PDF) e a IA monta as tarefas do Kanban. Você revisa tudo antes de criar.' }}
           </p>
 
           <div>
-            <label class="label" for="ai-1">Enunciado do trabalho</label>
+            <label class="label" for="ai-1">{{ business ? 'Escopo do projeto' : 'Enunciado do trabalho' }}</label>
             <textarea id="ai-1" ref="textArea" v-model="content" rows="7" class="input resize-none" :class="{ 'storm-out': generating && !business }" :readonly="generating && business"
-              placeholder="Cole aqui o enunciado, requisitos, critérios de avaliação..." />
+              :placeholder="business ? 'Cole aqui o escopo, requisitos, critérios de aceite...' : 'Cole aqui o enunciado, requisitos, critérios de avaliação...'" />
           </div>
 
           <div>
@@ -130,7 +130,7 @@
 
               <div>
                 <label class="text-[11px] text-dark-500">Subtarefas (uma por linha)</label>
-                <textarea aria-label="Subtarefas, uma por linha" v-model="t.subtasksText" rows="2" class="input resize-none text-xs mt-1" placeholder="Ex: Pesquisar referências&#10;Escrever introdução" />
+                <textarea aria-label="Subtarefas, uma por linha" v-model="t.subtasksText" rows="2" class="input resize-none text-xs mt-1" :placeholder="business ? 'Ex: Levantar requisitos\nMontar a proposta' : 'Ex: Pesquisar referências\nEscrever introdução'" />
               </div>
             </div>
 

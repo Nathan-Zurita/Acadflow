@@ -141,14 +141,14 @@
           </p>
 
           <ul class="text-sm text-dark-200 space-y-1.5 text-left max-w-xs mx-auto">
-            <li class="flex items-center gap-2"><Icon name="edit" :size="16" class="text-accent-400" /> Renomear as colunas com a linguagem do seu grupo</li>
+            <li class="flex items-center gap-2"><Icon name="edit" :size="16" class="text-accent-400" /> {{ business ? 'Renomear as colunas com a linguagem da sua equipe' : 'Renomear as colunas com a linguagem do seu grupo' }}</li>
             <li class="flex items-center gap-2"><Icon name="add" :size="16" class="text-accent-400" /> Criar quantas colunas o seu fluxo precisar</li>
             <li class="flex items-center gap-2"><Icon name="palette" :size="16" class="text-accent-400" /> Definir a cor de cada etapa</li>
             <li class="flex items-center gap-2"><Icon name="swap_vert" :size="16" class="text-accent-400" /> Reordenar o fluxo do "A fazer" ao "Entregue"</li>
           </ul>
 
           <p class="text-xs text-dark-500">
-            Deixe o quadro com a cara do processo do seu grupo e organize as entregas do jeito de vocês.
+            {{ business ? 'Deixe o quadro com a cara do processo da sua equipe e organize as entregas do jeito de vocês.' : 'Deixe o quadro com a cara do processo do seu grupo e organize as entregas do jeito de vocês.' }}
           </p>
 
           <RouterLink to="/settings/plans" class="btn-primary justify-center w-full">
@@ -166,6 +166,7 @@ import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 import { projectsApi, columnsApi } from '@/api/projects'
 import Icon from '@/components/ui/Icon.vue'
 import PlansPage from '@/Pages/billing/PlansPage.vue'
@@ -175,6 +176,7 @@ import type { Project, ProjectColumn } from '@/types'
 const route = useRoute()
 const auth = useAuthStore()
 const toast = useToast()
+const business = useBusinessUi()
 
 const tabs = [
   { key: 'profile',  label: 'Perfil' },

@@ -3,7 +3,7 @@
     <!-- Cabeçalho -->
     <header class="cp-head">
       <div class="min-w-0">
-        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Conversa do grupo</h1>
+        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">{{ business ? 'Conversa da equipe' : 'Conversa do grupo' }}</h1>
         <p class="cp-sub">
           <span v-if="projectName" class="truncate">{{ projectName }}</span>
           <span v-if="projectName && peopleCount" aria-hidden="true">·</span>
@@ -14,7 +14,7 @@
     </header>
 
     <!-- Mensagens -->
-    <section class="cp-list" role="log" aria-live="polite" aria-label="Mensagens do grupo">
+    <section class="cp-list" role="log" aria-live="polite" :aria-label="business ? 'Mensagens da equipe' : 'Mensagens do grupo'">
       <div v-if="loadingOlder" class="cp-older">
         <span class="cp-spin" />Carregando mensagens anteriores
       </div>
@@ -32,7 +32,7 @@
           <i /><i /><i />
         </span>
         <p class="font-display text-lg font-extrabold text-strong">Ninguém falou ainda.</p>
-        <p class="text-sm text-dark-400">Comece a conversa do grupo.</p>
+        <p class="text-sm text-dark-400">{{ business ? 'Comece a conversa da equipe.' : 'Comece a conversa do grupo.' }}</p>
         <p class="cp-empty-tip">Dica: digite <kbd>#</kbd> para citar uma tarefa do projeto.</p>
       </div>
 
@@ -192,8 +192,8 @@
             <button type="button" class="cp-tool cp-hash" title="Citar uma tarefa" aria-label="Citar uma tarefa" @mousedown.prevent @click="startHash">#</button>
             <textarea
               ref="inputEl" v-model="text" rows="1" class="cp-input" maxlength="2000"
-              :placeholder="attached ? 'Legenda (opcional)…' : cited ? 'Diga algo sobre essa tarefa…' : 'Mensagem para o grupo…'"
-              aria-label="Mensagem para o grupo" enterkeyhint="send"
+              :placeholder="attached ? 'Legenda (opcional)…' : cited ? 'Diga algo sobre essa tarefa…' : business ? 'Mensagem para a equipe…' : 'Mensagem para o grupo…'"
+              :aria-label="business ? 'Mensagem para a equipe' : 'Mensagem para o grupo'" enterkeyhint="send"
               @input="onInput" @keydown="onKeydown" @click="detectHash" @focus="onInputFocus" @blur="onInputBlur"
             />
             <button type="submit" class="cp-send" :disabled="!canSend" aria-label="Enviar mensagem" @mousedown.prevent>
@@ -225,10 +225,11 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowR
 import { useRoute } from 'vue-router'
 import echo from '@/echo'
 import { messagesApi, type MessageAttachment, type ProjectMessage } from '@/api/messages'
-import { attachmentsApi, columnsApi, tasksApi } from '@/api/projects'
+import { attachmentsApi, columnsApi, tasksApi, DEFAULT_UPLOAD_MAX_MB } from '@/api/projects'
 import { useAuthStore } from '@/stores/auth'
 import { useProjectsStore } from '@/stores/projects'
 import { useToast } from '@/composables/useToast'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 
 /**
  * Conversa do grupo: uma conversa por projeto, ao vivo. As mensagens chegam
@@ -242,6 +243,7 @@ const route = useRoute()
 const toast = useToast()
 const auth = useAuthStore()
 const projects = useProjectsStore()
+const business = useBusinessUi()
 const projectId = Number(route.params.id)
 const meId = computed(() => auth.user?.id ?? 0)
 const meName = computed(() => auth.user?.display_name || auth.user?.name || 'Alguém')
@@ -376,8 +378,8 @@ interface PendingSend {
   body: string; task: PickTask | null; attachmentId: number | null; error: string
 }
 
-/** O servidor recusa acima disso de qualquer jeito (o plano pode limitar menos). */
-const MAX_BYTES = 50 * 1024 * 1024
+/** Maior arquivo deste projeto (plano do dono + armazenamento); o servidor confere de novo. */
+const maxUploadMb = computed(() => project.value?.upload_max_mb ?? DEFAULT_UPLOAD_MAX_MB)
 const attached = shallowRef<Attached | null>(null)
 const pending = ref<PendingSend[]>([])
 const attachMenu = ref(false)
@@ -426,7 +428,7 @@ function onPick(e: Event, source: PickSource) {
   input.value = '' // deixa escolher o mesmo arquivo de novo
   attachMenu.value = false
   if (!picked) return
-  if (picked.size > MAX_BYTES) { toast.error('O arquivo pode ter até 50 MB.'); return }
+  if (picked.size > maxUploadMb.value * 1048576) { toast.error(`O arquivo pode ter até ${maxUploadMb.value} MB.`); return }
   const genericName = /^image\.[a-z0-9]+$/i.test(picked.name)
   const file = (source === 'camera' || genericName) && /^image\//i.test(picked.type || 'image/') ? namedPhoto(picked) : picked
   clearAttached()

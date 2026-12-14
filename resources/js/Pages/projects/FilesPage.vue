@@ -73,7 +73,7 @@
     <div v-if="uploading" class="card">
       <div class="flex items-center gap-3">
         <div class="w-4 h-4 border-2 border-accent-500/30 border-t-accent-500 rounded-full animate-spin flex-shrink-0" />
-        <span class="text-sm text-dark-300">Enviando arquivo...</span>
+        <span class="text-sm text-dark-300">Enviando arquivo...<template v-if="uploadPct !== null"> {{ uploadPct }}%</template></span>
       </div>
     </div>
     </template>
@@ -262,7 +262,7 @@
       <div v-if="uploading" class="fm-progress" role="status">
         <span class="fm-progress-t">
           <span class="fm-spin" aria-hidden="true" />
-          Enviando {{ uploadingName || 'arquivo' }}...
+          Enviando {{ uploadingName || 'arquivo' }}...<template v-if="uploadPct !== null"> {{ uploadPct }}%</template>
         </span>
         <span class="fm-progress-bar" aria-hidden="true"><i /></span>
       </div>
@@ -352,7 +352,7 @@
                   d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
               </svg>
               <p class="text-sm text-dark-400">Arraste um arquivo ou <span class="text-accent-400 font-medium">clique para selecionar</span></p>
-              <p class="text-xs text-dark-600 mt-1">Até 50MB</p>
+              <p class="text-xs text-dark-600 mt-1">Até {{ maxUploadMb }} MB</p>
             </div>
             <div v-else class="flex items-center gap-3 text-left">
               <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
@@ -426,7 +426,7 @@
 import { ref, computed, onMounted, onBeforeUnmount, reactive, shallowRef, watch, nextTick } from 'vue'
 import { Bookshelf } from '@/components/orb/bookshelf'
 import { useRoute } from 'vue-router'
-import { attachmentsApi } from '@/api/projects'
+import { attachmentsApi, DEFAULT_UPLOAD_MAX_MB } from '@/api/projects'
 import { useProjectsStore } from '@/stores/projects'
 import { useToast } from '@/composables/useToast'
 import { undoableDelete } from '@/composables/useUndoDelete'
@@ -521,22 +521,25 @@ function onDrop(e: DragEvent) {
 /**
  * Envio único da página (janela de upload no computador e botões Câmera /
  * Galeria / Arquivo no celular): mesmo limite, mesmas mensagens, mesmo aviso
- * de "enviando". O servidor aceita até 50 MB (e o plano do dono pode limitar
- * menos; nesse caso a mensagem dele é mostrada).
+ * de "enviando". O limite vem do projeto (plano do dono + armazenamento); o
+ * servidor confere de novo e, se recusar, a mensagem dele é mostrada.
  */
-const MAX_UPLOAD_MB = 50
+const maxUploadMb = computed(() =>
+  projectsStore.currentProject?.id === projectId ? (projectsStore.currentProject.upload_max_mb ?? DEFAULT_UPLOAD_MAX_MB) : DEFAULT_UPLOAD_MAX_MB)
 const uploadingName = ref('')
+const uploadPct = ref<number | null>(null)
 const errMsg = (e: unknown, fallback: string) => (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? fallback
 
 async function uploadFile(file: File, name?: string): Promise<boolean> {
-  if (file.size > MAX_UPLOAD_MB * 1048576) {
-    toast.error(`Esse arquivo tem ${formatSize(file.size)}. O limite é ${MAX_UPLOAD_MB} MB.`)
+  if (file.size > maxUploadMb.value * 1048576) {
+    toast.error(`Esse arquivo tem ${formatSize(file.size)}. O limite é ${maxUploadMb.value} MB.`)
     return false
   }
   uploading.value = true
   uploadingName.value = name || file.name
+  uploadPct.value = file.size > 5 * 1048576 ? 0 : null
   try {
-    const res = await attachmentsApi.upload(projectId, file, undefined, name)
+    const res = await attachmentsApi.upload(projectId, file, undefined, name, (pct) => { if (uploadPct.value !== null) uploadPct.value = pct })
     attachments.value.unshift(res.data)
     toast.success('Arquivo enviado com sucesso.')
     return true
@@ -546,6 +549,7 @@ async function uploadFile(file: File, name?: string): Promise<boolean> {
   } finally {
     uploading.value = false
     uploadingName.value = ''
+    uploadPct.value = null
   }
 }
 

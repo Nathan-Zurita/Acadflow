@@ -72,25 +72,27 @@ import { useAuthStore } from '@/stores/auth'
 import { useOnboarding } from '@/composables/useOnboarding'
 import BrandMark from '@/components/auth/BrandMark.vue'
 import AnimatedIcon from '@/components/ui/AnimatedIcon.vue'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 
 const auth = useAuthStore()
+const business = useBusinessUi()
 const { tourOpen, finishTour } = useOnboarding()
 
 interface Step { brand?: boolean; icon?: string; title: string; desc: string }
 
-const steps: Step[] = [
+const steps = computed<Step[]>(() => [
   { brand: true, title: 'Bem-vindo(a) ao AcadFlow', desc: 'Deixa a gente te mostrar o essencial em poucos segundos.' },
   { icon: 'home', title: 'Dashboard', desc: 'Seu panorama: projetos, tarefas e prazos reunidos num só lugar.' },
-  { icon: 'folder', title: 'Projetos', desc: 'Organize trabalhos, TCCs e pesquisas em quadros Kanban visuais.' },
+  { icon: 'folder', title: 'Projetos', desc: business.value ? 'Organize projetos, clientes e entregas em quadros Kanban visuais.' : 'Organize trabalhos, TCCs e pesquisas em quadros Kanban visuais.' },
   { icon: 'calendar', title: 'Calendário', desc: 'Prazos, reuniões e entregas sempre no seu radar.' },
   { icon: 'task', title: 'Minhas Tarefas', desc: 'Tudo que é seu, em todos os projetos, numa lista só.' },
-  { icon: 'sparkles', title: 'Assistente de IA', desc: 'Gere planos de trabalho e acelere seus estudos com inteligência artificial.' },
+  { icon: 'sparkles', title: 'Assistente de IA', desc: business.value ? 'Gere planos de projeto e acelere o trabalho da equipe com inteligência artificial.' : 'Gere planos de trabalho e acelere seus estudos com inteligência artificial.' },
   { icon: 'settings', title: 'Configurações', desc: 'Personalize seu perfil, seu plano e o fluxo do seu Kanban.' },
-]
+])
 
 const current = ref(0)
-const step = computed(() => steps[current.value])
-const isLast = computed(() => current.value === steps.length - 1)
+const step = computed(() => steps.value[current.value])
+const isLast = computed(() => current.value === steps.value.length - 1)
 
 watch(tourOpen, (open) => { if (open) current.value = 0 })
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Attachment;
 use App\Models\Organization;
+use App\Models\OrganizationAuditLog;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -67,6 +68,7 @@ class OrganizationController extends Controller
         }
 
         $org = $this->organizations->create($user, trim($data['name']));
+        $org->audit($user, 'organization.created', ['name' => $org->name]);
         $this->projects->broadcastDashboardStaleForUsers([$user->id]);
 
         return response()->json(['organization' => $this->payload($org->fresh(), $user)], 201);
@@ -77,7 +79,11 @@ class OrganizationController extends Controller
     {
         $org = $this->managedOrganization($request);
         $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:120']]);
+        $from = $org->name;
         $org->update(['name' => trim($data['name'])]);
+        if ($from !== $org->name) {
+            $org->audit($request->user(), 'organization.renamed', ['from' => $from, 'to' => $org->name]);
+        }
 
         return response()->json(['organization' => $this->payload($org, $request->user())]);
     }
@@ -131,6 +137,9 @@ class OrganizationController extends Controller
         }
 
         $org->memberships()->where('user_id', $member->id)->update(['role' => $data['role']]);
+        if ($role !== $data['role']) {
+            $org->audit($request->user(), 'member.role_changed', ['member' => $this->nameOf($member), 'role' => $data['role']]);
+        }
 
         return response()->json(['role' => $data['role']]);
     }
@@ -158,6 +167,10 @@ class OrganizationController extends Controller
         }
 
         $this->organizations->removeMember($org, $member, $transferTo);
+        $org->audit($user, 'member.removed', array_filter([
+            'member' => $this->nameOf($member),
+            'transfer_to' => $transferTo ? $this->nameOf($transferTo) : null,
+        ]));
         $this->notifications->notify($member, 'organization_removed', 'Acesso à organização encerrado',
             "Você não faz mais parte da organização \"{$org->name}\". Seus projetos pessoais continuam com você.");
 
@@ -181,6 +194,7 @@ class OrganizationController extends Controller
         }
 
         $this->organizations->transferOwnership($org, $to);
+        $org->audit($user, 'ownership.transferred', ['to' => $this->nameOf($to)]);
 
         $from = $user->display_name ?: $user->name;
         $this->notifications->notify($to, 'organization_owner', 'A organização agora é sua',
@@ -201,6 +215,7 @@ class OrganizationController extends Controller
         }
 
         $this->organizations->removeMember($org, $user);
+        $org->audit($user, 'member.left');
         $this->notifications->notify($org->owner_id, 'organization_left', 'Saída da organização',
             ($user->display_name ?: $user->name) . " saiu da organização \"{$org->name}\". As tarefas abertas que estavam com essa pessoa ficaram sem responsável.");
 
@@ -212,6 +227,7 @@ class OrganizationController extends Controller
     {
         $org = $this->managedOrganization($request);
         $org->forceFill(['invite_token' => Str::random(40)])->save();
+        $org->audit($request->user(), 'invite_link.created');
 
         return response()->json(['invite_link' => $this->inviteLink($org)]);
     }
@@ -220,6 +236,9 @@ class OrganizationController extends Controller
     public function deleteInviteLink(Request $request): JsonResponse
     {
         $org = $this->managedOrganization($request);
+        if ($org->invite_token) {
+            $org->audit($request->user(), 'invite_link.disabled');
+        }
         $org->forceFill(['invite_token' => null])->save();
 
         return response()->json(['invite_link' => null]);
@@ -270,6 +289,7 @@ class OrganizationController extends Controller
                 return response()->json(['message' => Project::MEMBER_LIMIT_MESSAGE, 'limit_reached' => 'members'], 403);
             }
             $project->members()->attach($user->id, ['role' => 'leader']);
+            $org->audit($user, 'project.joined', ['project' => $project->name]);
             $this->projects->broadcastMembersChanged($project);
             $this->projects->broadcastDashboardStaleForUsers([$user->id]);
         }
@@ -313,7 +333,30 @@ class OrganizationController extends Controller
         return response()->json(['payments' => $payments, 'available' => true]);
     }
 
+    /** GET /organization/audit — registro de atividade (dono e admins), do mais recente. */
+    public function audit(Request $request): JsonResponse
+    {
+        $org = $this->managedOrganization($request);
+        $page = $org->auditLogs()->with('user')->orderByDesc('id')->simplePaginate(40);
+
+        return response()->json([
+            'entries' => collect($page->items())->map(fn (OrganizationAuditLog $e) => [
+                'id' => $e->id,
+                'action' => $e->action,
+                'actor' => ['id' => $e->user_id, 'name' => $e->actorLabel(), 'avatar' => $e->user?->avatar],
+                'text' => $e->describe(),
+                'created_at' => $e->created_at?->toIso8601String(),
+            ])->values(),
+            'has_more' => $page->hasMorePages(),
+        ]);
+    }
+
     /* ── Apoio ───────────────────────────────────────────────── */
+
+    private function nameOf(User $user): string
+    {
+        return $user->display_name ?: $user->name;
+    }
 
     private function currentOrganization(Request $request): Organization
     {

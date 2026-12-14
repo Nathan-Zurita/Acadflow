@@ -3,7 +3,7 @@
     <!-- Cabeçalho -->
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Ideias do grupo</h1>
+        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">{{ business ? 'Ideias da equipe' : 'Ideias do grupo' }}</h1>
         <p class="text-sm text-dark-400">{{ business ? 'Cada pessoa tem 3 votos. A proposta mais votada vence.' : 'Joguem ideias, cada um tem 3 votos, e a bolha mais cheia vence.' }}</p>
         <p v-if="pollLimit !== null && loaded" class="ip-quota">
           {{ Math.min(polls.length, pollLimit) }} de {{ pollLimit }} votações do plano Gratuito
@@ -16,7 +16,7 @@
         <RouterLink v-else to="/settings/plans" class="btn-primary shrink-0">Conhecer o Pro</RouterLink>
       </div>
       <form v-else class="flex w-full gap-2 sm:w-auto" @submit.prevent="createPoll">
-        <input v-model="newTitle" class="input ip-touch sm:w-72" maxlength="120" placeholder="Nova votação: tema, título, nome do grupo…" aria-label="Título da nova votação">
+        <input v-model="newTitle" class="input ip-touch sm:w-72" maxlength="120" :placeholder="business ? 'Nova votação: nome, slogan, prioridade…' : 'Nova votação: tema, título, nome do grupo…'" aria-label="Título da nova votação">
         <button type="submit" class="btn-primary ip-touch shrink-0" :disabled="newTitle.trim().length < 3 || busy">Criar</button>
       </form>
     </div>
@@ -34,7 +34,7 @@
 
     <!-- Nenhuma votação ainda -->
     <div v-if="loaded && !polls.length" class="card">
-      <EmptyState title="Nenhuma votação ainda" description="Crie uma votação lá em cima (tema do seminário, título do trabalho, nome do grupo) e chame a galera para jogar ideias." />
+      <EmptyState title="Nenhuma votação ainda" :description="business ? 'Crie uma votação lá em cima (nome de produto, slogan, prioridade do trimestre) e convide a equipe para enviar propostas.' : 'Crie uma votação lá em cima (tema do seminário, título do trabalho, nome do grupo) e chame a galera para jogar ideias.'" />
     </div>
 
     <!-- Palco das bolhas -->

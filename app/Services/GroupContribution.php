@@ -111,7 +111,7 @@ class GroupContribution
         })->sortByDesc('share')->values()->all();
 
         $this->roundShares($rows);
-        $this->assignPersonas($rows, $sum > 0);
+        $this->assignPersonas($rows, $sum > 0, (bool) $project->planHolder()?->isBusiness());
 
         // Equilíbrio: entropia das fatias (100 = todos fizeram o mesmo tanto)
         $balance = 0;
@@ -153,7 +153,7 @@ class GroupContribution
     }
 
     /** Um selo por pessoa; os de "quem mais" vão só para um membro. */
-    private function assignPersonas(array &$rows, bool $active): void
+    private function assignPersonas(array &$rows, bool $active, bool $team = false): void
     {
         $n = count($rows);
         $taken = [];
@@ -176,6 +176,10 @@ class GroupContribution
                 elseif ($active && $n > 1 && $r['share'] < (100 / $n) * 0.3) $key = 'aviao';
             }
             [$title, $desc] = self::PERSONAS[$key];
+            if ($team) {
+                // Projeto de empresa: "equipe" no lugar de "grupo"
+                [$title, $desc] = str_replace(['do grupo', 'Do grupo'], ['da equipe', 'Da equipe'], [$title, $desc]);
+            }
             $r['persona'] = ['key' => $key, 'title' => $title, 'desc' => $desc];
         }
     }

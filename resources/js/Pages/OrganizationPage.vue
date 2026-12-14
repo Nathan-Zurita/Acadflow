@@ -221,6 +221,35 @@
         </ul>
       </section>
 
+      <!-- Atividade (registro de auditoria) -->
+      <section v-else-if="tab === 'atividade'" class="og-card" aria-label="Registro de atividade">
+        <div class="og-section-head og-pad">
+          <div>
+            <h2>Registro de atividade</h2>
+            <p>Quem entrou, saiu, mudou de papel, criou ou apagou projetos e exportou dados. Só o dono e os administradores veem.</p>
+          </div>
+          <button type="button" class="og-btn small ghost" :disabled="!!exporting" @click="exportData('atividade')">
+            {{ exporting === 'atividade' ? 'Gerando...' : 'Baixar planilha' }}
+          </button>
+        </div>
+        <div v-if="!audit" class="og-skel" aria-hidden="true"><span v-for="i in 4" :key="i" /></div>
+        <p v-else-if="!audit.length" class="og-empty">Nada registrado ainda. As próximas ações da organização aparecem aqui.</p>
+        <template v-else>
+          <ul class="og-list">
+            <li v-for="e in audit" :key="e.id" class="og-row og-audit">
+              <UserAvatar :user="e.actor" class="og-avatar" />
+              <p class="og-audit-text"><b>{{ e.actor.name }}</b> {{ e.text }}</p>
+              <time class="og-meta" :datetime="e.created_at" :title="fullDate(e.created_at)">{{ when(e.created_at) }}</time>
+            </li>
+          </ul>
+          <div v-if="auditHasMore" class="og-more">
+            <button type="button" class="og-btn small ghost" :disabled="auditLoading" @click="loadMoreAudit">
+              {{ auditLoading ? 'Carregando...' : 'Ver mais antigos' }}
+            </button>
+          </div>
+        </template>
+      </section>
+
       <!-- Configurações -->
       <section v-else-if="tab === 'config'" class="og-card og-pad" aria-label="Configurações">
         <form class="og-create" @submit.prevent="rename">
@@ -233,6 +262,21 @@
         <p v-if="org.owner?.email" class="og-hint">
           Responsável pela cobrança: {{ org.owner.name }} ({{ org.owner.email }}). A assinatura fica no plano dessa pessoa.
         </p>
+
+        <div class="og-export">
+          <div class="og-section-head">
+            <div>
+              <h2>Exportar dados</h2>
+              <p>Planilhas para abrir no Excel ou no Google Planilhas. Cada exportação fica no registro de atividade.</p>
+            </div>
+          </div>
+          <div class="og-export-grid">
+            <button v-for="x in exportOptions" :key="x.type" type="button" class="og-export-item" :disabled="!!exporting" @click="exportData(x.type)">
+              <span class="og-title">{{ x.label }}</span>
+              <span class="og-sub">{{ exporting === x.type ? 'Gerando a planilha...' : x.hint }}</span>
+            </button>
+          </div>
+        </div>
 
         <form v-if="org.role === 'owner'" class="og-create og-transfer" @submit.prevent="transferOwnership">
           <div class="og-section-head">
@@ -391,7 +435,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { organizationApi, type Organization, type OrgInvitation, type OrgMember, type OrgPayment, type OrgProject } from '@/api/organization'
+import { organizationApi, type Organization, type OrgAuditEntry, type OrgExportType, type OrgInvitation, type OrgMember, type OrgPayment, type OrgProject } from '@/api/organization'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
@@ -404,7 +448,7 @@ import type { OrgRole } from '@/types'
  * cobrança é a assinatura de quem assina, com os comprovantes do Asaas.
  */
 
-type Tab = 'pessoas' | 'convites' | 'projetos' | 'pagamentos' | 'config'
+type Tab = 'pessoas' | 'convites' | 'projetos' | 'pagamentos' | 'atividade' | 'config'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -424,6 +468,10 @@ const invitations = ref<OrgInvitation[] | null>(null)
 const projects = ref<OrgProject[] | null>(null)
 const payments = ref<OrgPayment[] | null>(null)
 const paymentsAvailable = ref(true)
+const audit = ref<OrgAuditEntry[] | null>(null)
+const auditPage = ref(1)
+const auditHasMore = ref(false)
+const auditLoading = ref(false)
 
 const me = computed(() => auth.user?.id)
 const manager = computed(() => org.value?.role === 'owner' || org.value?.role === 'admin')
@@ -440,6 +488,7 @@ const tabs = computed(() => {
       { key: 'convites', label: 'Convites', count: org.value?.seats.pending || undefined },
       { key: 'projetos', label: 'Projetos', count: org.value?.projects_count || undefined },
       { key: 'pagamentos', label: 'Pagamentos' },
+      { key: 'atividade', label: 'Atividade' },
       { key: 'config', label: 'Configurações' },
     )
   }
@@ -456,7 +505,7 @@ async function load() {
     canCreate.value = data.can_create
     personalProjects.value = data.personal_projects ?? 0
     renameValue.value = data.organization?.name ?? ''
-    members.value = invitations.value = projects.value = payments.value = null
+    members.value = invitations.value = projects.value = payments.value = audit.value = null
     if (org.value) void loadTab()
   } catch {
     loadError.value = true
@@ -479,6 +528,12 @@ async function loadTab(fresh = false) {
       payments.value = data.payments
       paymentsAvailable.value = data.available
     }
+    if (tab.value === 'atividade' && (fresh || !audit.value)) {
+      const { data } = await organizationApi.audit(1)
+      audit.value = data.entries
+      auditPage.value = 1
+      auditHasMore.value = data.has_more
+    }
   } catch {
     toast.error('Não foi possível carregar esta parte. Tente de novo.')
   }
@@ -498,6 +553,59 @@ watch(tab, refreshAll)
 function onVisible() { if (document.visibilityState === 'visible') refreshAll() }
 onMounted(() => document.addEventListener('visibilitychange', onVisible))
 onUnmounted(() => document.removeEventListener('visibilitychange', onVisible))
+
+/* ── Atividade e exportação ── */
+async function loadMoreAudit() {
+  auditLoading.value = true
+  try {
+    const { data } = await organizationApi.audit(auditPage.value + 1)
+    const seen = new Set(audit.value?.map(e => e.id))
+    audit.value = [...(audit.value ?? []), ...data.entries.filter(e => !seen.has(e.id))]
+    auditPage.value++
+    auditHasMore.value = data.has_more
+  } catch {
+    toast.error('Não foi possível carregar mais registros. Tente de novo.')
+  } finally {
+    auditLoading.value = false
+  }
+}
+
+const exportOptions: Array<{ type: OrgExportType; label: string; hint: string }> = [
+  { type: 'pessoas', label: 'Pessoas', hint: 'Nome, e-mail, papel, último acesso e tarefas abertas' },
+  { type: 'projetos', label: 'Projetos', hint: 'Status, progresso, prazo, responsável e atrasos' },
+  { type: 'tarefas', label: 'Tarefas', hint: 'Todas as tarefas de todos os projetos, com responsáveis e prazos' },
+  { type: 'atividade', label: 'Registro de atividade', hint: 'Tudo o que aparece na aba Atividade' },
+]
+const exporting = ref<OrgExportType | null>(null)
+async function exportData(type: OrgExportType) {
+  exporting.value = type
+  try {
+    const res = await organizationApi.exportCsv(type)
+    const header = String(res.headers['content-disposition'] ?? '')
+    const name = /filename\*=UTF-8''([^;]+)/i.exec(header)?.[1] ?? /filename="?([^";]+)"?/i.exec(header)?.[1]
+    const url = URL.createObjectURL(res.data)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = name ? decodeURIComponent(name) : `organizacao-${type}.csv`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    // A exportação entra no registro: a aba Atividade busca de novo na próxima vez
+    if (tab.value === 'atividade') void loadTab(true)
+    else audit.value = null
+  } catch (e: any) {
+    // Com responseType blob, a mensagem de erro do servidor também chega como Blob
+    let message = 'Não foi possível gerar a planilha. Tente de novo.'
+    const body = e?.response?.data
+    if (body instanceof Blob) {
+      try { message = JSON.parse(await body.text()).message ?? message } catch { /* mantém a padrão */ }
+    }
+    toast.error(e?.response?.status === 429 ? 'Muitas exportações seguidas. Espere um minuto e tente de novo.' : message)
+  } finally {
+    exporting.value = null
+  }
+}
 
 /* ── Criar ── */
 const newName = ref('')
@@ -903,6 +1011,19 @@ function ago(iso: string) {
   if (days < 30) return `há ${days} dias`
   return `em ${shortDate(iso)}`
 }
+/** Registro de atividade: hora para hoje, "ontem 14:05", e data nos outros dias. */
+function when(iso: string) {
+  const d = new Date(iso)
+  const time = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  const today = new Date()
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
+  if (d.toDateString() === today.toDateString()) return `hoje, ${time}`
+  if (d.toDateString() === yesterday.toDateString()) return `ontem, ${time}`
+  return `${shortDate(iso)}, ${time}`
+}
+function fullDate(iso: string) {
+  return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' })
+}
 function until(iso: string) {
   const days = Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000)
   return days <= 1 ? 'amanhã' : `em ${days} dias`
@@ -986,6 +1107,22 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocDown))
 .og-invite { grid-template-columns: minmax(0, 1fr) 130px auto; }
 .og-project { grid-template-columns: minmax(0, 1fr) 90px 190px 140px 80px; }
 .og-payment { grid-template-columns: minmax(0, 1fr) 110px 120px; }
+.og-audit { grid-template-columns: 32px minmax(0, 1fr) 130px; min-height: 52px; }
+.og-audit-text { min-width: 0; font-size: 13.5px; line-height: 1.45; color: rgb(var(--d-200)); overflow-wrap: anywhere; }
+.og-audit-text b { font-weight: 600; color: rgb(var(--ink-strong)); }
+.og-audit .og-meta { justify-self: end; font-variant-numeric: tabular-nums; }
+.og-more { display: flex; justify-content: center; padding: 12px 16px 16px; border-top: 1px solid rgb(var(--d-700) / 0.7); }
+.og-export { display: grid; gap: 12px; max-width: 760px; margin-top: 22px; padding-top: 20px; border-top: 1px solid rgb(var(--d-700) / 0.7); }
+.og-export-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.og-export-item {
+  display: grid; gap: 2px; padding: 12px 14px; border-radius: 10px; text-align: left;
+  border: 1px solid rgb(var(--d-700)); background: rgb(var(--d-800) / 0.6);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.og-export-item:hover:not(:disabled) { border-color: rgb(var(--accent-500) / 0.5); background: rgb(var(--d-700) / 0.6); }
+.og-export-item:focus-visible { outline: 2px solid rgb(var(--accent-500)); outline-offset: 2px; }
+.og-export-item:disabled { opacity: 0.6; cursor: progress; }
+.og-export-item .og-sub { white-space: normal; }
 .og-avatar { width: 32px; height: 32px; }
 .og-main { min-width: 0; }
 .og-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 600; color: rgb(var(--ink-strong)); }
@@ -1155,6 +1292,9 @@ onUnmounted(() => document.removeEventListener('mousedown', onDocDown))
   .og-invite .og-meta { display: none; }
   .og-project { grid-template-columns: minmax(0, 1fr) auto; }
   .og-project .og-meta { display: none; }
+  .og-audit { grid-template-columns: 32px minmax(0, 1fr); }
+  .og-audit .og-meta { grid-column: 2; justify-self: start; margin-top: -8px; font-size: 12px; }
+  .og-export-grid { grid-template-columns: 1fr; }
   .og-create-row { flex-direction: column; }
   .og-head .og-btn { width: 100%; }
 }

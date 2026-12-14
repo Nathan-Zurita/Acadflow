@@ -19,10 +19,10 @@
       </header>
 
       <!-- Visual Business: o ritmo do grupo em 2D (prazo decorrido x trabalho feito) -->
-      <section v-if="business" class="card biz-pace" aria-label="Ritmo do grupo">
+      <section v-if="business" class="card biz-pace" aria-label="Ritmo da equipe">
         <template v-if="pace && copy">
           <div class="min-w-0">
-            <p class="biz-k">Ritmo do grupo</p>
+            <p class="biz-k">Ritmo da equipe</p>
             <h2 class="biz-title" :class="{ behind: copy.behind }">{{ copy.title }}</h2>
             <p class="biz-lead">{{ copy.lead }}</p>
             <p v-if="undatedCount" class="biz-note">{{ undatedCount }} {{ undatedCount === 1 ? 'tarefa sem data não entra' : 'tarefas sem data não entram' }} no cálculo do prazo.</p>
@@ -46,7 +46,7 @@
         </template>
         <div v-else-if="roadLoaded && !pace" class="biz-empty">
           <div>
-            <p class="biz-k">Ritmo do grupo</p>
+            <p class="biz-k">Ritmo da equipe</p>
             <h2 class="biz-title">Defina a data de entrega para acompanhar o ritmo.</h2>
             <p class="biz-lead">Com a data, a visão geral compara o prazo decorrido com o trabalho concluído.</p>
           </div>
@@ -421,7 +421,7 @@ onUnmounted(() => {
 
 const pace = computed(() => (serverPace.value ? livePace(serverPace.value, roadTasks.value) : null))
 const doneCount = computed(() => roadTasks.value?.filter(t => t.status === 'done').length ?? 0)
-const copy = computed(() => (pace.value && roadTasks.value ? paceCopy(pace.value, doneCount.value, roadTasks.value.length) : null))
+const copy = computed(() => (pace.value && roadTasks.value ? paceCopy(pace.value, doneCount.value, roadTasks.value.length, business.value) : null))
 const undatedCount = computed(() => roadTasks.value?.filter(t => !t.due_date).length ?? 0)
 
 const roadData = computed<RoadData | null>(() => {

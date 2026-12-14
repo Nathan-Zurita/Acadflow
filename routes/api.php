@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\MeetingController;
 use App\Http\Controllers\Api\NoteController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OrganizationController;
+use App\Http\Controllers\Api\OrganizationExportController;
 use App\Http\Controllers\Api\OrganizationInvitationController;
 use App\Http\Controllers\Api\ProjectColumnController;
 use App\Http\Controllers\Api\ProjectController;
@@ -160,6 +161,9 @@ Route::middleware(['auth:sanctum', 'verified', 'log.access'])->group(function ()
 
         Route::get('{project}/attachments', [AttachmentController::class, 'index'])->name('attachments.index');
         Route::post('{project}/attachments', [AttachmentController::class, 'store'])->name('attachments.store');
+        // Arquivos grandes (Business): link assinado → envio direto ao storage → confirmação
+        Route::post('{project}/attachments/upload-url', [AttachmentController::class, 'uploadUrl'])->middleware('throttle:30,1')->name('attachments.upload-url');
+        Route::post('{project}/attachments/complete', [AttachmentController::class, 'completeUpload'])->middleware('throttle:30,1')->name('attachments.complete');
         Route::get('{project}/attachments/{attachment}/view', [AttachmentController::class, 'view'])->name('attachments.view');
         Route::get('{project}/attachments/{attachment}/download', [AttachmentController::class, 'download'])->name('attachments.download');
         Route::delete('{project}/attachments/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy');
@@ -204,6 +208,8 @@ Route::middleware(['auth:sanctum', 'verified', 'log.access'])->group(function ()
         Route::get('projects', [OrganizationController::class, 'projects'])->name('projects');
         Route::post('projects/{project}/join', [OrganizationController::class, 'joinProject'])->name('projects.join');
         Route::get('payments', [OrganizationController::class, 'payments'])->name('payments');
+        Route::get('audit', [OrganizationController::class, 'audit'])->name('audit');
+        Route::get('export/{type}', OrganizationExportController::class)->middleware('throttle:10,1')->name('export');
         Route::get('invitations', [OrganizationInvitationController::class, 'index'])->name('invitations.index');
         Route::post('invitations', [OrganizationInvitationController::class, 'store'])->middleware('throttle:20,1')->name('invitations.store');
         Route::post('invitations/{invitation}/resend', [OrganizationInvitationController::class, 'resend'])->middleware('throttle:20,1')->name('invitations.resend');

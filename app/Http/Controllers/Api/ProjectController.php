@@ -63,6 +63,7 @@ class ProjectController extends Controller
         $data['organization_id'] = $organization?->id;
 
         $project = $this->projectService->createProject($user, $data);
+        $organization?->audit($user, 'project.created', ['project' => $project->name]);
         $project->load(['owner', 'members', 'organization.owner']);
         // O dashboard fica em cache 5 min: sem isto o projeto novo demora a aparecer.
         $this->projectService->broadcastDashboardStale($project);
@@ -117,6 +118,7 @@ class ProjectController extends Controller
         $this->authorize('delete', $project);
         // Coleta os membros antes: o delete em cascata some com o vínculo.
         $affected = $this->projectService->affectedUserIds($project);
+        $project->organization?->audit($request->user(), 'project.deleted', ['project' => $project->name]);
         $project->delete();
         $this->projectService->broadcastDashboardStaleForUsers($affected);
 
@@ -310,6 +312,8 @@ class ProjectController extends Controller
             // Só para o visual: projeto de dono (ou organização) no Business abre com a
             // interface profissional para o grupo todo. Não libera nem bloqueia recurso.
             'owner_business' => (bool) $project->planHolder()?->isBusiness(),
+            // Maior arquivo que dá para enviar neste projeto (plano + armazenamento), em MB.
+            'upload_max_mb' => $project->uploadMaxMb(),
             'organization' => $project->organization ? ['id' => $project->organization->id, 'name' => $project->organization->name] : null,
             'created_at' => $project->created_at,
         ];

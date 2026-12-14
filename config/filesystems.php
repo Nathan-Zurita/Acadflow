@@ -30,6 +30,20 @@ return [
     'uploads' => env('UPLOAD_DISK', 'public'),
 
     /*
+    | Maior arquivo que o armazenamento aceita hoje, em MB. Os limites dos planos
+    | (file_mb) nunca passam disto. Supabase grátis: 50. Com o Supabase Pro,
+    | suba o limite global do projeto e o do bucket e mude para 250.
+    |
+    | Até 50 MB o arquivo passa pelo servidor (o PHP aceita 50 MB, ver Dockerfile).
+    | Acima disso o navegador envia direto para o storage com um link assinado,
+    | o que exige UPLOAD_DISK=s3.
+    */
+
+    'upload_max_mb' => (int) env('UPLOAD_MAX_MB', 50),
+
+    'server_upload_max_mb' => 50,
+
+    /*
     |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------

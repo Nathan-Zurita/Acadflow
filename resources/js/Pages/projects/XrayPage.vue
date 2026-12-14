@@ -6,7 +6,7 @@
       <span v-if="!business" class="xr-blob xr-blob-2" aria-hidden="true" />
       <div class="relative grid gap-2 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div class="p-6 sm:p-8 lg:pr-0">
-          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent-400">Raio-X do grupo</p>
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent-400">{{ business ? 'Raio-X da equipe' : 'Raio-X do grupo' }}</p>
           <h1 class="mt-2 font-display text-3xl font-extrabold leading-tight text-strong sm:text-4xl">{{ data?.project.name ?? 'Carregando…' }}</h1>
           <p class="mt-3 max-w-md text-sm leading-relaxed text-dark-400">
             Quanto cada pessoa contribuiu: tarefas concluídas, horas de foco, conversas e arquivos.<template v-if="!business"> Cada membro é um planeta, do tamanho da sua parte.</template>
@@ -26,12 +26,12 @@
           <div class="mt-6 flex flex-wrap gap-2">
             <button type="button" class="btn-primary" :disabled="!data?.has_activity || saving" @click="share">
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13" /></svg>
-              {{ saving ? 'Gerando…' : canShare ? 'Mandar no grupo' : 'Baixar imagem' }}
+              {{ saving ? 'Gerando…' : canShare ? (business ? 'Enviar para a equipe' : 'Mandar no grupo') : 'Baixar imagem' }}
             </button>
             <button v-if="canShare" type="button" class="btn-secondary" :disabled="!data?.has_activity || saving" @click="download">Baixar imagem</button>
             <!-- Folha em PDF para entregar ao professor (Pro) -->
             <RouterLink :to="`/projects/${route.params.id}/relatorio`" class="btn-secondary">
-              Relatório para o professor
+              {{ business ? 'Relatório de contribuição' : 'Relatório para o professor' }}
               <span v-if="reportLocked" class="xr-pro">Pro</span>
             </RouterLink>
           </div>
@@ -70,7 +70,7 @@
     <!-- Ninguém fez nada ainda -->
     <div v-if="data && !data.has_activity" class="card">
       <EmptyState
-        title="O raio-x aparece quando o grupo começar"
+        :title="business ? 'O raio-x aparece quando a equipe começar' : 'O raio-x aparece quando o grupo começar'"
         description="Conclua tarefas, use o modo foco e comente nas tarefas. A parte de cada um vai aparecendo aqui."
       >
         <template #action>
@@ -120,7 +120,7 @@
       <p class="mt-3 leading-relaxed">
         Cada tarefa concluída vale pontos (tarefas urgentes valem mais, e quando duas pessoas dividem uma tarefa, os pontos são divididos).
         Somam também as horas no modo foco, os comentários nas tarefas, os arquivos enviados e as tarefas criadas. Tarefas atrasadas em aberto
-        tiram pontos. A porcentagem é a parte de cada um no total do grupo. O equilíbrio é 100% quando todo mundo fez o mesmo tanto.
+        tiram pontos. A porcentagem é a parte de cada um no total {{ business ? 'da equipe' : 'do grupo' }}. O equilíbrio é 100% quando todo mundo fez o mesmo tanto.
       </p>
     </details>
   </div>
@@ -194,7 +194,7 @@ const balanceTitle = computed(() => {
   const b = data.value?.balance ?? 0
   if (b >= 85) return 'Trabalho bem dividido'
   if (b >= 60) return 'Divisão razoável'
-  if (b >= 35) return 'Alguém está carregando o grupo'
+  if (b >= 35) return business.value ? 'Alguém está carregando a equipe' : 'Alguém está carregando o grupo'
   return 'Uma pessoa está fazendo quase tudo'
 })
 const balanceText = computed(() => {
@@ -213,7 +213,7 @@ const saving = ref(false)
 const canShare = typeof navigator !== 'undefined' && 'canShare' in navigator
 async function makeFile(): Promise<File | null> {
   if (!data.value) return null
-  const blob = await renderXrayImage(data.value)
+  const blob = await renderXrayImage(data.value, business.value)
   return new File([blob], 'acadflow-raio-x.png', { type: 'image/png' })
 }
 async function download() {
@@ -237,7 +237,9 @@ async function share() {
   try {
     const file = await makeFile()
     if (file && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Raio-X do grupo', text: `Raio-X do grupo no AcadFlow: ${data.value?.project.name}. acadflow.online` })
+      await navigator.share(business.value
+        ? { files: [file], title: 'Raio-X da equipe', text: `Raio-X da equipe no AcadFlow: ${data.value?.project.name}. acadflow.online` }
+        : { files: [file], title: 'Raio-X do grupo', text: `Raio-X do grupo no AcadFlow: ${data.value?.project.name}. acadflow.online` })
     } else {
       await download()
     }

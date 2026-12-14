@@ -64,7 +64,7 @@
           <button type="button" class="mtb-action" @click="newProject">
             <span class="mtb-action-icon" style="--c: #ff5fa2"><AnimatedIcon name="folder" :size="22" /></span>
             <b>Novo projeto</b>
-            <small>para um trabalho novo</small>
+            <small>{{ business ? 'para uma demanda nova' : 'para um trabalho novo' }}</small>
           </button>
           <button type="button" class="mtb-action" @click="go('/calendar')">
             <span class="mtb-action-icon" style="--c: #22c55e"><AnimatedIcon name="calendar" :size="22" /></span>
@@ -110,6 +110,7 @@ import QuickTaskSheet from '@/components/mobile/QuickTaskSheet.vue'
 import { useSheetDrag } from '@/composables/useSheetDrag'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useAuthStore } from '@/stores/auth'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 
 /**
  * Navegação do celular: Início, Tarefas, + (criar), Kanban do projeto aberto e
@@ -121,6 +122,7 @@ const props = defineProps<{ scrollEl: HTMLElement | null }>()
 const route = useRoute()
 const router = useRouter()
 const projects = useProjectsStore()
+const business = useBusinessUi()
 const { openPalette } = useShortcuts()
 const { canInstall, showIosHelp, install } = usePwa()
 const toast = useToast()

@@ -52,6 +52,17 @@ class Organization extends Model
         return $this->hasMany(Project::class);
     }
 
+    public function auditLogs(): HasMany
+    {
+        return $this->hasMany(OrganizationAuditLog::class);
+    }
+
+    /** Grava uma ação no registro de auditoria. */
+    public function audit(?User $actor, string $action, array $meta = []): void
+    {
+        OrganizationAuditLog::record($this, $actor, $action, $meta);
+    }
+
     /** O plano do dono está no Business? (é o que mantém a organização funcionando) */
     public function isBusiness(): bool
     {

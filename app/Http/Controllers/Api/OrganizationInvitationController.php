@@ -124,6 +124,10 @@ class OrganizationInvitationController extends Controller
             if ($wasPending) $resent[] = $email; else $sent[] = $email;
         }
 
+        if ($sent || $resent) {
+            $org->audit($inviter, 'invitations.sent', ['emails' => [...$sent, ...$resent], 'role' => $role]);
+        }
+
         return response()->json(['sent' => $sent, 'resent' => $resent, 'skipped' => $skipped], 201);
     }
 
@@ -144,6 +148,7 @@ class OrganizationInvitationController extends Controller
         $invitation->invited_by = $request->user()->id;
         $invitation->save();
         $this->send($org, $invitation, $token, $request->user(), User::whereRaw('LOWER(email) = ?', [mb_strtolower($invitation->email)])->first());
+        $org->audit($request->user(), 'invitation.resent', ['email' => $invitation->email]);
 
         return response()->json(['expires_at' => $invitation->expires_at->toIso8601String()]);
     }
@@ -154,6 +159,7 @@ class OrganizationInvitationController extends Controller
         $org = $this->managedOrganization($request);
         abort_unless($invitation->organization_id === $org->id, 404);
         $invitation->delete();
+        $org->audit($request->user(), 'invitation.canceled', ['email' => $invitation->email]);
 
         return response()->json(null, 204);
     }
@@ -216,6 +222,7 @@ class OrganizationInvitationController extends Controller
         $role = $invitation?->role ?? Organization::ROLE_MEMBER;
         $this->organizations->addMember($org, $user, $role);
         $invitation?->delete();
+        $org->audit($user, 'member.joined', ['via' => $invitation ? 'email' : 'link', 'role' => $role]);
 
         $name = $user->display_name ?: $user->name;
         $this->notifications->notify($invitation?->invited_by ?? $org->owner_id, 'organization_joined', 'Nova pessoa na organização',
@@ -235,6 +242,7 @@ class OrganizationInvitationController extends Controller
 
         $org = $invitation->organization;
         $invitation->delete();
+        $org->audit($request->user(), 'invitation.declined', ['email' => $invitation->email]);
         $name = $request->user()->display_name ?: $request->user()->name;
         $this->notifications->notify($invitation->invited_by ?? $org->owner_id, 'organization_declined', 'Convite recusado',
             "{$name} recusou o convite para a organização \"{$org->name}\".", ['url' => '/organizacao']);

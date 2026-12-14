@@ -56,11 +56,18 @@ export function paceText(p: ProjectPace): string {
 
 export interface PaceCopy { title: string; lead: string; behind: boolean }
 
-/** Título e frase do topo da Visão geral. */
-export function paceCopy(p: ProjectPace, done: number, total: number): PaceCopy {
+/** Título e frase do topo da Visão geral. `business`: sem a metáfora da estrada (o cartão Business não a desenha). */
+export function paceCopy(p: ProjectPace, done: number, total: number, business = false): PaceCopy {
   const pct = Math.round(p.work * 100)
   const left = p.days_left
   const entrega = fmtLong(p.end)
+  if (!total && business) {
+    return {
+      title: 'Nenhuma tarefa ainda.',
+      lead: `Crie as tarefas com data de entrega para acompanhar o ritmo da equipe até ${entrega}.`,
+      behind: false,
+    }
+  }
   if (!total) {
     return {
       title: 'Estrada vazia.',

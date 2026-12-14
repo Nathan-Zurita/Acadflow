@@ -19,7 +19,7 @@
       <span class="mp-seg-glow" :style="{ '--i': activeTab }" aria-hidden="true" />
       <RouterLink :to="`${base}/lista`" class="mp-tab" :class="{ on: activeTab === 0 }">Lista</RouterLink>
       <RouterLink :to="`${base}/kanban`" class="mp-tab" :class="{ on: activeTab === 1 }">Quadro</RouterLink>
-      <button type="button" class="mp-tab" :class="{ on: activeTab === 2 }" @click="sheet = 'group'">Grupo</button>
+      <button type="button" class="mp-tab" :class="{ on: activeTab === 2 }" @click="sheet = 'group'">{{ business ? 'Equipe' : 'Grupo' }}</button>
       <button type="button" class="mp-tab" :class="{ on: activeTab === 3 }" @click="sheet = 'more'">Mais</button>
     </nav>
   </header>
@@ -31,11 +31,11 @@
     </Transition>
     <Transition name="mp-up">
       <section
-        v-if="sheet" ref="sheetEl" class="mp-sheet lg:hidden" role="dialog" :aria-label="sheet === 'group' ? 'Grupo' : 'Mais'"
+        v-if="sheet" ref="sheetEl" class="mp-sheet lg:hidden" role="dialog" :aria-label="sheet === 'group' ? (business ? 'Equipe' : 'Grupo') : 'Mais'"
         :style="sheetStyle()" @pointerdown="onPointerDown" @click.capture="onClickCapture"
       >
         <span class="mp-handle" aria-hidden="true" />
-        <p class="mp-sheet-title font-display">{{ sheet === 'group' ? 'Grupo' : 'Mais do projeto' }}</p>
+        <p class="mp-sheet-title font-display">{{ sheet === 'group' ? (business ? 'Equipe' : 'Grupo') : 'Mais do projeto' }}</p>
         <div class="mp-grid">
           <RouterLink
             v-for="(l, i) in (sheet === 'group' ? groupLinks : moreLinks)" :key="l.to" :to="l.to" class="mp-link"
@@ -59,6 +59,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useShortcuts } from '@/composables/useShortcuts'
 import AnimatedIcon from '@/components/ui/AnimatedIcon.vue'
 import { useSheetDrag } from '@/composables/useSheetDrag'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 import type { Project } from '@/types'
 
 /**
@@ -69,6 +70,7 @@ const props = defineProps<{ project: Project }>()
 const route = useRoute()
 const auth = useAuthStore()
 const { openPalette } = useShortcuts()
+const business = useBusinessUi()
 const sheet = ref<'group' | 'more' | null>(null)
 const sheetEl = ref<HTMLElement | null>(null)
 // Arrastar o painel para baixo fecha (como o painel do +)
@@ -81,17 +83,17 @@ const isLeader = computed(() => props.project.is_owner || props.project.members.
 interface ProjectLink { to: string; icon: string; label: string; hint: string; color: string; pro: boolean; hidden?: boolean }
 
 const groupLinks = computed<ProjectLink[]>(() => [
-  { to: `${base.value}/conversa`, icon: 'notes', label: 'Conversa', hint: 'o grupo ao vivo', color: '#7b4dff', pro: false },
-  { to: `${base.value}/members`, icon: 'users', label: 'Membros', hint: 'quem está no grupo', color: '#0ea5e9', pro: false },
+  { to: `${base.value}/conversa`, icon: 'notes', label: 'Conversa', hint: business.value ? 'a equipe ao vivo' : 'o grupo ao vivo', color: '#7b4dff', pro: false },
+  { to: `${base.value}/members`, icon: 'users', label: 'Membros', hint: business.value ? 'quem está na equipe' : 'quem está no grupo', color: '#0ea5e9', pro: false },
   { to: `${base.value}/raio-x`, icon: 'sparkles', label: 'Raio-X', hint: 'quanto cada um fez', color: '#ff5fa2', pro: false },
-  { to: `${base.value}/ideias`, icon: 'crown', label: 'Ideias', hint: 'votação do grupo', color: '#f59e0b', pro: false },
+  { to: `${base.value}/ideias`, icon: 'crown', label: 'Ideias', hint: business.value ? 'votação da equipe' : 'votação do grupo', color: '#f59e0b', pro: false },
 ])
 const moreLinks = computed<ProjectLink[]>(() => [
   ...(isLeader.value ? [{ to: base.value, icon: 'chart', label: 'Visão geral', hint: 'o projeto todo', color: '#7b4dff', pro: false }] : []),
   { to: `${base.value}/mural`, icon: 'board', label: 'Mural', hint: 'desenhar junto', color: '#ff5fa2', pro: props.project.plan_access?.board === false },
-  { to: `${base.value}/ensaio`, icon: 'baton', label: 'Ensaio', hint: 'treinar a apresentação', color: '#22c55e', pro: props.project.plan_access?.rehearsal === false, hidden: true },
+  { to: `${base.value}/ensaio`, icon: 'baton', label: business.value ? 'Treino' : 'Ensaio', hint: 'treinar a apresentação', color: '#22c55e', pro: props.project.plan_access?.rehearsal === false, hidden: true },
   { to: `${base.value}/files`, icon: 'paperclip', label: 'Arquivos', hint: 'fotos e documentos', color: '#0ea5e9', pro: false },
-  { to: `${base.value}/notes`, icon: 'notes', label: 'Notas', hint: 'textos do grupo', color: '#a855f7', pro: false },
+  { to: `${base.value}/notes`, icon: 'notes', label: 'Notas', hint: business.value ? 'textos da equipe' : 'textos do grupo', color: '#a855f7', pro: false },
   { to: `${base.value}/meetings`, icon: 'calendar', label: 'Reuniões', hint: 'encontros marcados', color: '#f59e0b', pro: false },
   ...(isLeader.value ? [{ to: `${base.value}/settings`, icon: 'settings', label: 'Configurações', hint: 'do projeto', color: '#64748b', pro: false }] : []),
 ])

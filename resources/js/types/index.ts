@@ -75,6 +75,8 @@ export interface Project {
   plan_access?: { board: boolean; rehearsal: boolean; report?: boolean; polls_limit: number | null }
   /** Dono no Business: o projeto abre com o visual profissional (só aparência, não libera recurso) */
   owner_business?: boolean
+  /** Maior arquivo que dá para enviar neste projeto, em MB (plano do dono + armazenamento) */
+  upload_max_mb?: number
   /** Organização dona do projeto (null = projeto pessoal) */
   organization?: { id: number; name: string } | null
   /** Só no envio: criar o projeto dentro da organização */

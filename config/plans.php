@@ -110,9 +110,12 @@ return [
                 'members'       => 50,
                 // Pessoas na organização (o dono incluído). Só o Business tem organização.
                 'seats'         => 50,
-                'ai_per_month'  => 300,
+                // IA e armazenamento valem para a organização inteira: ~30 usos e 2 GB por vaga.
+                'ai_per_month'  => 1500,
                 'ai_pdf_pages'  => 50,
-                'storage_mb'    => 10240,
+                'storage_mb'    => 102400,
+                // Acima de 50 MB o arquivo vai direto para o storage; só funciona de
+                // verdade com UPLOAD_MAX_MB alto (Supabase Pro). Ver config/filesystems.php.
                 'file_mb'       => 250,
                 'polls'         => null,
             ],

@@ -38,6 +38,8 @@ class ContributionReportController extends Controller
         $dompdf = new Dompdf(new Options(['defaultFont' => 'DejaVu Sans', 'isRemoteEnabled' => false]));
         $dompdf->loadHtml(view('pdf.contribution-report', [
             'r' => $r,
+            // Projeto de empresa: "equipe" no lugar de "grupo"
+            'team' => $project->planHolder()?->isBusiness() ? 'equipe' : null,
             'verifyHost' => preg_replace('#^https?://#', '', url('/verificar')),
         ])->render(), 'UTF-8');
         $dompdf->setPaper('A4');

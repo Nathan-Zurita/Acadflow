@@ -1,12 +1,12 @@
 <template>
   <div class="rh-page">
     <!-- Celular, durante o ensaio: relógio grande no centro e botões enormes embaixo -->
-    <section v-if="mobileLive && live" class="rh-m" :class="[`m-${ringMood}`, { paused: !!live.paused_at, biz: business }]" aria-label="Ensaio em andamento">
+    <section v-if="mobileLive && live" class="rh-m" :class="[`m-${ringMood}`, { paused: !!live.paused_at, biz: business }]" :aria-label="business ? 'Treino em andamento' : 'Ensaio em andamento'">
       <div class="rh-m-top">
         <button type="button" class="rh-m-icon" aria-label="Voltar" @click="goBack">
           <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
         </button>
-        <span class="rh-m-chip">Ensaio · {{ Math.min(cur.i + 1, speakers.length) }} de {{ speakers.length }}</span>
+        <span class="rh-m-chip">{{ business ? 'Treino' : 'Ensaio' }} · {{ Math.min(cur.i + 1, speakers.length) }} de {{ speakers.length }}</span>
         <button type="button" class="rh-m-end" :disabled="busy" @click="act('stop')">Terminar</button>
       </div>
 
@@ -21,7 +21,7 @@
         </div>
 
         <p class="rh-m-next">
-          <template v-if="cur.finished">Todo mundo falou. Fechando o ensaio…</template>
+          <template v-if="cur.finished">{{ business ? 'Todo mundo falou. Fechando o treino…' : 'Todo mundo falou. Fechando o ensaio…' }}</template>
           <template v-else-if="cur.k > 1 && !data?.plan.auto">Passou do tempo, passe a vez quando terminar</template>
           <template v-else-if="next">Depois: <b>{{ firstName(next.user_id) }}</b><template v-if="next.topic"> · {{ next.topic }}</template></template>
           <template v-else>Última parte</template>
@@ -61,8 +61,8 @@
     <!-- Cabeçalho -->
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">Ensaio da apresentação</h1>
-        <p class="text-sm text-dark-400">Combinem a ordem e o tempo de cada um. No ensaio, o bastão passa sozinho quando o tempo acaba, e todo mundo vê o mesmo relógio.</p>
+        <h1 class="font-display text-2xl font-extrabold tracking-tight text-strong">{{ business ? 'Treino da apresentação' : 'Ensaio da apresentação' }}</h1>
+        <p class="text-sm text-dark-400">{{ business ? 'Definam a ordem e o tempo de cada pessoa. No treino, a vez passa sozinha quando o tempo acaba, e toda a equipe vê o mesmo relógio.' : 'Combinem a ordem e o tempo de cada um. No ensaio, o bastão passa sozinho quando o tempo acaba, e todo mundo vê o mesmo relógio.' }}</p>
       </div>
       <span v-if="data" class="rh-total">Total combinado: <strong>{{ fmt(totalPlanned) }}</strong></span>
     </div>
@@ -90,7 +90,7 @@
             </p>
           </template>
           <template v-else>
-            <p class="rb-k">{{ live ? 'Encerrando' : 'Ensaio parado' }}</p>
+            <p class="rb-k">{{ live ? 'Encerrando' : 'Treino parado' }}</p>
             <p class="rb-idle">{{ speakers.length ? `${speakers.length} ${speakers.length === 1 ? 'parte' : 'partes'} · ${fmt(totalPlanned)} no total` : 'Monte a ordem de quem fala abaixo.' }}</p>
           </template>
         </div>
@@ -158,9 +158,9 @@
         <template v-if="!live">
           <button type="button" class="btn-primary" :disabled="busy || !speakers.length" @click="act('start')">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-            Começar ensaio
+            {{ business ? 'Começar treino' : 'Começar ensaio' }}
           </button>
-          <span class="text-xs text-dark-500">Todo mundo do grupo que estiver nesta tela vê ao vivo.</span>
+          <span class="text-xs text-dark-500">{{ business ? 'Toda a equipe que estiver nesta tela vê ao vivo.' : 'Todo mundo do grupo que estiver nesta tela vê ao vivo.' }}</span>
         </template>
         <template v-else>
           <button type="button" class="btn-primary" :disabled="busy" title="Passar a vez (seta para a direita)" @click="act('next')">
@@ -170,7 +170,7 @@
           <button type="button" class="btn-secondary" :disabled="busy" title="Pausar ou continuar (espaço)" @click="act(live.paused_at ? 'resume' : 'pause')">
             {{ live.paused_at ? 'Continuar' : 'Pausar' }}
           </button>
-          <button type="button" class="btn-secondary ml-auto" :disabled="busy" @click="act('stop')">Terminar ensaio</button>
+          <button type="button" class="btn-secondary ml-auto" :disabled="busy" @click="act('stop')">{{ business ? 'Terminar treino' : 'Terminar ensaio' }}</button>
         </template>
       </div>
     </section>
@@ -181,7 +181,7 @@
         <div class="rh-order-head flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="font-display text-lg font-extrabold text-strong">Ordem de quem fala</h2>
-            <p class="text-xs text-dark-500">{{ live ? 'Para mudar, termine o ensaio.' : 'Mudou aqui, mudou para todo mundo.' }}</p>
+            <p class="text-xs text-dark-500">{{ live ? (business ? 'Para mudar, termine o treino.' : 'Para mudar, termine o ensaio.') : 'Mudou aqui, mudou para todo mundo.' }}</p>
           </div>
           <label class="rh-toggle">
             <input v-model="plan.auto" type="checkbox" :disabled="!!live" @change="queueSave">
@@ -223,7 +223,7 @@
 
       <!-- Último ensaio -->
       <section class="card space-y-3">
-        <h2 class="font-display text-lg font-extrabold text-strong">Último ensaio</h2>
+        <h2 class="font-display text-lg font-extrabold text-strong">{{ business ? 'Último treino' : 'Último ensaio' }}</h2>
         <template v-if="data?.last">
           <p class="text-sm text-dark-400">
             Durou <strong class="text-strong">{{ fmt(data.last.total) }}</strong> de {{ fmt(lastPlanned) }} combinados
@@ -242,7 +242,7 @@
             </li>
           </ul>
         </template>
-        <p v-else class="text-sm text-dark-500">Quando vocês terminarem um ensaio, o tempo de cada um aparece aqui para comparar com o combinado.</p>
+        <p v-else class="text-sm text-dark-500">{{ business ? 'Quando a equipe terminar um treino, o tempo de cada pessoa aparece aqui para comparar com o combinado.' : 'Quando vocês terminarem um ensaio, o tempo de cada um aparece aqui para comparar com o combinado.' }}</p>
       </section>
     </div>
     </div>
@@ -330,7 +330,7 @@ const ringTime = computed(() => {
   return cur.value.k > 1 ? `+${fmt(cur.value.t - current.value.seconds)}` : fmt(remaining.value)
 })
 const ringLabel = computed(() => {
-  if (cur.value.finished) return 'Fim do ensaio'
+  if (cur.value.finished) return business.value ? 'Fim do treino' : 'Fim do ensaio'
   if (live.value?.paused_at) return 'Pausado'
   if (!current.value) return ''
   const who = current.value.user_id === meId ? 'Você está falando' : `${firstName(current.value.user_id)} falando`
@@ -407,7 +407,7 @@ function apply(d: Pick<RehearsalData, 'plan' | 'live' | 'last'> & Partial<Rehear
   if (wasLive && !d.live && d.last) void celebrate()
 }
 async function load() {
-  try { const { data: d } = await rehearsalApi.get(projectId); apply(d, true) } catch { toast.error('Não foi possível abrir o ensaio.') } finally { loaded.value = true }
+  try { const { data: d } = await rehearsalApi.get(projectId); apply(d, true) } catch { toast.error(business.value ? 'Não foi possível abrir o treino.' : 'Não foi possível abrir o ensaio.') } finally { loaded.value = true }
 }
 const share = () => { if (data.value) presence.whisper('rehearsal', { plan: data.value.plan, live: data.value.live, last: data.value.last }) }
 presence.listen<Pick<RehearsalData, 'plan' | 'live' | 'last'>>('rehearsal', p => apply(p, false))

@@ -204,7 +204,7 @@
       <p v-if="loaded && !items.length" class="bd-empty">
         <template v-if="isMobile">Quadro em branco. Escolha uma ferramenta aqui embaixo e toque no quadro, ou comece por um <strong>Modelo</strong> (no botão de três pontinhos).</template>
         <template v-else>Quadro em branco. Escolha uma ferramenta lá em cima e clique no quadro, ou comece por um <strong>Modelo</strong>.</template>
-        <span>Todo mundo do grupo vê ao vivo.</span>
+        <span>{{ business ? 'Toda a equipe vê ao vivo.' : 'Todo mundo do grupo vê ao vivo.' }}</span>
       </p>
       <OnlineAvatars v-if="!isMobile" :members="presence.members.value" :me-id="presence.meId" class="bd-online" />
       <div v-if="dropHint" class="bd-drop"><span>Solte a imagem para colocar no mural</span></div>
@@ -360,6 +360,7 @@ import { BOARD_TEMPLATES, type BoardTemplate } from '@/components/board/boardTem
 import { useProjectPresence } from '@/composables/useProjectPresence'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
+import { useBusinessUi } from '@/composables/useBusinessUi'
 import { useProjectsStore } from '@/stores/projects'
 import { useAuthStore } from '@/stores/auth'
 import OnlineAvatars from '@/components/presence/OnlineAvatars.vue'
@@ -431,6 +432,7 @@ const PINCH_HINT_KEY = 'acadflow:board-pinch-hint'
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const business = useBusinessUi()
 const isMobile = useIsMobile()
 const projectId = Number(route.params.id)
 const presence = useProjectPresence(projectId)
@@ -1618,7 +1620,7 @@ async function applyTemplate(t: BoardTemplate) {
 
 async function clearAll() {
   const { confirm } = useConfirm()
-  if (!(await confirm({ title: 'Limpar o mural?', message: 'Todos os itens do grupo serão apagados.', confirmText: 'Limpar', variant: 'danger' }))) return
+  if (!(await confirm({ title: 'Limpar o mural?', message: business.value ? 'Todos os itens do mural serão apagados para a equipe.' : 'Todos os itens do grupo serão apagados.', confirmText: 'Limpar', variant: 'danger' }))) return
   try { await boardApi.clear(projectId); items.value = []; undoStack.value = []; presence.whisper('board', { op: 'clear' }) } catch { say('error', 'Não foi possível limpar o mural.') }
 }
 

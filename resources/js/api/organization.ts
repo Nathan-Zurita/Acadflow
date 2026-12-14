@@ -72,6 +72,17 @@ export interface OrgPayment {
   invoice_url: string | null
 }
 
+/** Uma linha do registro de atividade da organização. `text` segue o nome de quem fez. */
+export interface OrgAuditEntry {
+  id: number
+  action: string
+  actor: { id: number | null; name: string; avatar: string | null }
+  text: string
+  created_at: string
+}
+
+export type OrgExportType = 'pessoas' | 'projetos' | 'tarefas' | 'atividade'
+
 export interface InviteResult {
   sent: string[]
   resent: string[]
@@ -110,6 +121,9 @@ export const organizationApi = {
   projects: () => api.get<{ projects: OrgProject[] }>('/organization/projects'),
   joinProject: (projectId: number) => api.post<{ project_id: number }>(`/organization/projects/${projectId}/join`),
   payments: () => api.get<{ payments: OrgPayment[]; available: boolean }>('/organization/payments'),
+  audit: (page = 1) => api.get<{ entries: OrgAuditEntry[]; has_more: boolean }>('/organization/audit', { params: { page } }),
+  /** Planilha CSV; o nome do arquivo vem no Content-Disposition. */
+  exportCsv: (type: OrgExportType) => api.get<Blob>(`/organization/export/${type}`, { responseType: 'blob' }),
 
   inviteInfo: (token: string) => api.get<OrgInviteInfo>(`/org-invite/${token}`),
   acceptInvite: (token: string) =>
