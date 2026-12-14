@@ -41,9 +41,10 @@ class AttachmentController extends Controller
 
         $file = $request->file('file');
 
-        // Tamanho por arquivo e espaço total seguem o plano do dono do grupo
-        // (o armazenamento grátis do Supabase é de 1 GB para o sistema todo).
-        $owner  = $project->owner;
+        // Tamanho por arquivo e espaço total seguem o plano do dono do grupo, ou o
+        // da organização nos projetos dela (o armazenamento grátis do Supabase é
+        // de 1 GB para o sistema todo).
+        $owner  = $project->planHolder();
         $fileMb = $owner->limitFor('file_mb');
         if ($fileMb !== null && $file->getSize() > $fileMb * 1024 * 1024) {
             return response()->json([
@@ -53,7 +54,7 @@ class AttachmentController extends Controller
         }
 
         $storageMb = $owner->limitFor('storage_mb');
-        if ($storageMb !== null && $owner->storageUsedBytes() + $file->getSize() > $storageMb * 1024 * 1024) {
+        if ($storageMb !== null && $project->storageUsedBytes() + $file->getSize() > $storageMb * 1024 * 1024) {
             return response()->json([
                 'message' => "Os grupos deste dono já usam todo o espaço do plano ({$storageMb} MB). Apague arquivos antigos ou faça upgrade.",
                 'limit_reached' => 'storage_mb',

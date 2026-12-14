@@ -60,6 +60,14 @@ return [
         // na conta ASAAS (Minha Conta > Informações). Deixe false até cadastrar,
         // senão a criação de assinatura falha com 400 ("Não há domínio configurado").
         'enable_callback' => env('ASAAS_ENABLE_CALLBACK', false),
+        // Cartão com renovação automática pelo checkout recorrente do Asaas.
+        // Precisa de site cadastrado na conta (o checkout exige as URLs de volta)
+        // e dos eventos de cobrança, assinatura e checkout no webhook. Deixe false
+        // até testar no sandbox; com false só existe a fatura (Pix, boleto ou cartão avulso).
+        'card_checkout' => env('ASAAS_CARD_CHECKOUT', false),
+        // Endereço https para onde o Asaas devolve a pessoa depois do checkout.
+        // Vazio = APP_URL. Só precisa em teste local (o Asaas recusa localhost).
+        'callback_url' => env('ASAAS_CALLBACK_URL'),
     ],
 
     // Estatísticas de uso anônimas (sem cookies). Em produção usa o site do AcadFlow

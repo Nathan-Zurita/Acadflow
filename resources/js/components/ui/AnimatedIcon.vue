@@ -36,6 +36,11 @@
       <path d="M12 4.354a4 4 0 1 1 0 5.292M15 21H3v-1a6 6 0 0 1 12 0v1zm0 0h6v-1a6 6 0 0 0-9-5.197M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z" />
     </g>
 
+    <!-- BUILDING (organização) -->
+    <g v-else-if="name === 'building'" class="group-hover:-translate-y-[1.5px]">
+      <path d="M4 21V6l8-3 8 3v15M2 21h20M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4" />
+    </g>
+
     <!-- PAPERCLIP -->
     <g v-else-if="name === 'paperclip'" class="group-hover:-rotate-12 group-hover:scale-110">
       <path d="M15.172 7l-6.586 6.586a2 2 0 1 0 2.828 2.828l6.414-6.586a4 4 0 0 0-5.656-5.656l-6.415 6.585a6 6 0 1 0 8.486 8.486L20.5 13" />

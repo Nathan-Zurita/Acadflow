@@ -16,6 +16,8 @@ class StoreProjectRequest extends FormRequest
             'category'    => ['nullable', 'string', 'max:100'],
             'status'      => ['nullable', 'in:planning,active,paused,completed,cancelled'],
             'deadline'    => ['nullable', 'date'],
+            // Criar dentro da organização (o controller confere se a pessoa faz parte)
+            'organization_id' => ['nullable', 'integer'],
         ];
     }
 }

@@ -10,7 +10,8 @@ import { useProjectsStore } from '@/stores/projects'
  *   projeto (`owner_business`, vindo da API): todo convidado vê o mesmo visual,
  *   e um assinante Business num projeto de outro plano vê o visual daquele projeto.
  * - Nas telas pessoais (início, calendário, projetos, configurações...) vale o
- *   plano efetivo da conta logada.
+ *   plano efetivo da conta logada. Quem faz parte de uma organização Business também
+ *   usa esse visual: o espaço da empresa tem a mesma cara para todos.
  *
  * É só aparência: nada aqui libera ou bloqueia recurso. Os limites e o que cada
  * plano libera continuam vindo de `plan_access` e do servidor.
@@ -41,7 +42,8 @@ function build(): ComputedRef<boolean> {
       // Projeto ainda carregando e nunca visto: visual padrão até saber o plano do dono
       return ownerBusinessById.get(id) ?? false
     }
-    return auth.user.plan === 'business'
+    // Telas pessoais: assinante Business ou membro de uma organização Business
+    return auth.user.plan === 'business' || !!auth.user.organization?.business
   })
 }
 

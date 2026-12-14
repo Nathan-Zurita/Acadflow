@@ -65,7 +65,7 @@ import api from '@/api/client'
 interface CatalogPlan {
   key: string; name: string; description: string
   prices: { monthly: number; annual: number }
-  limits: Record<'projects' | 'members' | 'ai_per_month' | 'ai_pdf_pages' | 'storage_mb' | 'file_mb' | 'polls', number | null>
+  limits: Record<'projects' | 'members' | 'ai_per_month' | 'ai_pdf_pages' | 'storage_mb' | 'file_mb' | 'polls', number | null> & { seats?: number | null }
   features: { live_cursors?: boolean; board?: boolean; rehearsal?: boolean; report?: boolean }
 }
 
@@ -81,6 +81,8 @@ const many = (n: number | null, one: string, other: string) => (n === null ? `${
 function featuresOf(p: CatalogPlan) {
   const l = p.limits
   return [
+    // Só o Business tem organização: aparece primeiro, é o que diferencia o plano
+    ...(l.seats ? [{ on: true, text: `Organização da empresa com até ${l.seats} pessoas` }] : []),
     { on: true, text: `${many(l.projects, 'projeto criado', 'projetos criados')}` },
     { on: true, text: l.members === null ? 'Grupos de qualquer tamanho' : `Até ${l.members} pessoas por grupo` },
     { on: !!l.ai_per_month, text: l.ai_per_month ? `${l.ai_per_month} planos com IA por mês` : 'Plano com IA' },

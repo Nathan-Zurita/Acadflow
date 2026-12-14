@@ -9,6 +9,7 @@ use App\Models\PasswordResetCode;
 use App\Models\User;
 use App\Notifications\Auth\AccountDeletedNotification;
 use App\Services\AsaasService;
+use App\Services\OrganizationService;
 use App\Support\SafeNotify;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -23,6 +24,7 @@ class AccountDeletionService
     public function __construct(
         private readonly AsaasService $asaas,
         private readonly SessionService $sessions,
+        private readonly OrganizationService $organizations,
     ) {}
 
     public function delete(User $user): void
@@ -44,6 +46,23 @@ class AccountDeletionService
                 $user->plan_status = 'canceled';
                 $user->pending_plan = null;
             }
+
+            // Checkout de cartão aberto: não pode virar assinatura de uma conta excluída
+            if ($user->asaas_checkout_id) {
+                try {
+                    $this->asaas->cancelCheckout($user->asaas_checkout_id);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+                $user->asaas_checkout_id = null;
+                $user->asaas_checkout_at = null;
+                $user->asaas_checkout = null;
+            }
+
+            // 1b) Organização: o membro sai (o trabalho fica com a organização);
+            // o dono sozinho encerra a organização. Dono com outras pessoas é
+            // barrado antes, no controller (precisa passar a organização).
+            $this->organizations->detachDeletedAccount($user);
 
             // 2) Revoga tokens de API e encerra todas as sessões.
             $user->tokens()->delete();

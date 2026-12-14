@@ -125,6 +125,107 @@ class AsaasService
         return $payments[0]['invoiceUrl'] ?? null;
     }
 
+    /**
+     * Checkout recorrente no cartão: a pessoa digita o cartão na página do
+     * Asaas (os dados nunca passam pelo AcadFlow) e a assinatura nasce lá,
+     * cobrando sozinha a cada ciclo. Só a criação: o pagamento é confirmado
+     * pelo webhook, nunca pela volta do navegador.
+     *
+     * Docs: https://docs.asaas.com/docs/checkout-com-assinatura-recorrente
+     *
+     * @param  string  $cycle  'MONTHLY' ou 'YEARLY'
+     * @param  string  $firstDueDate  Data da primeira cobrança (Y-m-d)
+     * @return array{id: string, link: string}
+     */
+    public function createCardCheckout(
+        ?string $customerId,
+        float $value,
+        string $itemName,
+        string $description,
+        string $cycle,
+        string $firstDueDate,
+        string $externalReference,
+    ): array {
+        // O Asaas recusa URLs de volta sem https (ex.: localhost). Em teste local,
+        // ASAAS_CALLBACK_URL aponta para um endereço https; em produção é o APP_URL.
+        $site = (string) (config('services.asaas.callback_url') ?: config('app.url'));
+        $back = rtrim($site, '/') . '/settings/plans?cartao=';
+
+        $payload = [
+            'billingTypes'      => ['CREDIT_CARD'],
+            'chargeTypes'       => ['RECURRENT'],
+            'minutesToExpire'   => 60,
+            'externalReference' => $externalReference,
+            'callback'          => [
+                'successUrl' => $back . 'ok',
+                'cancelUrl'  => $back . 'cancelado',
+                'expiredUrl' => $back . 'expirado',
+            ],
+            'items' => [array_filter([
+                'name'        => mb_substr($itemName, 0, 30),
+                'description' => mb_substr($description, 0, 150),
+                'quantity'    => 1,
+                'value'       => $value,
+                'imageBase64' => $this->checkoutImage(),
+            ], fn ($v) => $v !== null)],
+            // Sem endDate: renova até alguém cancelar
+            'subscription' => [
+                'cycle'       => $cycle,
+                'nextDueDate' => $firstDueDate,
+            ],
+        ];
+
+        // Cliente já cadastrado só serve se tiver telefone e endereço (o que
+        // nasce de um checkout tem). Sem isso o Asaas recusa e o checkout vai
+        // sem cliente: a pessoa preenche tudo na página e o webhook liga a
+        // assinatura pela sessão do checkout.
+        $response = null;
+        if ($customerId) {
+            $response = $this->http()->post('/checkouts', $payload + ['customer' => $customerId]);
+        }
+        if (! $response || ($response->status() === 400 && str_contains($response->body(), 'customer informado'))) {
+            $response = $this->http()->post('/checkouts', $payload);
+        }
+
+        if ($response->failed() || ! $response->json('id') || ! $response->json('link')) {
+            throw new RuntimeException('Falha ao criar checkout no ASAAS: ' . $response->body());
+        }
+
+        return ['id' => (string) $response->json('id'), 'link' => (string) $response->json('link')];
+    }
+
+    /** Encerra um checkout que ficou aberto (a pessoa começou outro). */
+    public function cancelCheckout(string $checkoutId): bool
+    {
+        return $this->http()->post("/checkouts/{$checkoutId}/cancel")->successful();
+    }
+
+    /**
+     * Dados de uma assinatura (inclui checkoutSession quando nasceu de um
+     * checkout). Null se não existe; exceção se o Asaas não respondeu.
+     */
+    public function getSubscription(string $subscriptionId): ?array
+    {
+        $response = $this->http()->get("/subscriptions/{$subscriptionId}");
+
+        if ($response->status() === 404) {
+            return null;
+        }
+        if ($response->failed()) {
+            throw new RuntimeException('Falha ao consultar assinatura no ASAAS: ' . $response->status());
+        }
+
+        return $response->json();
+    }
+
+    /** Ícone do AcadFlow para o item do checkout (o Asaas pede a imagem em base64). */
+    private function checkoutImage(): ?string
+    {
+        $path = public_path('pwa/icon-192.png');
+
+        return is_file($path) ? base64_encode((string) file_get_contents($path)) : null;
+    }
+
     /** Cancela uma assinatura no ASAAS. */
     public function cancelSubscription(string $subscriptionId): bool
     {
@@ -139,6 +240,26 @@ class AsaasService
         $response = $this->http()->post("/payments/{$paymentId}/refund", array_filter(['description' => $description]));
 
         return $response->successful();
+    }
+
+    /**
+     * Cobranças de uma assinatura, da mais recente para a mais antiga
+     * (valor, situação, vencimento, link da fatura e do comprovante).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function subscriptionPayments(string $subscriptionId, int $limit = 24): array
+    {
+        $response = $this->http()->get("/subscriptions/{$subscriptionId}/payments", ['limit' => $limit]);
+
+        if ($response->failed()) {
+            throw new RuntimeException('Falha ao listar cobranças no ASAAS: ' . $response->status());
+        }
+
+        return collect($response->json('data', []))
+            ->sortByDesc(fn ($p) => $p['dueDate'] ?? '')
+            ->values()
+            ->all();
     }
 
     /** Busca os dados de uma cobrança específica. */

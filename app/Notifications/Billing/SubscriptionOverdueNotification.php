@@ -23,6 +23,7 @@ class SubscriptionOverdueNotification extends Notification
             ->markdown('emails.subscription-overdue', [
                 'name' => $notifiable->display_name ?: $notifiable->name,
                 'plan' => $plan,
+                'card' => ($notifiable->plan_billing ?? null) === 'card',
                 'url'  => rtrim((string) config('app.url'), '/').'/settings/plans',
             ]);
     }

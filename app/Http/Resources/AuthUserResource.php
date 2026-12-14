@@ -32,12 +32,31 @@ class AuthUserResource extends JsonResource
                 'until'  => $this->freeProUntil()?->toIso8601String(),
             ] : null,
             'trial_available' => $this->canStartTrial(),
+            // Organização (Business) da pessoa: o app usa para o menu, a criação de
+            // projetos e o visual. `business` = o plano do dono da organização está ativo.
+            'organization'    => $this->organizationPayload(),
             'email_verified'  => ! is_null($this->email_verified_at),
             // Conta só com Google não tem senha: a UI pede o e-mail como confirmação.
             'has_password'    => ! is_null($this->password),
             // Termos/Privacidade mudaram desde o último aceite: a SPA pede o aceite de novo
             'terms_outdated'  => ! $this->acceptedCurrentTerms(),
             'created_at'      => $this->created_at,
+        ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function organizationPayload(): ?array
+    {
+        $membership = $this->organizationMembership()->with('organization.owner')->first();
+        if (! $membership || ! $membership->organization) {
+            return null;
+        }
+
+        return [
+            'id'       => $membership->organization->id,
+            'name'     => $membership->organization->name,
+            'role'     => $membership->role,
+            'business' => $membership->organization->isBusiness(),
         ];
     }
 }

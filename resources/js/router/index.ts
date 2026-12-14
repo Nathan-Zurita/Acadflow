@@ -14,6 +14,12 @@ const router = createRouter({
       component: () => import('@/Pages/AcceptInvitePage.vue'),
     },
     {
+      // Convite para a organização (Business): e-mail ou link da empresa
+      path: '/convite/organizacao/:token',
+      name: 'accept-org-invite',
+      component: () => import('@/Pages/AcceptOrgInvitePage.vue'),
+    },
+    {
       path: '/login',
       name: 'login',
       component: () => import('@/Pages/auth/LoginPage.vue'),
@@ -116,6 +122,11 @@ const router = createRouter({
           path: 'projects',
           name: 'projects',
           component: () => import('@/Pages/projects/ProjectsPage.vue'),
+        },
+        {
+          path: 'organizacao',
+          name: 'organization',
+          component: () => import('@/Pages/OrganizationPage.vue'),
         },
         {
           path: 'settings',

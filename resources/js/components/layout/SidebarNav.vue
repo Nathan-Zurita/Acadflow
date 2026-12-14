@@ -12,6 +12,7 @@
       </NavItem>
       <NavItem to="/projects" icon="folder" label="Projetos" :exact="true" :collapsed="collapsed" />
       <NavItem to="/calendar" icon="calendar" label="Calendário" :collapsed="collapsed" />
+      <NavItem v-if="showOrg" to="/organizacao" icon="building" label="Organização" :collapsed="collapsed" />
 
       <!-- Projeto aberto -->
       <template v-if="project">
@@ -89,6 +90,8 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const projects = useProjectsStore()
+// Organização: quem faz parte de uma, ou quem assina o Business (para criar a sua)
+const showOrg = computed(() => !!auth.user?.organization || auth.user?.plan === 'business')
 
 const project = computed(() => projects.currentProject)
 const isLeader = computed(() => {

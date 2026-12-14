@@ -4,7 +4,8 @@
     <div v-if="!embedded">
       <h1 class="text-xl font-bold text-strong">Planos & Assinatura</h1>
       <p class="text-dark-400 text-sm mt-0.5">
-        Escolha o plano ideal para o seu grupo. Pague com Pix, cartão ou boleto.
+        <template v-if="cardCheckout">Escolha o plano ideal para o seu grupo. No cartão, a renovação é automática; também dá para pagar com Pix ou boleto.</template>
+        <template v-else>Escolha o plano ideal para o seu grupo. Pague com Pix, cartão ou boleto.</template>
       </p>
     </div>
 
@@ -19,12 +20,23 @@
         </p>
         <!-- Aviso de vigência: até quando o acesso continua válido -->
         <p v-if="statusNote" class="text-xs mt-1" :class="statusNoteClass">{{ statusNote }}</p>
+        <p v-if="billingNote" class="mt-1 flex items-center gap-1.5 text-xs text-dark-300">
+          <Icon :name="current.billing === 'card' ? 'credit_card' : 'receipt_long'" :size="14" class="flex-shrink-0 text-dark-400" />
+          {{ billingNote }}
+        </p>
         <p v-if="pendingNote" class="text-xs text-accent-300 mt-1">{{ pendingNote }}</p>
+        <p v-if="current.card_pending && !pendingNote" class="text-xs text-accent-300 mt-1">
+          Aguardando o Asaas confirmar o cartão. Se você fechou a página antes de terminar, é só começar de novo.
+        </p>
       </div>
       <div class="flex flex-shrink-0 flex-col items-end gap-2">
         <!-- Direito de arrependimento: até 7 dias da contratação, com reembolso total -->
         <button v-if="current.withdraw_until" class="btn-secondary text-sm" :disabled="busy" @click="onWithdraw">
           Desistir da compra
+        </button>
+        <!-- Cartão com renovação automática para a assinatura atual (ou troca do cartão) -->
+        <button v-if="canUseCard" class="btn-secondary text-sm" :disabled="busy" @click="onCard">
+          {{ current.billing === 'card' ? 'Trocar cartão' : 'Passar para o cartão' }}
         </button>
         <button
           v-if="current.plan !== 'free' && current.status !== 'canceled'"
@@ -71,7 +83,7 @@
     <div v-else-if="error" class="card text-center py-10">
       <p class="text-dark-200 font-medium">Não foi possível carregar os planos.</p>
       <p class="text-dark-500 text-sm mt-1">Verifique sua conexão e tente novamente.</p>
-      <button class="btn-primary mt-4" @click="load">Tentar novamente</button>
+      <button class="btn-primary mt-4" @click="load()">Tentar novamente</button>
     </div>
 
     <!-- Planos -->
@@ -103,6 +115,10 @@
         </div>
 
         <ul class="space-y-2 text-sm text-dark-200 flex-1">
+          <li v-if="plan.limits.seats" class="flex items-center gap-2 font-medium text-dark-100">
+            <Icon name="check" :size="16" class="text-green-400 flex-shrink-0" />
+            Organização com até {{ plan.limits.seats }} pessoas
+          </li>
           <li class="flex items-center gap-2">
             <Icon name="check" :size="16" class="text-green-400 flex-shrink-0" />
             {{ formatLimit(plan.limits.projects) }} projetos
@@ -154,20 +170,39 @@
       </div>
     </div>
 
-    <!-- Modal de CPF/CNPJ (só na 1ª assinatura) -->
-    <div v-if="selected" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" @click.self="selected = null">
-      <div class="card w-full max-w-sm space-y-4">
+    <!-- Assinar ou trocar de plano: forma de pagamento, CPF (só na 1ª vez) e aceite -->
+    <Teleport to="body">
+    <div v-if="selected" class="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/60 p-4" @click.self="selected = null">
+      <div class="card w-full max-w-md space-y-4" role="dialog" aria-modal="true" :aria-label="modalTitle">
         <div>
-          <h3 class="text-base font-bold text-strong">Assinar {{ selected.name }}</h3>
+          <h3 class="text-base font-bold text-strong">{{ modalTitle }}</h3>
           <p class="text-xs text-dark-400 mt-1">
             {{ formatPrice(priceFor(selected)) }}/{{ cycle === 'annual' ? 'ano' : 'mês' }}.
-            Informe seu CPF ou CNPJ para gerar a cobrança.
+            <template v-if="changing">A assinatura atual é substituída, e você mantém o plano atual até o novo pagamento ser confirmado.</template>
           </p>
         </div>
 
-        <div>
-          <label class="text-xs text-dark-300">CPF ou CNPJ</label>
-          <input aria-label="CPF ou CNPJ"
+        <fieldset v-if="cardCheckout" class="space-y-2">
+          <legend class="mb-1.5 text-xs text-dark-300">Forma de pagamento</legend>
+          <label
+            v-for="m in METHODS"
+            :key="m.key"
+            class="flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors"
+            :class="method === m.key ? 'border-accent-500 bg-accent-500/10' : 'border-dark-700 hover:border-dark-500'"
+          >
+            <input v-model="method" type="radio" name="billing-method" :value="m.key" class="mt-1 h-4 w-4 flex-shrink-0 accent-[rgb(var(--accent-500))]" />
+            <Icon :name="m.icon" :size="18" class="mt-0.5 flex-shrink-0 text-dark-300" />
+            <span class="min-w-0">
+              <span class="block text-sm font-medium text-strong">{{ m.title }}</span>
+              <span class="block text-xs leading-relaxed text-dark-400">{{ m.key === 'card' ? cardHint : m.hint }}</span>
+            </span>
+          </label>
+        </fieldset>
+
+        <div v-if="needsDocument">
+          <label for="plans-cpf" class="text-xs text-dark-300">CPF ou CNPJ</label>
+          <input
+            id="plans-cpf"
             v-model="cpf"
             type="text"
             inputmode="numeric"
@@ -177,7 +212,7 @@
           />
         </div>
 
-        <label class="flex items-start gap-2 text-xs leading-relaxed text-dark-300">
+        <label v-if="!changing" class="flex items-start gap-2 text-xs leading-relaxed text-dark-300">
           <input v-model="adult" type="checkbox" class="mt-0.5 h-4 w-4 flex-shrink-0 accent-[rgb(var(--accent-500))]">
           <span>
             Tenho 18 anos ou mais (ou sou o responsável pelo estudante) e li os
@@ -188,19 +223,23 @@
 
         <div class="flex gap-2 justify-end">
           <button class="btn-secondary text-sm" :disabled="busy" @click="selected = null">Cancelar</button>
-          <button class="btn-primary text-sm" :disabled="busy || cpf.length < 11 || !adult" @click="confirmSubscribe">
-            {{ busy ? 'Processando...' : 'Continuar para pagamento' }}
+          <button class="btn-primary text-sm" :disabled="busy || !canConfirm" @click="confirmSubscribe">
+            {{ busy ? 'Abrindo…' : method === 'card' ? 'Cadastrar cartão' : 'Gerar cobrança' }}
           </button>
         </div>
+        <p v-if="method === 'card'" class="text-[11px] leading-relaxed text-dark-500">
+          Na página segura do Asaas você informa o cartão, o CPF e o endereço da cobrança. O AcadFlow não vê nem guarda os dados do cartão.
+        </p>
       </div>
     </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
-import { billingApi, type PlansResponse } from '@/api/billing'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { billingApi, type BillingMethod, type PlansResponse } from '@/api/billing'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
 import { useAuthStore } from '@/stores/auth'
@@ -211,6 +250,7 @@ import type { Plan, BillingCycle } from '@/types'
 defineProps<{ embedded?: boolean }>()
 
 const route = useRoute()
+const router = useRouter()
 const toast = useToast()
 const { confirm } = useConfirm()
 const auth = useAuthStore()
@@ -225,8 +265,44 @@ const selected = ref<Plan | null>(null)
 const cpf = ref('')
 // Contratação só por maior de idade (ou responsável), ciente da renovação e do arrependimento
 const adult = ref(false)
+// Cartão com renovação automática (checkout do Asaas), quando estiver ligado
+const cardCheckout = ref(false)
+const method = ref<BillingMethod>('invoice')
 
 const RANK: Record<string, number> = { free: 0, pro: 1, ultra: 2, business: 3 }
+
+const METHODS = [
+  { key: 'card', icon: 'credit_card', title: 'Cartão de crédito', hint: '' },
+  { key: 'invoice', icon: 'receipt_long', title: 'Pix ou boleto', hint: 'Você recebe cada cobrança por e-mail e paga até o vencimento.' },
+] as const
+
+const cardHint = computed(() =>
+  `Renova sozinho a cada ${cycle.value === 'annual' ? 'ano' : 'mês'}, sem precisar lembrar. Cancele quando quiser.`)
+
+/** Já tem plano pago: escolher outro substitui a assinatura atual. */
+const changing = computed(() => !!current.value && current.value.plan !== 'free')
+// No cartão o documento é informado na página do Asaas
+const needsDocument = computed(() => !current.value?.has_document && !(cardCheckout.value && method.value === 'card'))
+const canConfirm = computed(() => (!needsDocument.value || cpf.value.length >= 11) && (changing.value || adult.value))
+
+const modalTitle = computed(() => {
+  const p = selected.value
+  if (!p) return ''
+  if (!changing.value) return `Assinar ${p.name}`
+  return current.value?.plan === p.key ? buttonInfo(p).label : `Mudar para ${p.name}`
+})
+
+const billingNote = computed(() => {
+  const c = current.value
+  if (!c?.billing || c.plan === 'free') return ''
+  return c.billing === 'card' ? 'Cartão de crédito, com renovação automática' : 'Pix ou boleto, a cada cobrança'
+})
+
+/** Passar para o cartão (ou trocar o cartão) vale para assinatura em dia ou atrasada. */
+const canUseCard = computed(() => {
+  const c = current.value
+  return cardCheckout.value && !!c?.billing && c.plan !== 'free' && (c.status === 'active' || c.status === 'overdue')
+})
 
 const currentPlanName = computed(() => {
   const p = plans.value.find(pl => pl.key === current.value?.plan)
@@ -240,7 +316,11 @@ const statusNote = computed(() => {
   const date = formatDate(c.expires_at)
   if (c.status === 'canceled') return `Acesso garantido até ${date}.`
   if (c.status === 'overdue') return `Regularize o pagamento. Acesso até ${date}.`
-  if (c.status === 'active') return `Renova automaticamente em ${date}.`
+  if (c.status === 'active') {
+    return c.billing === 'invoice'
+      ? `Acesso até ${date}. A próxima cobrança chega por e-mail.`
+      : `Renova automaticamente${c.billing === 'card' ? ' no cartão' : ''} em ${formatDate(c.renews_at ?? c.expires_at)}.`
+  }
   return ''
 })
 
@@ -304,62 +384,95 @@ function buttonInfo(plan: Plan): { label: string; disabled: boolean } {
   return { label: `Assinar ${plan.name}`, disabled: false }
 }
 
-async function load() {
-  loading.value = true
+/** quiet: recarrega sem o esqueleto (usado enquanto espera o Asaas confirmar o cartão). */
+async function load(quiet = false) {
+  if (!quiet) loading.value = true
   error.value = false
   try {
     const { data } = await billingApi.plans()
     plans.value = data.plans ?? []
     current.value = data.current ?? null
-    cycle.value = data.current?.cycle ?? 'monthly'
+    cardCheckout.value = !!data.card_checkout
+    if (!quiet) cycle.value = data.current?.cycle ?? 'monthly'
   } catch {
-    error.value = true
-    toast.error('Não foi possível carregar os planos.')
+    if (!quiet) {
+      error.value = true
+      toast.error('Não foi possível carregar os planos.')
+    }
   } finally {
     loading.value = false
   }
 }
 
-async function onSelect(plan: Plan) {
+function onSelect(plan: Plan) {
   if (plan.key === 'free' || buttonInfo(plan).disabled) return
-  // Quem já tem cliente no ASAAS (qualquer assinatura anterior) não reinforma CPF.
-  if (current.value && current.value.plan !== 'free') {
-    // Trocar de plano cancela a assinatura atual no ASAAS e cria outra: confirma antes.
-    if (!await confirm({
-      title: `Mudar para o plano ${plan.name}?`,
-      message: 'Sua assinatura atual será substituída por uma nova cobrança. Você mantém o plano atual até o novo pagamento ser confirmado.',
-      confirmText: 'Continuar',
-    })) return
-    submit(plan)
-    return
-  }
   selected.value = plan
   cpf.value = ''
   adult.value = false
+  // Cartão por padrão; quem paga por fatura continua na fatura, a não ser que troque
+  method.value = cardCheckout.value && current.value?.billing !== 'invoice' ? 'card' : 'invoice'
 }
 
 async function confirmSubscribe() {
-  if (!selected.value || cpf.value.length < 11 || !adult.value) return
-  await submit(selected.value, cpf.value)
+  if (!selected.value || !canConfirm.value) return
+  await submit(selected.value, needsDocument.value ? cpf.value : '', cardCheckout.value ? method.value : 'invoice')
 }
 
-async function submit(plan: Plan, cpfValue = '') {
+async function submit(plan: Plan, cpfValue: string, how: BillingMethod) {
   busy.value = true
   try {
-    const { data } = await billingApi.subscribe(plan.key, cycle.value, cpfValue)
-    if (data.invoice_url) {
-      // Redireciona para a página de pagamento do ASAAS (Pix/cartão/boleto).
-      window.location.href = data.invoice_url
+    const { data } = await billingApi.subscribe(plan.key, cycle.value, cpfValue, how)
+    const url = data.checkout_url || data.invoice_url
+    if (url) {
+      // Página do Asaas: cadastro do cartão ou fatura (Pix, boleto ou cartão avulso)
+      window.location.href = url
     } else {
       toast.success('Assinatura criada! Verifique seu e-mail para pagar.')
       selected.value = null
       await load()
     }
-  } catch {
-    toast.error('Não foi possível iniciar a assinatura.')
+  } catch (e: any) {
+    toast.error(e?.response?.data?.message ?? 'Não foi possível iniciar a assinatura.')
   } finally {
     busy.value = false
   }
+}
+
+/** Passa a assinatura atual para o cartão, ou troca o cartão. */
+async function onCard() {
+  const c = current.value
+  if (!c) return
+  const swap = c.billing === 'card'
+  const now = c.status === 'overdue'
+    ? 'A cobrança em atraso é feita no cartão assim que você terminar o cadastro.'
+    : 'Nada é cobrado agora: a próxima cobrança cai no cartão, no vencimento de sempre.'
+  if (!await confirm({
+    title: swap ? 'Trocar o cartão' : 'Passar para o cartão',
+    message: `${now} Você digita o cartão na página segura do Asaas${swap ? '.' : ', e as renovações passam a ser automáticas.'}`,
+    confirmText: 'Continuar',
+    cancelText: 'Voltar',
+  })) return
+  busy.value = true
+  try {
+    const { data } = await billingApi.card()
+    if (data.checkout_url) window.location.href = data.checkout_url
+  } catch (e: any) {
+    toast.error(e?.response?.data?.message ?? 'Não foi possível abrir o pagamento no cartão.')
+  } finally {
+    busy.value = false
+  }
+}
+
+/** Voltou do Asaas com o cartão cadastrado: o plano muda quando o webhook confirmar. */
+let leaving = false
+onUnmounted(() => { leaving = true })
+async function waitForCard() {
+  for (let i = 0; i < 10 && current.value?.card_pending; i++) {
+    await new Promise(r => setTimeout(r, 3000))
+    if (leaving) return
+    await load(true)
+  }
+  await auth.fetchMe()
 }
 
 async function onWithdraw() {
@@ -403,5 +516,16 @@ onMounted(async () => {
     toast.success('Pagamento recebido! Seu plano será ativado em instantes.')
     await auth.fetchMe()
   }
+  // Voltou da página do cartão no Asaas (o pagamento só vale quando o webhook confirma)
+  const back = route.query.cartao
+  if (back === 'ok') {
+    toast.success('Cartão cadastrado. O plano é atualizado assim que o Asaas confirmar.')
+    void waitForCard()
+  } else if (back === 'cancelado') {
+    toast.info('O cadastro do cartão foi interrompido. Nada foi cobrado.')
+  } else if (back === 'expirado') {
+    toast.info('A página do cartão expirou antes do fim. Comece de novo quando quiser.')
+  }
+  if (back) router.replace({ query: { ...route.query, cartao: undefined } })
 })
 </script>

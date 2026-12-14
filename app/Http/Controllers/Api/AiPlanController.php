@@ -38,14 +38,21 @@ class AiPlanController extends Controller
         }
 
         // Limite mensal de IA por plano (config/plans.php → ai_per_month).
+        // Projeto de organização no Business: usa a cota compartilhada dela (o
+        // plano do dono da organização); nos demais, a cota de quem usa.
         $user   = $request->user();
         $period = now()->format('Y-m');
-        $used   = $user->ai_usage_period === $period ? (int) $user->ai_usage_count : 0;
-        if (! $user->withinLimit('ai_per_month', $used)) {
+        $org    = $project->organization;
+        $pool   = $org && $org->isBusiness() ? $org : null;
+        $holder = $pool ? $pool->owner : $user;
+        $used   = $pool ? $pool->aiUsed() : ($user->ai_usage_period === $period ? (int) $user->ai_usage_count : 0);
+        if (! $holder->withinLimit('ai_per_month', $used)) {
             return response()->json([
-                'message' => $user->limitFor('ai_per_month') === 0
-                    ? 'A IA que monta o plano do trabalho faz parte dos planos Pro Grupo, Ultra Grupo e Business. Faça upgrade para usar.'
-                    : 'Você atingiu o limite de usos de IA do seu plano neste mês. Faça upgrade para continuar.',
+                'message' => match (true) {
+                    $pool !== null => 'A organização usou toda a cota de IA deste mês. Ela volta no começo do próximo mês.',
+                    $holder->limitFor('ai_per_month') === 0 => 'A IA que monta o plano do trabalho faz parte dos planos Pro Grupo, Ultra Grupo e Business. Faça upgrade para usar.',
+                    default => 'Você atingiu o limite de usos de IA do seu plano neste mês. Faça upgrade para continuar.',
+                },
                 'limit_reached' => 'ai_per_month',
             ], 403);
         }
@@ -56,7 +63,7 @@ class AiPlanController extends Controller
 
             // Cada página vira tokens na IA: o plano define quantas cabem.
             // PDF que não dá para contar segue (a própria IA recusa acima de 100).
-            $maxPages = $user->limitFor('ai_pdf_pages');
+            $maxPages = $holder->limitFor('ai_pdf_pages');
             $pages    = $maxPages === null ? null : $this->pdfPages->count($path);
             if ($pages !== null && $pages > $maxPages) {
                 return response()->json([
@@ -80,7 +87,7 @@ class AiPlanController extends Controller
         }
 
         // Só conta usos que geraram plano (falha da IA não consome a cota).
-        $user->forceFill(['ai_usage_period' => $period, 'ai_usage_count' => $used + 1])->save();
+        ($pool ?? $user)->forceFill(['ai_usage_period' => $period, 'ai_usage_count' => $used + 1])->save();
 
         return response()->json(['tasks' => $tasks]);
     }

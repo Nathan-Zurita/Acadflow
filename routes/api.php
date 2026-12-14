@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\InviteController;
 use App\Http\Controllers\Api\MeetingController;
 use App\Http\Controllers\Api\NoteController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\OrganizationController;
+use App\Http\Controllers\Api\OrganizationInvitationController;
 use App\Http\Controllers\Api\ProjectColumnController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\ProjectInvitationController;
@@ -23,6 +25,8 @@ use Illuminate\Support\Facades\Route;
 
 // Public — no auth required
 Route::get('invite/{token}', [InviteController::class, 'info'])->name('invite.info');
+// Prévia do convite para a organização (Business): pública, para quem ainda não entrou.
+Route::get('org-invite/{token}', [OrganizationInvitationController::class, 'info'])->middleware('throttle:30,1')->name('org-invite.info');
 // Preços e limites dos planos para a página inicial (mesmo catálogo da cobrança)
 Route::get('public/plans', [SubscriptionController::class, 'catalog'])->middleware('throttle:60,1')->name('plans.catalog');
 // Professor confere o código impresso no relatório de contribuição
@@ -57,6 +61,8 @@ Route::middleware(['auth:sanctum', 'verified', 'log.access'])->group(function ()
     Route::get('plans', [SubscriptionController::class, 'index'])->name('plans.index');
     Route::post('subscriptions', [SubscriptionController::class, 'subscribe'])->name('subscriptions.store');
     Route::post('subscriptions/cancel', [SubscriptionController::class, 'cancel'])->name('subscriptions.cancel');
+    // Cartão com renovação automática para a assinatura atual (ou troca do cartão)
+    Route::post('subscriptions/card', [SubscriptionController::class, 'card'])->middleware('throttle:6,1')->name('subscriptions.card');
     // Desistir da compra em até 7 dias, com reembolso total (CDC, art. 49)
     Route::post('subscriptions/withdraw', [SubscriptionController::class, 'withdraw'])->name('subscriptions.withdraw');
     // Pro sem pagar: teste de 7 dias e "Indique e ganhe"
@@ -182,4 +188,27 @@ Route::middleware(['auth:sanctum', 'verified', 'log.access'])->group(function ()
 
     Route::get('invitations/pending', [ProjectInvitationController::class, 'pending'])->name('invitations.pending');
     Route::post('invitations/{invitation}/respond', [ProjectInvitationController::class, 'respond'])->name('invitations.respond');
+
+    // Organização (Business): painel da empresa, pessoas, convites e pagamentos
+    Route::prefix('organization')->name('organization.')->group(function () {
+        Route::get('/', [OrganizationController::class, 'show'])->name('show');
+        Route::post('/', [OrganizationController::class, 'store'])->name('store');
+        Route::patch('/', [OrganizationController::class, 'update'])->name('update');
+        Route::get('members', [OrganizationController::class, 'members'])->name('members');
+        Route::patch('members/{member}', [OrganizationController::class, 'updateMember'])->name('members.update');
+        Route::delete('members/{member}', [OrganizationController::class, 'removeMember'])->name('members.destroy');
+        Route::post('leave', [OrganizationController::class, 'leave'])->name('leave');
+        Route::post('transfer', [OrganizationController::class, 'transfer'])->middleware('throttle:10,1')->name('transfer');
+        Route::post('invite-link', [OrganizationController::class, 'createInviteLink'])->name('invite-link.store');
+        Route::delete('invite-link', [OrganizationController::class, 'deleteInviteLink'])->name('invite-link.destroy');
+        Route::get('projects', [OrganizationController::class, 'projects'])->name('projects');
+        Route::post('projects/{project}/join', [OrganizationController::class, 'joinProject'])->name('projects.join');
+        Route::get('payments', [OrganizationController::class, 'payments'])->name('payments');
+        Route::get('invitations', [OrganizationInvitationController::class, 'index'])->name('invitations.index');
+        Route::post('invitations', [OrganizationInvitationController::class, 'store'])->middleware('throttle:20,1')->name('invitations.store');
+        Route::post('invitations/{invitation}/resend', [OrganizationInvitationController::class, 'resend'])->middleware('throttle:20,1')->name('invitations.resend');
+        Route::delete('invitations/{invitation}', [OrganizationInvitationController::class, 'destroy'])->name('invitations.destroy');
+    });
+    Route::post('org-invite/{token}/accept', [OrganizationInvitationController::class, 'accept'])->name('org-invite.accept');
+    Route::post('org-invite/{token}/decline', [OrganizationInvitationController::class, 'decline'])->name('org-invite.decline');
 });

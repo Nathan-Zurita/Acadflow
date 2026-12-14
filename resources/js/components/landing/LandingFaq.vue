@@ -24,6 +24,7 @@ const FAQ = [
   { q: 'Posso cancelar quando quiser?', a: 'Pode, a qualquer momento, na tela de Planos. Não há novas cobranças, e você continua com o plano até o fim do período que já pagou.' },
   { q: 'O que acontece se eu voltar para o Gratuito?', a: 'Nada é apagado: projetos, tarefas e arquivos continuam lá. Você só não consegue criar coisas novas além dos limites do plano Gratuito (projetos, pessoas por grupo e espaço de arquivos).' },
   { q: 'Todo mundo do grupo precisa assinar?', a: 'Não. O limite de pessoas e o espaço de arquivos de um projeto seguem o plano de quem criou o projeto, então o resto do grupo pode estar no Gratuito. Já os planos com IA contam por pessoa.' },
+  { q: 'O que é a organização do plano Business?', a: 'É o espaço da empresa ou instituição: você convida até 50 pessoas por e-mail ou por link, define quem administra e todos usam o plano Business nos projetos da organização, com a IA compartilhada. Quando alguém sai, os projetos e as tarefas ficam com a organização.' },
   { q: 'Como a IA monta o plano do trabalho?', a: 'Você cola ou envia o enunciado (nos planos pagos, até em PDF) e a IA monta as tarefas do trabalho. Você revisa tudo antes de criar no Kanban.' },
   { q: 'Meus dados ficam seguros?', a: 'A conexão é sempre segura (HTTPS), só quem é do grupo vê o projeto e você pode apagar sua conta quando quiser nas configurações. Os detalhes estão na Política de Privacidade.' },
 ]

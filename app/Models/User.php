@@ -57,6 +57,8 @@ class User extends Authenticatable implements MustVerifyEmail
             'terms_accepted_at' => 'datetime',
             'plan_contracted_at' => 'datetime',
             'asaas_last_payment_at' => 'datetime',
+            'asaas_checkout_at' => 'datetime',
+            'asaas_checkout'    => 'array',
             'trial_ends_at'     => 'datetime',
             'bonus_pro_until'   => 'datetime',
             'referral_rewarded_at' => 'datetime',
@@ -203,10 +205,28 @@ class User extends Authenticatable implements MustVerifyEmail
         return (bool) config("plans.plans.{$plan}.features.{$key}", false);
     }
 
-    /** Bytes já usados pelos arquivos dos grupos que o usuário criou. */
+    /**
+     * Bytes já usados pelos arquivos dos grupos pessoais que o usuário criou.
+     * Projetos de organização contam no espaço da organização (Project::storageUsedBytes).
+     */
     public function storageUsedBytes(): int
     {
-        return (int) Attachment::whereIn('project_id', $this->ownedProjects()->select('id'))->sum('size');
+        return (int) Attachment::whereIn('project_id', $this->ownedProjects()->whereNull('organization_id')->select('id'))->sum('size');
+    }
+
+    /** Vínculo com a organização (cada pessoa está em no máximo uma). */
+    public function organizationMembership(): HasOne
+    {
+        return $this->hasOne(OrganizationMember::class);
+    }
+
+    /**
+     * Organização da pessoa (null = não faz parte de nenhuma). Sempre consulta
+     * o banco: entrar ou sair muda isso no meio da mesma sessão.
+     */
+    public function organization(): ?Organization
+    {
+        return Organization::whereHas('memberships', fn ($q) => $q->where('user_id', $this->id))->first();
     }
 
     public function ownedProjects(): HasMany

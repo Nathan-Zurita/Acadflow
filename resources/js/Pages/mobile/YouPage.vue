@@ -49,6 +49,10 @@
         <span class="yo-ic" style="--c:#22c55e"><svg viewBox="0 0 24 24"><path d="M12 4v12M6 10l6 6 6-6M5 20h14" /></svg></span>
         <span class="yo-help">Instale no iPhone: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b></span>
       </div>
+      <RouterLink v-if="auth.user?.organization || auth.user?.plan === 'business'" to="/organizacao" class="yo-li">
+        <span class="yo-ic" style="--c:#6366f1"><svg viewBox="0 0 24 24"><path d="M4 21V6l8-3 8 3v15M2 21h20M10 21v-4h4v4" /></svg></span>
+        {{ auth.user?.organization?.name ?? 'Organização' }}<span class="yo-arrow">›</span>
+      </RouterLink>
       <RouterLink to="/settings" class="yo-li">
         <span class="yo-ic" style="--c:#f59e0b"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" /></svg></span>
         Configurações<span class="yo-arrow">›</span>

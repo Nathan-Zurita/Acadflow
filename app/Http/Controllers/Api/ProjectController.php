@@ -24,7 +24,7 @@ class ProjectController extends Controller
     {
         $projects = Project::where('owner_id', $request->user()->id)
             ->orWhereHas('members', fn($q) => $q->where('users.id', $request->user()->id))
-            ->with(['owner', 'members'])
+            ->with(['owner', 'members', 'organization.owner'])
             ->withCount('tasks')
             ->latest()
             ->get()
@@ -36,20 +36,34 @@ class ProjectController extends Controller
     public function store(StoreProjectRequest $request): JsonResponse
     {
         $user = $request->user();
+        $data = $request->validated();
+
+        // Projeto da organização: só quem faz parte dela cria lá, e vale o plano
+        // da organização. Projeto pessoal: vale o plano de quem cria.
+        $organization = null;
+        if (! empty($data['organization_id'])) {
+            $organization = $user->organization();
+            if (! $organization || $organization->id !== (int) $data['organization_id']) {
+                return response()->json(['message' => 'Você não faz parte desta organização.'], 403);
+            }
+        }
 
         // Limite de projetos por plano (config/plans.php). null = ilimitado.
-        $ownedCount = $user->ownedProjects()->count();
-        if (! $user->withinLimit('projects', $ownedCount)) {
+        [$holder, $count] = $organization
+            ? [$organization->owner, $organization->projects()->count()]
+            : [$user, $user->ownedProjects()->whereNull('organization_id')->count()];
+        if (! $holder->withinLimit('projects', $count)) {
             return response()->json([
-                'message' => 'Você atingiu o limite de projetos do seu plano. Faça upgrade para criar mais.',
+                'message' => $organization
+                    ? 'A organização atingiu o limite de projetos do plano.'
+                    : 'Você atingiu o limite de projetos do seu plano. Faça upgrade para criar mais.',
                 'limit_reached' => 'projects',
             ], 403);
         }
-
-        $data = $request->validated();
+        $data['organization_id'] = $organization?->id;
 
         $project = $this->projectService->createProject($user, $data);
-        $project->load(['owner', 'members']);
+        $project->load(['owner', 'members', 'organization.owner']);
         // O dashboard fica em cache 5 min: sem isto o projeto novo demora a aparecer.
         $this->projectService->broadcastDashboardStale($project);
 
@@ -59,7 +73,7 @@ class ProjectController extends Controller
     public function show(Request $request, Project $project): JsonResponse
     {
         $this->authorize('view', $project);
-        $project->load(['owner', 'members', 'tags']);
+        $project->load(['owner', 'members', 'tags', 'organization.owner']);
 
         // Ritmo do grupo (prazo que passou x trabalho feito): só aqui, não na
         // listagem, para não fazer uma consulta a mais por projeto.
@@ -78,7 +92,7 @@ class ProjectController extends Controller
         $oldStatus = $project->status;
 
         $project = $this->projectService->updateProject($project, $data);
-        $project->load(['owner', 'members']);
+        $project->load(['owner', 'members', 'organization.owner']);
 
         $this->projectService->logActivity($project, $request->user(), 'updated_project', 'Project', $project->id);
 
@@ -293,9 +307,10 @@ class ProjectController extends Controller
             // Cursores ao vivo gastam muitas mensagens no tempo real: só nos planos pagos do dono.
             'live_cursors' => $project->allows('live_cursors'),
             'plan_access' => $project->planAccess(),
-            // Só para o visual: projeto de dono no Business abre com a interface
-            // profissional para o grupo todo. Não libera nem bloqueia recurso.
-            'owner_business' => (bool) $project->owner?->isBusiness(),
+            // Só para o visual: projeto de dono (ou organização) no Business abre com a
+            // interface profissional para o grupo todo. Não libera nem bloqueia recurso.
+            'owner_business' => (bool) $project->planHolder()?->isBusiness(),
+            'organization' => $project->organization ? ['id' => $project->organization->id, 'name' => $project->organization->name] : null,
             'created_at' => $project->created_at,
         ];
     }

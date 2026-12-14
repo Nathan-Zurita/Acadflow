@@ -18,6 +18,7 @@ class ProjectService
     {
         $project = Project::create([
             'owner_id' => $owner->id,
+            'organization_id' => $data['organization_id'] ?? null,
             'name' => $data['name'],
             'description' => $data['description'] ?? null,
             'category' => $data['category'] ?? null,

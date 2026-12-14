@@ -108,6 +108,8 @@ return [
             'limits' => [
                 'projects'      => null,
                 'members'       => 50,
+                // Pessoas na organização (o dono incluído). Só o Business tem organização.
+                'seats'         => 50,
                 'ai_per_month'  => 300,
                 'ai_pdf_pages'  => 50,
                 'storage_mb'    => 10240,

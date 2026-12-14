@@ -22,8 +22,13 @@ export interface User {
   free_pro?: { source: 'trial' | 'bonus'; until: string } | null
   /** Ainda pode começar o teste grátis do Pro */
   trial_available?: boolean
+  /** Organização (Business) da pessoa; `business` = plano do dono ativo */
+  organization?: UserOrganization | null
   created_at: string
 }
+
+export type OrgRole = 'owner' | 'admin' | 'member'
+export interface UserOrganization { id: number; name: string; role: OrgRole; business: boolean }
 
 export interface Plan {
   key: PlanKey
@@ -41,6 +46,8 @@ export interface Plan {
     storage_mb: number | null
     file_mb: number | null
     polls?: number | null
+    /** Pessoas na organização (só o Business tem organização). */
+    seats?: number | null
   }
   features: {
     live_cursors: boolean
@@ -68,6 +75,10 @@ export interface Project {
   plan_access?: { board: boolean; rehearsal: boolean; report?: boolean; polls_limit: number | null }
   /** Dono no Business: o projeto abre com o visual profissional (só aparência, não libera recurso) */
   owner_business?: boolean
+  /** Organização dona do projeto (null = projeto pessoal) */
+  organization?: { id: number; name: string } | null
+  /** Só no envio: criar o projeto dentro da organização */
+  organization_id?: number | null
   created_at: string
   risk_level?: 'low' | 'medium' | 'high'
 }

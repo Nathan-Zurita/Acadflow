@@ -13,6 +13,17 @@
         </div>
 
         <form @submit.prevent="submit" class="p-6 space-y-4" novalidate>
+          <!-- Quem faz parte de uma organização escolhe onde o projeto nasce -->
+          <div v-if="org">
+            <label class="label" for="pm-0">Onde criar</label>
+            <select id="pm-0" v-model="where" class="input">
+              <option value="org">Organização: {{ org.name }}</option>
+              <option value="personal">Pessoal (fora da organização)</option>
+            </select>
+            <p class="mt-1 text-xs text-dark-400">
+              {{ where === 'org' ? 'O projeto é da organização: o plano dela vale para ele e ele fica com a empresa.' : 'O projeto é só seu e segue o seu plano.' }}
+            </p>
+          </div>
           <div>
             <label class="label" for="pm-1">Nome do projeto *</label>
             <input id="pm-1" v-model="form.name" class="input" placeholder="Ex: Monografia de TCC" />
@@ -58,8 +69,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useProjectsStore } from '@/stores/projects'
+import { useAuthStore } from '@/stores/auth'
 import { validateFields } from '@/composables/useFormValidation'
 import type { Project } from '@/types'
 
@@ -67,6 +79,10 @@ const props = defineProps<{ project?: Project }>()
 const emit = defineEmits(['close', 'created', 'updated'])
 
 const store = useProjectsStore()
+const auth = useAuthStore()
+// Só na criação: projeto novo nasce na organização (padrão) ou como pessoal
+const org = computed(() => (props.project ? null : auth.user?.organization ?? null))
+const where = ref<'org' | 'personal'>('org')
 const isEdit = !!props.project
 const saving = ref(false)
 const error = ref('')
@@ -93,7 +109,7 @@ async function submit() {
       await store.updateProject(props.project.id, form.value)
       emit('updated')
     } else {
-      await store.createProject(form.value)
+      await store.createProject({ ...form.value, organization_id: org.value && where.value === 'org' ? org.value.id : null })
       emit('created')
     }
   } catch (e: any) {

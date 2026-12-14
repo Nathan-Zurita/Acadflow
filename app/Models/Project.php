@@ -14,6 +14,7 @@ class Project extends Model
 
     protected $fillable = [
         'owner_id',
+        'organization_id',
         'name',
         'description',
         'category',
@@ -43,24 +44,51 @@ class Project extends Model
             ->withTimestamps();
     }
 
-    /** O grupo já está no limite de membros do plano do dono (config/plans.php)? */
+    /** Organização dona do projeto (null = projeto pessoal). */
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
+    }
+
+    /**
+     * De quem é o plano que vale para este projeto: o dono da organização (quem
+     * assina o Business) nos projetos da organização; o dono do projeto nos demais.
+     */
+    public function planHolder(): ?User
+    {
+        return $this->organization_id ? ($this->organization?->owner ?? $this->owner) : $this->owner;
+    }
+
+    /** Bytes usados no espaço que vale para este projeto (organização ou dono). */
+    public function storageUsedBytes(): int
+    {
+        if ($this->organization_id) {
+            return (int) Attachment::whereIn('project_id', Project::where('organization_id', $this->organization_id)->select('id'))->sum('size');
+        }
+
+        return (int) $this->owner?->storageUsedBytes();
+    }
+
+    /** O grupo já está no limite de membros do plano que vale para ele (config/plans.php)? */
     public function memberLimitReached(): bool
     {
-        return ! $this->owner->withinLimit('members', $this->members()->count());
+        return ! $this->planHolder()->withinLimit('members', $this->members()->count());
     }
 
     public const MEMBER_LIMIT_MESSAGE = 'Este grupo atingiu o limite de membros do plano do dono. Faça upgrade para adicionar mais.';
 
-    /** Recurso liberado para o grupo? Vale o plano do dono (mural, ensaio...). */
+    /** Recurso liberado para o grupo? Vale o plano do dono ou da organização (mural, ensaio...). */
     public function allows(string $feature): bool
     {
-        return (bool) $this->owner?->hasFeature($feature);
+        return (bool) $this->planHolder()?->hasFeature($feature);
     }
 
-    /** Quantas votações de "Ideias do grupo" o plano do dono permite (null = sem limite). */
+    /** Quantas votações de "Ideias do grupo" o plano permite (null = sem limite). */
     public function pollsLimit(): ?int
     {
-        return $this->owner ? $this->owner->limitFor('polls') : config('plans.plans.free.limits.polls');
+        $holder = $this->planHolder();
+
+        return $holder ? $holder->limitFor('polls') : config('plans.plans.free.limits.polls');
     }
 
     /** O que o plano do dono libera para o grupo (o app usa para mostrar o cadeado). */
