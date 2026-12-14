@@ -8,7 +8,7 @@ services:
     region: oregon
     healthCheckPath: /up
     autoDeploy: true
-    # DNS na Hostinger: A @ → 216.24.57.1 e CNAME www → acadflow-vixs.onrender.com
+    # DNS na Hostinger: A @ → 216.24.57.1 e CNAME www → acadflow-gt1v.onrender.com
     domains:
       - acadflow.online
       - www.acadflow.online
