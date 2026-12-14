@@ -1,0 +1,30 @@
+# Publica no Render a cada push no main.
+# O serviço do Render puxa o código pelo endereço público do repositório, e
+# nesse modo ele não percebe os pushes sozinho. Este job chama o Deploy Hook
+# do serviço (Render > acadflow > Settings > Deploy Hook), guardado no segredo
+# RENDER_DEPLOY_HOOK_URL do repositório. Sem o segredo, o job não faz nada.
+name: Deploy no Render
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: render-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chamar o Deploy Hook
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "Segredo RENDER_DEPLOY_HOOK_URL não configurado; nada a fazer."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "Deploy pedido ao Render."
