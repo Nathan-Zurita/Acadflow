@@ -94,8 +94,8 @@ const router = createRouter({
         {
           path: 'my-tasks',
           name: 'my-tasks',
-          // Business: lista profissional; demais planos: a tela de sempre
-          component: () => import('@/Pages/tasks/MyTasksSwitch.vue'),
+          // Mesma lista para todos os planos (o visual Business só tira os efeitos)
+          component: () => import('@/Pages/MyTasksPage.vue'),
         },
         {
           path: 'avisos',
